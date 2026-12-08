@@ -1,6 +1,7 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import type { Container } from '@/core/di/container';
 import { toErrorMessage } from '@/core/error/errorMessage';
+import { takeRegisteredPushToken } from '@/core/push/push';
 import type { User } from '../domain/entities/Session';
 
 type ThunkConfig = { extra: Container; rejectValue: string };
@@ -30,8 +31,14 @@ export const register = createAsyncThunk<
     return rejectWithValue(toErrorMessage(e));
   }
 });
-export const logout = createAsyncThunk<void, void, ThunkConfig>('auth/logout', (_, { extra }) =>
-  extra.auth.logout.execute(),
+export const logout = createAsyncThunk<void, void, ThunkConfig>(
+  'auth/logout',
+  async (_, { extra }) => {
+    // Gỡ token khi còn phiên đăng nhập, để máy này thôi nhận thông báo của tài khoản cũ.
+    const token = takeRegisteredPushToken();
+    if (token) await extra.profile.pushTokens.removePushToken(token).catch(() => undefined);
+    await extra.auth.logout.execute();
+  },
 );
 
 interface AuthState {
