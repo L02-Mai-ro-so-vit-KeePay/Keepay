@@ -44,7 +44,7 @@ export function ProfileScreen() {
   };
 
   return (
-    <Screen>
+    <Screen tabBarSpace>
       <Text style={{ fontSize: 22, fontWeight: '700' }}>{name}</Text>
       <Text style={{ marginTop: 16, fontWeight: '600' }}>Tài khoản nhận tiền (để tạo VietQR)</Text>
       <MemberChips members={bankOptions} selectedIds={[bankBin]} onToggle={setBankBin} />

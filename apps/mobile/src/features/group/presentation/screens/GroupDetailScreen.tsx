@@ -5,6 +5,7 @@ import { container } from '@/core/di/container';
 import { useAppSelector } from '@/core/store/hooks';
 import { Button } from '@/shared/components/Button';
 import { ErrorText, Screen } from '@/shared/components/Screen';
+import { TopBar } from '@/shared/components/TopBar';
 import { TextField } from '@/shared/components/TextField';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { colors } from '@/shared/theme/colors';
@@ -32,7 +33,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
   };
 
   return (
-    <Screen>
+    <Screen header={<TopBar title={detail?.name ?? ''} />}>
       <Text style={styles.title}>{detail?.name ?? 'Đang tải...'}</Text>
       <ErrorText message={error} />
 

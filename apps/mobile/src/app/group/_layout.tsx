@@ -1,12 +1,6 @@
 import { Stack } from 'expo-router';
 
+/** Mỗi màn hình tự vẽ TopBar theo design system, nên tắt header mặc định. */
 export default function GroupLayout() {
-  return (
-    <Stack>
-      <Stack.Screen name="create" options={{ title: 'Tạo nhóm' }} />
-      <Stack.Screen name="[id]/index" options={{ title: 'Chi tiết nhóm' }} />
-      <Stack.Screen name="[id]/create-expense" options={{ title: 'Thêm khoản chi' }} />
-      <Stack.Screen name="[id]/settle" options={{ title: 'Thanh toán VietQR' }} />
-    </Stack>
-  );
+  return <Stack screenOptions={{ headerShown: false }} />;
 }

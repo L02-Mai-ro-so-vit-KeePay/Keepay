@@ -5,6 +5,7 @@ import { container } from '@/core/di/container';
 import { useAppSelector } from '@/core/store/hooks';
 import { Button } from '@/shared/components/Button';
 import { ErrorText, Screen } from '@/shared/components/Screen';
+import { TopBar } from '@/shared/components/TopBar';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
 import { VietQRViewer } from '@/shared/vietqr/VietQRViewer';
@@ -39,7 +40,7 @@ export function PaymentQrScreen({ groupId, toUserId, amount }: Props) {
   };
 
   return (
-    <Screen>
+    <Screen header={<TopBar title="Thanh toán VietQR" />}>
       <Text style={{ fontSize: 22, fontWeight: '700', textAlign: 'center' }}>
         {formatCurrency(amount)}
       </Text>

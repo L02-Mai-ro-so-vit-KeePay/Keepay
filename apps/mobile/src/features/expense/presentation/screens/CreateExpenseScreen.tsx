@@ -6,6 +6,7 @@ import { useAppSelector } from '@/core/store/hooks';
 import type { GroupDetail } from '@/features/group/domain/entities/Group';
 import { Button } from '@/shared/components/Button';
 import { ErrorText, Screen } from '@/shared/components/Screen';
+import { TopBar } from '@/shared/components/TopBar';
 import { TextField } from '@/shared/components/TextField';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { MemberChips } from '../components/MemberChips';
@@ -46,7 +47,7 @@ export function CreateExpenseScreen({ groupId }: { groupId: string }) {
   };
 
   return (
-    <Screen>
+    <Screen header={<TopBar title="Ghi khoản chi" />}>
       <TextField
         label="Nội dung"
         value={description}
