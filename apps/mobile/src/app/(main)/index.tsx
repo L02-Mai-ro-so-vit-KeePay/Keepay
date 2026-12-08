@@ -1,1 +1,1 @@
-export { GroupListScreen as default } from '@/features/group/presentation/screens/GroupListScreen';
+export { HomeScreen as default } from '@/features/home/presentation/screens/HomeScreen';

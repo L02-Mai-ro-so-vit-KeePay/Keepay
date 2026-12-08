@@ -1,0 +1,90 @@
+import { buildInviteLink } from '@keepay/shared';
+import * as Clipboard from 'expo-clipboard';
+import { useEffect, useState } from 'react';
+import { Share, StyleSheet, View } from 'react-native';
+import QRCode from 'react-native-qrcode-svg';
+import { container } from '@/core/di/container';
+import { AppText } from '@/shared/components/AppText';
+import { Button } from '@/shared/components/Button';
+import { Card } from '@/shared/components/Card';
+import { ErrorText, Screen } from '@/shared/components/Screen';
+import { Skeleton } from '@/shared/components/Skeleton';
+import { showToast } from '@/shared/components/Toast';
+import { TopBar } from '@/shared/components/TopBar';
+import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
+import { colors, space } from '@/shared/theme';
+
+/** QR chứa link mời keepay://invite/<mã>; quét bằng app KeePay là kết bạn ngay. */
+export function MyInviteQrScreen() {
+  const [me, setMe] = useState<{ name: string; code: string } | null>(null);
+  const { error, run } = useAsyncAction();
+
+  useEffect(() => {
+    void run(async () => {
+      const p = await container.profile.get.execute();
+      setMe({ name: p.displayName, code: p.inviteCode });
+    });
+  }, [run]);
+
+  const link = me ? buildInviteLink(me.code) : '';
+
+  return (
+    <Screen
+      header={<TopBar title="Mã QR của tôi" />}
+      footer={
+        me ? (
+          <>
+            <Button
+              title="Chia sẻ link mời"
+              icon="share-2"
+              onPress={() =>
+                void Share.share({
+                  message: `Kết bạn với ${me.name} trên KeePay để chia tiền nhóm: ${link}`,
+                })
+              }
+            />
+            <Button
+              title="Sao chép link"
+              variant="secondary"
+              icon="copy"
+              onPress={async () => {
+                await Clipboard.setStringAsync(link);
+                showToast('Đã sao chép link mời');
+              }}
+            />
+          </>
+        ) : null
+      }
+    >
+      <ErrorText message={error} />
+      <Card>
+        <View style={styles.center}>
+          {me ? (
+            <>
+              <AppText variant="title">{me.name}</AppText>
+              <View style={styles.qr}>
+                <QRCode value={link} size={220} ecl="M" color={colors.ink} />
+              </View>
+              <AppText variant="caption" color={colors.textSecondary}>
+                Mã mời
+              </AppText>
+              <AppText variant="h2" selectable>
+                {me.code}
+              </AppText>
+            </>
+          ) : (
+            <Skeleton height={300} />
+          )}
+        </View>
+      </Card>
+      <AppText variant="body" color={colors.textSecondary} align="center">
+        Nhờ bạn bè mở KeePay › Bạn bè › biểu tượng quét để quét mã này.
+      </AppText>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: { alignItems: 'center', gap: space.sm, paddingVertical: space.md },
+  qr: { padding: space.md, backgroundColor: colors.surface, marginVertical: space.sm },
+});

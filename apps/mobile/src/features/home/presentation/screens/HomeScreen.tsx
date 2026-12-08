@@ -1,0 +1,225 @@
+import { Feather } from '@expo/vector-icons';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { container } from '@/core/di/container';
+import { useAppSelector } from '@/core/store/hooks';
+import { AppText } from '@/shared/components/AppText';
+import { Avatar } from '@/shared/components/Avatar';
+import { Button } from '@/shared/components/Button';
+import { Card } from '@/shared/components/Card';
+import { EmptyState } from '@/shared/components/EmptyState';
+import { IconButton } from '@/shared/components/IconButton';
+import { ListRow } from '@/shared/components/ListRow';
+import { ErrorText, Screen } from '@/shared/components/Screen';
+import { SectionHeader } from '@/shared/components/SectionHeader';
+import { SkeletonList } from '@/shared/components/Skeleton';
+import { StatusBadge } from '@/shared/components/StatusBadge';
+import { showToast } from '@/shared/components/Toast';
+import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
+import { colors, radius, space } from '@/shared/theme';
+import { formatCurrency, formatSignedCurrency } from '@/shared/utils/formatCurrency';
+import { timeAgo } from '@/shared/utils/timeAgo';
+import type { Summary } from '../../domain/entities/Summary';
+import { greetingFor, pendingCount } from '../../domain/usecases/summary.usecases';
+
+export function HomeScreen() {
+  const router = useRouter();
+  const user = useAppSelector((s) => s.auth.user);
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const load = useAsyncAction();
+  const confirm = useAsyncAction();
+  const runLoad = load.run;
+
+  const reload = useCallback(
+    () => runLoad(async () => setSummary(await container.home.summary.execute())),
+    [runLoad],
+  );
+  useFocusEffect(
+    useCallback(() => {
+      void reload();
+    }, [reload]),
+  );
+
+  const onConfirm = async (groupId: string, settlementId: string) => {
+    const ok = await confirm.run(() =>
+      container.settlement.respond.execute(groupId, settlementId, 'confirm'),
+    );
+    if (ok) {
+      showToast('Đã xác nhận nhận tiền');
+      void reload();
+    }
+  };
+
+  const net = summary ? summary.toReceive - summary.toPay : 0;
+  const count = summary ? pendingCount(summary) : 0;
+
+  return (
+    <Screen tabBarSpace bleed refreshing={load.loading && !!summary} onRefresh={reload}>
+      <View style={styles.hero}>
+        <View style={styles.heroTop}>
+          <Avatar id={user?.id ?? 'me'} name={user?.displayName ?? '?'} size={56} />
+          <View style={styles.flex}>
+            <AppText variant="body" color={colors.positiveSoft}>
+              {greetingFor(new Date().getHours())}
+            </AppText>
+            <AppText variant="title" color={colors.onBrand}>
+              {user?.displayName}
+            </AppText>
+          </View>
+          <IconButton
+            tone="brand"
+            accessibilityLabel="Mã QR kết bạn của tôi"
+            onPress={() => router.push('/friends/my-qr')}
+          >
+            <Feather name="grid" size={20} color={colors.onBrand} />
+          </IconButton>
+        </View>
+        <View style={styles.totals}>
+          <View style={styles.totalCard}>
+            <AppText variant="caption" color={colors.positiveSoft}>
+              Bạn sẽ nhận
+            </AppText>
+            <AppText variant="h2" color={colors.onBrand}>
+              {formatSignedCurrency(summary?.toReceive ?? 0)}
+            </AppText>
+          </View>
+          <View style={styles.totalCard}>
+            <AppText variant="caption" color={colors.positiveSoft}>
+              Bạn cần trả
+            </AppText>
+            <AppText variant="h2" color={colors.accent}>
+              {formatSignedCurrency(-(summary?.toPay ?? 0))}
+            </AppText>
+          </View>
+        </View>
+        {summary && summary.groups.length > 0 ? (
+          <View style={styles.netRow}>
+            <View style={styles.netPill}>
+              <AppText variant="captionStrong">Ròng {formatSignedCurrency(net)}</AppText>
+            </View>
+            <AppText variant="caption" color={colors.positiveSoft}>
+              sau khi bù trừ {summary.groups.length} nhóm
+            </AppText>
+          </View>
+        ) : null}
+      </View>
+
+      <View style={styles.body}>
+        <ErrorText message={load.error ?? confirm.error} />
+        {!summary && load.loading ? <SkeletonList /> : null}
+
+        {summary && count > 0 ? (
+          <>
+            <SectionHeader
+              title="Cần bạn xử lý"
+              right={<StatusBadge tone="pending" label={`${count} việc`} />}
+            />
+            {summary.actions.toConfirm.map((a) => (
+              <Card
+                key={a.settlementId}
+                tone="accent"
+                onPress={() =>
+                  a.expenseId
+                    ? router.push(`/group/${a.groupId}/expense/${a.expenseId}`)
+                    : router.push(`/group/${a.groupId}`)
+                }
+              >
+                <ListRow
+                  leading={<Avatar id={a.fromUserId} name={a.fromName} />}
+                  title={`${a.fromName} báo đã chuyển ${formatCurrency(a.amount)}`}
+                  subtitle={`${a.groupName} · ${timeAgo(a.createdAt)}`}
+                  trailing={
+                    <Button
+                      compact
+                      variant="secondary"
+                      title="Xác nhận"
+                      loading={confirm.loading}
+                      onPress={() => void onConfirm(a.groupId, a.settlementId)}
+                    />
+                  }
+                />
+              </Card>
+            ))}
+            {summary.actions.toPay.map((a) => (
+              <Card key={`${a.groupId}-${a.toUserId}`}>
+                <ListRow
+                  leading={<Avatar id={a.toUserId} name={a.toName} />}
+                  title={`Bạn cần trả ${a.toName} ${formatCurrency(a.amount)}`}
+                  subtitle={a.groupName}
+                  trailing={
+                    <Button
+                      compact
+                      variant="action"
+                      title="Trả ngay"
+                      onPress={() =>
+                        router.push(
+                          `/group/${a.groupId}/settle?toUserId=${a.toUserId}&amount=${a.amount}`,
+                        )
+                      }
+                    />
+                  }
+                />
+              </Card>
+            ))}
+          </>
+        ) : null}
+
+        {summary ? (
+          <SectionHeader
+            title="Nhóm"
+            right={<Button compact title="Nhóm mới" onPress={() => router.push('/group/create')} />}
+          />
+        ) : null}
+        {summary && summary.groups.length === 0 ? (
+          <EmptyState
+            icon="users"
+            title="Chưa có nhóm nào"
+            message="Kết bạn trước, rồi tạo nhóm để bắt đầu ghi khoản chi chung."
+          />
+        ) : null}
+        {summary?.groups.map((g) => (
+          <Card key={g.id} onPress={() => router.push(`/group/${g.id}`)}>
+            <ListRow
+              leading={<Avatar id={g.id} name={g.name} />}
+              title={g.name}
+              subtitle={`${g.memberCount} người · ${g.expenseCount} khoản`}
+              amount={g.net}
+              amountCaption={g.net > 0 ? 'Nhận về' : g.net < 0 ? 'Cần trả' : 'Đã xong'}
+            />
+          </Card>
+        ))}
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  hero: {
+    backgroundColor: colors.brand,
+    paddingHorizontal: space.screen,
+    paddingTop: space.xl,
+    paddingBottom: space.xl,
+    borderBottomLeftRadius: radius.xxl,
+    borderBottomRightRadius: radius.xxl,
+    gap: space.lg,
+  },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  totals: { flexDirection: 'row', gap: space.md },
+  totalCard: {
+    flex: 1,
+    backgroundColor: colors.brandStrong,
+    borderRadius: radius.md,
+    padding: space.lg,
+    gap: space.xs,
+  },
+  netRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  netPill: {
+    backgroundColor: colors.accent,
+    borderRadius: radius.full,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
+  },
+  body: { paddingHorizontal: space.screen, gap: space.md },
+});
