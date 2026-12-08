@@ -3,7 +3,10 @@ import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import * as bcrypt from 'bcryptjs';
 
-/** Dữ liệu demo cho môi trường dev: 3 user (mật khẩu: password123) + 1 nhóm. Chạy lại không tạo trùng. */
+/**
+ * Dữ liệu demo cho môi trường dev: 3 user (mật khẩu: password123) đã là bạn của nhau + 1 nhóm.
+ * Chạy lại không tạo trùng.
+ */
 async function main() {
   const prisma = new PrismaClient({
     adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
@@ -19,6 +22,13 @@ async function main() {
       prisma.user.upsert({ where: { phone: u.phone }, update: {}, create: { ...u, passwordHash } }),
     ),
   );
+  // Nhóm chỉ thêm được bạn bè, nên các user demo kết bạn sẵn (mỗi cặp 2 dòng, như FriendsService).
+  await prisma.friendship.createMany({
+    data: users.flatMap((a) =>
+      users.filter((b) => b.id !== a.id).map((b) => ({ userId: a.id, friendId: b.id })),
+    ),
+    skipDuplicates: true,
+  });
   const exists = await prisma.group.findFirst({
     where: { name: 'Nhóm demo', createdById: users[0]!.id },
   });
