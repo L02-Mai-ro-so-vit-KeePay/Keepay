@@ -12,7 +12,7 @@ cp apps/mobile/.env.example apps/mobile/.env
 docker compose up -d              # Postgres cho local dev
 npm run build:shared
 npm run prisma:migrate -w @keepay/server
-npm run prisma:seed -w @keepay/server   # 3 user demo, mật khẩu: password123
+npm run prisma:seed -w @keepay/server   # SĐT 0900000001..03, mật khẩu: password123
 ```
 
 Chạy server: `npm run start:dev -w @keepay/server` (http://localhost:3000/api/v1)

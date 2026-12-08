@@ -55,7 +55,8 @@ cp apps/mobile/.env.example apps/mobile/.env
 # 4. Bật Postgres local
 docker compose up -d
 
-# 5. Tạo bảng + seed dữ liệu demo (3 user, mật khẩu: password123)
+# 5. Tạo bảng + seed dữ liệu demo: 3 user đã kết bạn sẵn, đăng nhập bằng SĐT
+#    0900000001 / 0900000002 / 0900000003, mật khẩu: password123
 npm run prisma:migrate -w @keepay/server
 npm run prisma:seed -w @keepay/server
 
@@ -73,6 +74,10 @@ npm run start -w @keepay/mobile
 Quét QR bằng app **Expo Go**, hoặc bấm `a` (Android emulator) / `i` (iOS simulator). Nếu chạy
 Android emulator, sửa `apps/mobile/.env` → `EXPO_PUBLIC_API_URL=http://10.0.2.2:3000/api/v1`
 (emulator không thấy `localhost` của máy host qua tên đó).
+
+> **DB tạo trước tháng 12/2026:** migration `20261210010000_user_phone_login` bỏ cột `email` và gán
+> SĐT tạm `09xxxxxxxx` cho user cũ. DB dev chỉ có dữ liệu seed thì đơn giản nhất là tạo DB mới (đổi
+> tên DB trong `DATABASE_URL`) rồi chạy lại bước 5.
 
 > **Lỗi hay gặp:** bước `prisma generate` (chạy ngầm trong nhiều script) tải engine binary từ
 > `binaries.prisma.sh`. Nếu mạng công ty/trường chặn domain này và báo `403 Forbidden`, set
@@ -160,7 +165,7 @@ app khác — chúng import từ `dist/`, không phải `src/`.
 apps/server/
 ├── prisma/
 │   ├── schema.prisma    Nguồn sự thật cho DB — mọi đổi schema phải qua migration
-│   └── seed.ts            Tạo 3 user + 1 nhóm demo (mật khẩu: password123)
+│   └── seed.ts            Tạo 3 user (đã là bạn bè) + 1 nhóm demo (mật khẩu: password123)
 ├── src/
 │   ├── main.ts             Bootstrap: nạp .env, validate env bằng zod (loadEnv), setGlobalPrefix('api/v1')
 │   ├── app.module.ts       Import tất cả module domain
@@ -173,16 +178,21 @@ apps/server/
 │   │   ├── decorators/         @CurrentUser() — lấy user đang đăng nhập trong controller
 │   │   └── pipes/               ZodValidationPipe — validate body bằng schema từ @keepay/shared
 │   └── modules/
-│       ├── auth/         register/login, phát JWT (hết hạn 7 ngày), hash mật khẩu bằng bcrypt
+│       ├── auth/         register/login bằng số điện thoại, phát JWT (7 ngày), hash bằng bcrypt
 │       ├── users/         hồ sơ cá nhân + tài khoản ngân hàng nhận tiền (dùng để sinh VietQR)
-│       ├── groups/         tạo nhóm, mời thành viên bằng EMAIL (không cần biết userId), phân quyền
+│       ├── friends/        kết bạn bằng SĐT hoặc mã mời (QR / link keepay://invite/<mã>)
+│       ├── groups/         tạo nhóm từ bạn bè, thêm bạn vào nhóm; phân quyền
 │       │                    "chỉ thành viên nhóm mới xem/sửa được" nằm ở requireMember()
 │       ├── expenses/       tạo khoản chi + splits trong 1 transaction (nested write của Prisma)
 │       ├── balances/       debt-simplifier.ts — thuật toán rút gọn nợ (greedy: ghép con nợ lớn
 │       │                    nhất với chủ nợ lớn nhất mỗi vòng) — có property-based test 200 vòng
 │       │                    ngẫu nhiên để đảm bảo số dư luôn về 0 sau khi áp dụng kết quả
-│       └── settlements/     ghi nhận đã thanh toán + sinh payload VietQR (đọc tài khoản ngân
-│                            hàng của người NHẬN, không phải người trả)
+│       ├── settlements/     ghi nhận đã thanh toán + sinh payload VietQR (đọc tài khoản ngân
+│       │                    hàng của người NHẬN). Người nợ báo chuyển → PENDING, người nhận
+│       │                    xác nhận → CONFIRMED; số dư chỉ trừ lần trả đã xác nhận
+│       ├── uploads/         nhận ảnh bill (≤ 5MB, kiểm tra chữ ký jpg/png/webp), lưu ở UPLOAD_DIR
+│       ├── notifications/   push qua Expo; lỗi gửi chỉ ghi log, không làm hỏng request
+│       └── overview/        tổng quan trang chủ (/users/me/summary) + lịch sử nhóm phân trang
 └── test/
     ├── app.e2e-spec.ts       Test nguyên luồng qua HTTP thật (supertest), nhưng override Prisma
     │                          bằng repository in-memory → không cần Postgres đang chạy
@@ -203,6 +213,9 @@ erDiagram
     Expense ||--o{ ExpenseSplit : "chia cho"
     User ||--o{ ExpenseSplit : "được chia"
     User ||--o{ Settlement : "trả (from) / nhận (to)"
+    Expense |o--o{ Settlement : "trả cho khoản"
+    User ||--o{ Friendship : "kết bạn"
+    User ||--o{ PushToken : "thiết bị"
 ```
 
 Toàn bộ số tiền lưu dạng **số nguyên VND** (không dùng float) để tránh sai số làm tròn khi chia.
@@ -211,22 +224,32 @@ Toàn bộ số tiền lưu dạng **số nguyên VND** (không dùng float) đ�
 
 Tất cả endpoint có prefix `/api/v1`. Route có 🔒 yêu cầu header `Authorization: Bearer <token>`.
 
-| Method  | Path                           | Mô tả                                                       |
-| ------- | ------------------------------ | ----------------------------------------------------------- |
-| GET     | `/health`                      | Kiểm tra server sống                                        |
-| POST    | `/auth/register`               | Đăng ký — trả về `{ accessToken, user }`                    |
-| POST    | `/auth/login`                  | Đăng nhập                                                   |
-| 🔒 GET  | `/users/me`                    | Hồ sơ + tài khoản ngân hàng của chính mình                  |
-| 🔒 PUT  | `/users/me/bank-account`       | Lưu/cập nhật tài khoản nhận tiền (để sinh VietQR)           |
-| 🔒 POST | `/groups`                      | Tạo nhóm (`{ name, memberIds }`)                            |
-| 🔒 GET  | `/groups`                      | Danh sách nhóm mình tham gia                                |
-| 🔒 GET  | `/groups/:groupId`             | Chi tiết nhóm, kèm tên từng thành viên                      |
-| 🔒 POST | `/groups/:groupId/members`     | Mời thành viên bằng `{ email }`                             |
-| 🔒 POST | `/groups/:groupId/expenses`    | Tạo khoản chi (`{ description, amount, paidById, splits }`) |
-| 🔒 GET  | `/groups/:groupId/expenses`    | Danh sách khoản chi của nhóm                                |
-| 🔒 GET  | `/groups/:groupId/balances`    | `{ net, debts }` — số dư từng người + nợ đã rút gọn         |
-| 🔒 POST | `/groups/:groupId/payment-qr`  | Sinh payload VietQR (`{ toUserId, amount }`)                |
-| 🔒 POST | `/groups/:groupId/settlements` | Ghi nhận đã thanh toán (`{ fromUserId, toUserId, amount }`) |
+| Method   | Path                                                   | Mô tả                                                                   |
+| -------- | ------------------------------------------------------ | ----------------------------------------------------------------------- |
+| GET      | `/health`                                              | Kiểm tra server sống                                                    |
+| POST     | `/auth/register`                                       | Đăng ký `{ phone, password, displayName }` → `{ accessToken, user }`    |
+| POST     | `/auth/login`                                          | Đăng nhập `{ phone, password }`                                         |
+| 🔒 GET   | `/users/me`                                            | Hồ sơ + tài khoản ngân hàng của chính mình                              |
+| 🔒 PUT   | `/users/me/bank-account`                               | Lưu/cập nhật tài khoản nhận tiền (để sinh VietQR)                       |
+| 🔒 PATCH | `/users/me/settings`                                   | `{ notificationsEnabled }`                                              |
+| 🔒 POST  | `/users/me/push-tokens` (`/remove`)                    | Đăng ký / gỡ Expo push token `{ token }`                                |
+| 🔒 GET   | `/users/me/summary`                                    | Tổng cần nhận / cần trả, nhóm, việc cần xử lý (trang chủ)               |
+| 🔒 GET   | `/friends`                                             | Danh sách bạn bè                                                        |
+| 🔒 POST  | `/friends`                                             | Kết bạn bằng `{ phone }`                                                |
+| 🔒 POST  | `/friends/invite`                                      | Kết bạn bằng mã mời `{ code }`                                          |
+| 🔒 POST  | `/uploads/bills`                                       | Tải ảnh bill (multipart, field `file`) → `{ url }`                      |
+| 🔒 POST  | `/groups`                                              | Tạo nhóm (`{ name, memberIds }`)                                        |
+| 🔒 GET   | `/groups`                                              | Danh sách nhóm mình tham gia                                            |
+| 🔒 GET   | `/groups/:groupId`                                     | Chi tiết nhóm, kèm tên từng thành viên                                  |
+| 🔒 POST  | `/groups/:groupId/members`                             | Thêm bạn bè vào nhóm `{ userId }`                                       |
+| 🔒 GET   | `/groups/:groupId/activity`                            | Lịch sử khoản chi + lần trả, phân trang `?cursor&limit`                 |
+| 🔒 POST  | `/groups/:groupId/expenses`                            | Tạo khoản chi (`{ description, amount, paidById, splits }`)             |
+| 🔒 GET   | `/groups/:groupId/expenses`                            | Danh sách khoản chi của nhóm (kèm trạng thái trả từng người)            |
+| 🔒 GET   | `/groups/:groupId/expenses/:id`                        | Chi tiết một khoản chi                                                  |
+| 🔒 GET   | `/groups/:groupId/balances`                            | `{ net, debts, pending }` — số dư + nợ rút gọn + lần trả chờ xác nhận   |
+| 🔒 POST  | `/groups/:groupId/payment-qr`                          | Sinh payload VietQR (`{ toUserId, amount }`)                            |
+| 🔒 POST  | `/groups/:groupId/settlements`                         | Ghi nhận đã thanh toán (`{ fromUserId, toUserId, amount, expenseId? }`) |
+| 🔒 POST  | `/groups/:groupId/settlements/:id/confirm` (`/reject`) | Người nhận xác nhận / báo chưa nhận                                     |
 
 Body request được validate bằng đúng schema trong `packages/shared/src/schemas` — xem file đó để
 biết chính xác field nào bắt buộc, giới hạn độ dài/giá trị.
@@ -250,8 +273,10 @@ apps/mobile/src/
 ├── app/                          Expo Router — CHỈ ROUTING, mỗi file 1-2 dòng
 │   ├── _layout.tsx                 Provider Redux + AuthGate (chặn vào app khi chưa đăng nhập)
 │   ├── (auth)/login.tsx, register.tsx
-│   ├── (main)/_layout.tsx           Bottom tabs: Nhóm / Bạn bè / Cá nhân
-│   └── group/[id]/                   Chi tiết nhóm, tạo khoản chi, màn hình QR thanh toán
+│   ├── (main)/_layout.tsx           Bottom tabs: Trang chủ / Bạn bè / Tôi + xin quyền thông báo
+│   ├── friends/, invite/[code].tsx   QR mời bạn, quét mã, mở link mời
+│   └── group/[id]/                   Chi tiết nhóm, tạo khoản chi, chi tiết khoản chi,
+│                                     QR thanh toán, ảnh tổng kết để chia sẻ
 │
 ├── features/<tên-feature>/        Mỗi feature tự chứa đủ 3 tầng:
 │   ├── domain/
@@ -260,7 +285,7 @@ apps/mobile/src/
 │   │   └── usecases/                   Business logic + validate zod; ném AppError khi sai —
 │   │                                  đây là phần được UNIT TEST (xem *.test.ts cạnh mỗi usecase)
 │   ├── data/                          Implement interface trên bằng axios thật (*RepositoryImpl.ts)
-│   ├── store/                          Redux slice (chỉ có ở auth, group — feature nào cần state
+│   ├── store/                          Redux slice (chỉ có ở auth — feature nào cần state
 │   │                                  toàn cục mới có slice; phần lớn state là cục bộ trong screen)
 │   └── presentation/
 │       ├── screens/                    Màn hình đầy đủ
@@ -278,12 +303,13 @@ apps/mobile/src/
 │   │                                  không phải AsyncStorage — tránh lộ token nếu máy bị root/jailbreak
 │   ├── error/                          AppError (lỗi domain) + toErrorMessage() (gộp mọi loại lỗi
 │   │                                  thành 1 message tiếng Việt để hiển thị)
-│   └── validation/parseOrThrow.ts       Validate bằng schema từ @keepay/shared, ném AppError
+│   ├── validation/parseOrThrow.ts       Validate bằng schema từ @keepay/shared, ném AppError
+│   └── push/                           Đăng ký Expo push token, mở đúng màn khi chạm thông báo
 │
 └── shared/                          UI & tiện ích dùng chung nhiều feature
     ├── components/                    Button, TextField, Screen (khung có ScrollView + style chuẩn)
     ├── vietqr/VietQRViewer.tsx          CHỈ vẽ QR từ payload có sẵn — không có logic VietQR ở đây
-    ├── theme/colors.ts
+    ├── theme/                          Token của design system (màu, khoảng cách, chữ)
     └── utils/formatCurrency.ts
 ```
 
@@ -292,7 +318,7 @@ apps/mobile/src/
 Để đổi backend, đổi thư viện HTTP, hay viết test mà **không đụng vào UI**. Ví dụ
 `CreateExpenseUseCase` (trong `features/expense/domain/usecases`) hoàn toàn không biết `axios` hay
 `react-native` tồn tại — nó chỉ nhận input thô, validate, gọi qua interface `ExpenseRepository`.
-Nhờ vậy 14 test của tầng domain chạy bằng Vitest thường (không cần simulator, không cần mở app),
+Nhờ vậy các test của tầng domain chạy bằng Vitest thường (không cần simulator, không cần mở app),
 và khi cần đổi từ REST sang GraphQL sau này thì chỉ viết lại `data/`, `domain/` giữ nguyên.
 
 ### Thêm một feature mới (quy trình chuẩn)
