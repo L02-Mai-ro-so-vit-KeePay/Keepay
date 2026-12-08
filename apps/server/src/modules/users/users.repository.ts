@@ -5,6 +5,7 @@ import type { BankAccountRecord, NewUser, UserRecord } from './users.types';
 export abstract class UsersRepository {
   abstract create(data: NewUser): Promise<UserRecord>;
   abstract findByPhone(phone: string): Promise<UserRecord | null>;
+  abstract findByInviteCode(code: string): Promise<UserRecord | null>;
   abstract findById(id: string): Promise<UserRecord | null>;
   abstract findManyByIds(ids: string[]): Promise<UserRecord[]>;
   abstract upsertBankAccount(userId: string, data: BankAccountInput): Promise<BankAccountRecord>;

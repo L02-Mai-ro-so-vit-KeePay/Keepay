@@ -1,10 +1,6 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import type { CreateGroupInput } from '@keepay/shared';
+import { FriendsService } from '../friends/friends.service';
 import { UsersService } from '../users/users.service';
 import { GroupsRepository } from './groups.repository';
 import type { GroupRecord } from './groups.types';
@@ -14,13 +10,13 @@ export class GroupsService {
   constructor(
     private readonly groups: GroupsRepository,
     private readonly users: UsersService,
+    private readonly friends: FriendsService,
   ) {}
 
+  /** Nhóm chỉ gồm người tạo và bạn bè của họ (người lạ không thể bị kéo vào nhóm). */
   async create(creatorId: string, input: CreateGroupInput) {
     const memberIds = [...new Set([creatorId, ...input.memberIds])];
-    const found = await this.users.findManyByIds(memberIds);
-    if (found.length !== memberIds.length)
-      throw new BadRequestException('Có thành viên không tồn tại');
+    await this.friends.requireFriends(creatorId, memberIds);
     return this.groups.create({ name: input.name, createdById: creatorId, memberIds });
   }
 
@@ -47,12 +43,11 @@ export class GroupsService {
     return { ...group, members };
   }
 
-  /** Thêm thành viên bằng số điện thoại (client không biết userId). */
-  async addMemberByPhone(groupId: string, actorId: string, phone: string) {
+  /** Thành viên nhóm chỉ thêm được bạn bè của chính mình vào nhóm. */
+  async addMember(groupId: string, actorId: string, userId: string) {
     await this.requireMember(groupId, actorId);
-    const user = await this.users.findByPhone(phone);
-    if (!user) throw new NotFoundException('Không tìm thấy người dùng với số điện thoại này');
-    await this.groups.addMember(groupId, user.id);
+    await this.friends.requireFriends(actorId, [userId]);
+    await this.groups.addMember(groupId, userId);
     return this.getDetail(groupId, actorId);
   }
 }

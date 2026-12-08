@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createExpenseSchema, phoneSchema, registerSchema } from './index';
+import {
+  buildInviteLink,
+  createExpenseSchema,
+  parseInviteCode,
+  phoneSchema,
+  registerSchema,
+} from './index';
 
 describe('createExpenseSchema', () => {
   const ok = {
@@ -38,5 +44,16 @@ describe('phoneSchema', () => {
   });
   it.each(['0123456789', '090123456', '09012345678', 'abc'])('từ chối %s', (raw) => {
     expect(phoneSchema.safeParse(raw).success).toBe(false);
+  });
+});
+
+describe('parseInviteCode', () => {
+  it('đọc được cả link lẫn mã trần, chuẩn hoá in hoa', () => {
+    expect(parseInviteCode(buildInviteLink('AB12CD34'))).toBe('AB12CD34');
+    expect(parseInviteCode(' ab12cd34 ')).toBe('AB12CD34');
+  });
+  it('trả null với nội dung QR lạ', () => {
+    expect(parseInviteCode('https://example.com')).toBeNull();
+    expect(parseInviteCode('keepay://invite/')).toBeNull();
   });
 });

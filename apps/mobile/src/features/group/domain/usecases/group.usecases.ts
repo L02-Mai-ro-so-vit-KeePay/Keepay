@@ -27,10 +27,11 @@ export class GetGroupBalancesUseCase {
     return this.repo.balances(groupId);
   }
 }
-export class AddMemberByPhoneUseCase {
+/** Chỉ thêm được bạn bè (server kiểm tra lại). */
+export class AddMemberUseCase {
   constructor(private readonly repo: GroupRepository) {}
-  execute(groupId: string, phone: string) {
-    const input = parseOrThrow(addMemberSchema, { phone });
-    return this.repo.addMemberByPhone(groupId, input.phone);
+  execute(groupId: string, userId: string) {
+    const input = parseOrThrow(addMemberSchema, { userId });
+    return this.repo.addMember(groupId, input.userId);
   }
 }

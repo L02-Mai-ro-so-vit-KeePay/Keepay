@@ -59,7 +59,34 @@ export const createSettlementSchema = z.object({
   amount: vnd,
 });
 
-export const addMemberSchema = z.object({ phone: phoneSchema });
+/** Chỉ thêm được bạn bè vào nhóm, nên client gửi id lấy từ danh sách bạn. */
+export const addMemberSchema = z.object({ userId: z.string().min(1) });
+
+export const addFriendSchema = z.object({ phone: phoneSchema });
+
+/** Mã mời in hoa, không phân biệt hoa thường khi nhập tay. */
+export const inviteCodeSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9]{6,12}$/, 'Mã mời không hợp lệ'),
+});
+
+/** Link mời dạng keepay://invite/<code>; QR kết bạn mã hoá chính link này. */
+export const INVITE_LINK_PREFIX = 'keepay://invite/';
+export function buildInviteLink(code: string): string {
+  return `${INVITE_LINK_PREFIX}${code}`;
+}
+/** Nhận link hoặc mã trần (quét QR / dán tay); trả về mã đã chuẩn hoá hoặc null. */
+export function parseInviteCode(raw: string): string | null {
+  const text = raw.trim();
+  const code = text.toLowerCase().startsWith(INVITE_LINK_PREFIX)
+    ? text.slice(INVITE_LINK_PREFIX.length)
+    : text;
+  const r = inviteCodeSchema.safeParse({ code });
+  return r.success ? r.data.code : null;
+}
 
 export const paymentQrSchema = z.object({
   toUserId: z.string().min(1),
@@ -69,6 +96,8 @@ export const paymentQrSchema = z.object({
 });
 
 export type AddMemberInput = z.infer<typeof addMemberSchema>;
+export type AddFriendInput = z.infer<typeof addFriendSchema>;
+export type InviteCodeInput = z.infer<typeof inviteCodeSchema>;
 export type PaymentQrInput = z.infer<typeof paymentQrSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;

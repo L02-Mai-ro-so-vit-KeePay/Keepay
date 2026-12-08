@@ -15,6 +15,9 @@ export class PrismaUsersRepository extends UsersRepository {
   findByPhone(phone: string): Promise<UserRecord | null> {
     return this.prisma.user.findUnique({ where: { phone } });
   }
+  findByInviteCode(inviteCode: string): Promise<UserRecord | null> {
+    return this.prisma.user.findUnique({ where: { inviteCode } });
+  }
   findById(id: string): Promise<UserRecord | null> {
     return this.prisma.user.findUnique({ where: { id } });
   }

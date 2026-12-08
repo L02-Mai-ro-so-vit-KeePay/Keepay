@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { BankAccountInput, CreateExpenseInput, CreateSettlementInput } from '@keepay/shared';
 import { ExpensesRepository } from '../../src/modules/expenses/expenses.repository';
+import { FriendsRepository } from '../../src/modules/friends/friends.repository';
 import type { ExpenseRecord } from '../../src/modules/expenses/expenses.types';
 import { GroupsRepository } from '../../src/modules/groups/groups.repository';
 import type { GroupRecord } from '../../src/modules/groups/groups.types';
@@ -19,12 +20,20 @@ export class InMemoryUsersRepository extends UsersRepository {
   banks: BankAccountRecord[] = [];
   async create(data: NewUser) {
     const id = nextId('user');
-    const u: UserRecord = { id, ...data, inviteCode: id.toUpperCase(), notificationsEnabled: true };
+    const u: UserRecord = {
+      id,
+      ...data,
+      inviteCode: `INV${String(counter).padStart(5, '0')}`,
+      notificationsEnabled: true,
+    };
     this.users.push(u);
     return u;
   }
   async findByPhone(phone: string) {
     return this.users.find((u) => u.phone === phone) ?? null;
+  }
+  async findByInviteCode(code: string) {
+    return this.users.find((u) => u.inviteCode === code) ?? null;
   }
   async findById(id: string) {
     return this.users.find((u) => u.id === id) ?? null;
@@ -95,5 +104,28 @@ export class InMemorySettlementsRepository extends SettlementsRepository {
   }
   async listByGroup(groupId: string) {
     return this.items.filter((s) => s.groupId === groupId);
+  }
+}
+
+/** Cần danh sách user để trả tên/số; Nest inject cùng instance UsersRepository. */
+@Injectable()
+export class InMemoryFriendsRepository extends FriendsRepository {
+  pairs = new Set<string>();
+  constructor(private readonly users: UsersRepository) {
+    super();
+  }
+  async list(userId: string) {
+    const ids = [...this.pairs]
+      .filter((p) => p.startsWith(`${userId}>`))
+      .map((p) => p.split('>')[1]!);
+    const users = await this.users.findManyByIds(ids);
+    return users.map((u) => ({ id: u.id, displayName: u.displayName, phone: u.phone }));
+  }
+  async filterFriendIds(userId: string, candidateIds: string[]) {
+    return candidateIds.filter((id) => this.pairs.has(`${userId}>${id}`));
+  }
+  async addPair(userId: string, friendId: string) {
+    this.pairs.add(`${userId}>${friendId}`);
+    this.pairs.add(`${friendId}>${userId}`);
   }
 }

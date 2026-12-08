@@ -33,6 +33,10 @@ export class UsersService {
     return this.users.findByPhone(phone);
   }
 
+  findByInviteCode(code: string) {
+    return this.users.findByInviteCode(code);
+  }
+
   findManyByIds(ids: string[]) {
     return this.users.findManyByIds(ids);
   }

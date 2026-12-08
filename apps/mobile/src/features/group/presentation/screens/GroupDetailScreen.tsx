@@ -1,5 +1,4 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { container } from '@/core/di/container';
 import { useAppSelector } from '@/core/store/hooks';
@@ -16,21 +15,8 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
   const router = useRouter();
   const me = useAppSelector((s) => s.auth.user);
   const { detail, balances, expenses, loading, error, reload } = useGroupDetail(groupId);
-  const [phone, setPhone] = useState('');
-  const invite = useAsyncAction();
 
   const nameOf = (id: string) => detail?.members.find((m) => m.id === id)?.displayName ?? '???';
-
-  const addMember = async () => {
-    const ok = await invite.run(async () => {
-      await container.group.addMember.execute(groupId, phone);
-      return true;
-    });
-    if (ok) {
-      setPhone('');
-      await reload();
-    }
-  };
 
   return (
     <Screen header={<TopBar title={detail?.name ?? ''} />}>
@@ -79,19 +65,6 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
           • {m.displayName}
         </Text>
       ))}
-      <TextField
-        label="Thêm bằng số điện thoại"
-        value={phone}
-        onChangeText={setPhone}
-        keyboardType="phone-pad"
-      />
-      <ErrorText message={invite.error} />
-      <Button
-        title="Thêm thành viên"
-        variant="secondary"
-        loading={invite.loading || loading}
-        onPress={() => void addMember()}
-      />
     </Screen>
   );
 }
