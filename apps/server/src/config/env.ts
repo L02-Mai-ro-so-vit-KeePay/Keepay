@@ -8,6 +8,8 @@ const envSchema = z.object({
   UPLOAD_DIR: z.string().min(1).default('uploads'),
   /** URL công khai của server để ghép link ảnh; bỏ trống thì lấy theo host của request. */
   PUBLIC_BASE_URL: z.string().url().optional(),
+  /** Chỉ cần khi bật "enhanced push security" trên Expo; bỏ trống vẫn gửi được. */
+  EXPO_ACCESS_TOKEN: z.string().min(1).optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

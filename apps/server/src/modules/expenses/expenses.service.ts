@@ -1,6 +1,9 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { computeSplitStatuses, type CreateExpenseInput } from '@keepay/shared';
+import { computeSplitStatuses, formatCurrency, type CreateExpenseInput } from '@keepay/shared';
 import { GroupsService } from '../groups/groups.service';
+import type { GroupRecord } from '../groups/groups.types';
+import { NotificationsService } from '../notifications/notifications.service';
+import { UsersService } from '../users/users.service';
 import { ExpensesRepository } from './expenses.repository';
 import type { ExpenseRecord } from './expenses.types';
 
@@ -15,6 +18,8 @@ export class ExpensesService {
   constructor(
     private readonly expenses: ExpensesRepository,
     private readonly groups: GroupsService,
+    private readonly users: UsersService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async create(groupId: string, actorId: string, input: CreateExpenseInput) {
@@ -26,7 +31,29 @@ export class ExpensesService {
     if (new Set(input.splits.map((s) => s.userId)).size !== input.splits.length) {
       throw new BadRequestException('Danh sách chia bị trùng người');
     }
-    return withPaymentStatus(await this.expenses.create(groupId, input));
+    const expense = await this.expenses.create(groupId, input);
+    void this.notifyDebtors(group, expense, actorId);
+    return withPaymentStatus(expense);
+  }
+
+  /** Báo cho từng người có phần phải trả (trừ người trả hộ và người vừa ghi). */
+  private async notifyDebtors(group: GroupRecord, e: ExpenseRecord, actorId: string) {
+    const debtors = e.splits.filter(
+      (s) => s.amount > 0 && s.userId !== e.paidById && s.userId !== actorId,
+    );
+    if (debtors.length === 0) return;
+    const [payer] = await this.users.findManyByIds([e.paidById]);
+    const payerName = payer?.displayName ?? 'Ai đó';
+    await this.notifications.notifyEach(
+      debtors.map((s) => ({
+        userId: s.userId,
+        notice: {
+          title: group.name,
+          body: `${payerName} đã trả "${e.description}". Phần của bạn: ${formatCurrency(s.amount)}`,
+          data: { type: 'expense', groupId: group.id, expenseId: e.id },
+        },
+      })),
+    );
   }
 
   async list(groupId: string, actorId: string) {

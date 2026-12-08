@@ -34,4 +34,7 @@ export class PrismaUsersRepository extends UsersRepository {
   findBankAccount(userId: string): Promise<BankAccountRecord | null> {
     return this.prisma.bankAccount.findUnique({ where: { userId } });
   }
+  async updateSettings(userId: string, data: { notificationsEnabled: boolean }): Promise<void> {
+    await this.prisma.user.update({ where: { id: userId }, data });
+  }
 }

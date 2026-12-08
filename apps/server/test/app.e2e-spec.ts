@@ -8,20 +8,35 @@ import { ExpensesRepository } from '../src/modules/expenses/expenses.repository'
 import { FriendsRepository } from '../src/modules/friends/friends.repository';
 import { GroupsRepository } from '../src/modules/groups/groups.repository';
 import { SettlementsRepository } from '../src/modules/settlements/settlements.repository';
+import { PushSender } from '../src/modules/notifications/push-sender';
+import { PushTokensRepository } from '../src/modules/notifications/push-tokens.repository';
 import { FileStorage } from '../src/modules/uploads/file-storage';
 import { MAX_BILL_BYTES } from '../src/modules/uploads/uploads.controller';
 import { UsersRepository } from '../src/modules/users/users.repository';
 import {
+  FakePushSender,
   InMemoryExpensesRepository,
   InMemoryFileStorage,
   InMemoryFriendsRepository,
   InMemoryGroupsRepository,
+  InMemoryPushTokensRepository,
   InMemorySettlementsRepository,
   InMemoryUsersRepository,
 } from './support/in-memory.repositories';
 
 describe('KeePay API (e2e, in-memory repositories)', () => {
   let app: INestApplication;
+  let push: FakePushSender;
+  /** Thông báo gửi ngầm sau khi request trả về, nên chờ tới khi tin xuất hiện. */
+  async function sentTo(token: string, count = 1) {
+    for (let i = 0; i < 50; i++) {
+      const msgs = push.sent.filter((m) => m.to === token);
+      if (msgs.length >= count) return msgs;
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    return push.sent.filter((m) => m.to === token);
+  }
+  const tokenOf = (name: string) => `ExponentPushToken[${name}]`;
   const http = () => request(app.getHttpServer());
 
   let phoneSeq = 0;
@@ -43,6 +58,10 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
       .useValue({})
       .overrideProvider(UsersRepository)
       .useClass(InMemoryUsersRepository)
+      .overrideProvider(PushTokensRepository)
+      .useClass(InMemoryPushTokensRepository)
+      .overrideProvider(PushSender)
+      .useClass(FakePushSender)
       .overrideProvider(FileStorage)
       .useClass(InMemoryFileStorage)
       .overrideProvider(FriendsRepository)
@@ -54,6 +73,7 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
       .overrideProvider(SettlementsRepository)
       .useClass(InMemorySettlementsRepository)
       .compile();
+    push = moduleRef.get(PushSender);
     app = moduleRef.createNestApplication();
     await app.init();
   });
@@ -127,6 +147,28 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
     });
   });
 
+  describe('cài đặt + push token', () => {
+    it('đăng ký token sai định dạng -> 400; tắt thông báo được lưu vào hồ sơ', async () => {
+      const quan = await register('quan');
+      await http()
+        .post('/users/me/push-tokens')
+        .set(auth(quan.token))
+        .send({ token: 'abc' })
+        .expect(400);
+      await http()
+        .post('/users/me/push-tokens')
+        .set(auth(quan.token))
+        .send({ token: tokenOf('quan') })
+        .expect(204);
+      const res = await http()
+        .patch('/users/me/settings')
+        .set(auth(quan.token))
+        .send({ notificationsEnabled: false })
+        .expect(200);
+      expect(res.body.notificationsEnabled).toBe(false);
+    });
+  });
+
   const befriend = (from: { token: string }, name: string) =>
     http().post('/friends').set(auth(from.token)).send({ phone: phoneOf[name] }).expect(201);
 
@@ -190,6 +232,17 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
       bob = await register('bob');
       carol = await register('carol');
       dave = await register('dave');
+      for (const [u, name] of [
+        [alice, 'alice'],
+        [bob, 'bob'],
+        [carol, 'carol'],
+      ] as const) {
+        await http()
+          .post('/users/me/push-tokens')
+          .set(auth(u.token))
+          .send({ token: tokenOf(name) })
+          .expect(204);
+      }
       await befriend(alice, 'bob');
       await befriend(alice, 'carol');
       const res = await http()
@@ -269,6 +322,14 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
         .expect(201);
       hotelId = hotel.body.id;
       expect(hotel.body.progress).toEqual({ paid: 0, total: 2 });
+      // Người nợ nhận thông báo kèm phần của mình; người tự ghi khoản chi thì không.
+      const [toBob] = await sentTo(tokenOf('bob'));
+      expect(toBob).toMatchObject({
+        title: 'Đà Lạt',
+        body: 'alice đã trả "Khách sạn". Phần của bạn: 30.000đ',
+        data: { type: 'expense', groupId, expenseId: hotelId },
+      });
+      expect(push.sent.some((m) => m.to === tokenOf('alice'))).toBe(false);
       await http()
         .post(`/groups/${groupId}/expenses`)
         .set(auth(bob.token))
@@ -349,6 +410,11 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
         .send({ fromUserId: carol.id, toUserId: alice.id, amount: 30000, expenseId: hotelId })
         .expect(201);
       expect(created.body.status).toBe('PENDING');
+      const toAlice = await sentTo(tokenOf('alice'), 2);
+      expect(toAlice.at(-1)).toMatchObject({
+        title: 'Xác nhận đã nhận tiền?',
+        data: { type: 'settlement', settlementId: created.body.id, expenseId: hotelId },
+      });
 
       const res = await balances();
       expect(res.body.net[carol.id]).toBe(-40000);
@@ -376,6 +442,8 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
         .set(auth(alice.token))
         .expect(200);
       expect(ok.body.status).toBe('CONFIRMED');
+      const toCarol = await sentTo(tokenOf('carol'), 3);
+      expect(toCarol.at(-1)).toMatchObject({ body: 'alice đã xác nhận nhận 30.000đ từ bạn' });
       await http()
         .post(`/groups/${groupId}/settlements/${pendingId}/reject`)
         .set(auth(alice.token))

@@ -10,6 +10,8 @@ import type {
   NewSettlement,
   SettlementRecord,
 } from '../../src/modules/settlements/settlements.types';
+import { PushSender, type PushMessage } from '../../src/modules/notifications/push-sender';
+import { PushTokensRepository } from '../../src/modules/notifications/push-tokens.repository';
 import { FileStorage } from '../../src/modules/uploads/file-storage';
 import { UsersRepository } from '../../src/modules/users/users.repository';
 import type { BankAccountRecord, NewUser, UserRecord } from '../../src/modules/users/users.types';
@@ -56,6 +58,10 @@ export class InMemoryUsersRepository extends UsersRepository {
   }
   async findBankAccount(userId: string) {
     return this.banks.find((b) => b.userId === userId) ?? null;
+  }
+  async updateSettings(userId: string, data: { notificationsEnabled: boolean }) {
+    const u = this.users.find((x) => x.id === userId);
+    if (u) u.notificationsEnabled = data.notificationsEnabled;
   }
 }
 
@@ -181,5 +187,40 @@ export class InMemoryFileStorage extends FileStorage {
     const path = `bills/${nextId('file')}.${ext}`;
     this.files.set(path, data);
     return path;
+  }
+}
+
+@Injectable()
+export class InMemoryPushTokensRepository extends PushTokensRepository {
+  tokens = new Map<string, string>(); // token -> userId
+  constructor(private readonly users: UsersRepository) {
+    super();
+  }
+  async save(userId: string, token: string) {
+    this.tokens.set(token, userId);
+  }
+  async remove(userId: string, token: string) {
+    if (this.tokens.get(token) === userId) this.tokens.delete(token);
+  }
+  async listForUsers(userIds: string[]) {
+    const enabled = (await this.users.findManyByIds(userIds))
+      .filter((u) => u.notificationsEnabled)
+      .map((u) => u.id);
+    return [...this.tokens]
+      .filter(([, userId]) => enabled.includes(userId))
+      .map(([token, userId]) => ({ userId, token }));
+  }
+  async deleteTokens(tokens: string[]) {
+    for (const t of tokens) this.tokens.delete(t);
+  }
+}
+
+/** Ghi lại tin đã gửi thay vì gọi Expo thật. */
+@Injectable()
+export class FakePushSender extends PushSender {
+  sent: PushMessage[] = [];
+  async send(messages: PushMessage[]) {
+    this.sent.push(...messages);
+    return { invalidTokens: [] };
   }
 }

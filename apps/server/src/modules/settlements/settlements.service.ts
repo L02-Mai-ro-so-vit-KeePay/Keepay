@@ -8,11 +8,13 @@ import {
 } from '@nestjs/common';
 import {
   buildVietQrPayload,
+  formatCurrency,
   type CreateSettlementInput,
   type PaymentQrInput,
 } from '@keepay/shared';
 import { ExpensesService } from '../expenses/expenses.service';
 import { GroupsService } from '../groups/groups.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { UsersService } from '../users/users.service';
 import { SettlementsRepository } from './settlements.repository';
 import type { SettlementRecord } from './settlements.types';
@@ -24,6 +26,7 @@ export class SettlementsService {
     private readonly groups: GroupsService,
     private readonly users: UsersService,
     private readonly expenses: ExpensesService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /**
@@ -46,7 +49,7 @@ export class SettlementsService {
         throw new BadRequestException('Khoản chi không khớp với người nhận tiền');
     }
     const confirmedByRecipient = actorId === input.toUserId;
-    return this.settlements.create(groupId, {
+    const created = await this.settlements.create(groupId, {
       fromUserId: input.fromUserId,
       toUserId: input.toUserId,
       amount: input.amount,
@@ -54,6 +57,8 @@ export class SettlementsService {
       status: confirmedByRecipient ? 'CONFIRMED' : 'PENDING',
       respondedAt: confirmedByRecipient ? new Date() : null,
     });
+    void this.notifyOther(created, actorId);
+    return created;
   }
 
   confirm(groupId: string, settlementId: string, actorId: string) {
@@ -79,7 +84,38 @@ export class SettlementsService {
       throw new ForbiddenException('Chỉ người nhận tiền mới được xác nhận');
     const updated = await this.settlements.respond(settlementId, status, new Date());
     if (!updated) throw new ConflictException('Lần thanh toán này đã được xử lý');
+    void this.notifyOther(updated, actorId);
     return updated;
+  }
+
+  /** Báo cho bên còn lại: người nhận khi có lần trả chờ xác nhận, người trả khi có kết quả. */
+  private async notifyOther(s: SettlementRecord, actorId: string) {
+    const otherId = actorId === s.toUserId ? s.fromUserId : s.toUserId;
+    const [actor] = await this.users.findManyByIds([actorId]);
+    const name = actor?.displayName ?? 'Ai đó';
+    const amount = formatCurrency(s.amount);
+    const text = {
+      PENDING: { title: 'Xác nhận đã nhận tiền?', body: `${name} báo đã chuyển cho bạn ${amount}` },
+      CONFIRMED: { title: 'Đã xác nhận', body: `${name} đã xác nhận nhận ${amount} từ bạn` },
+      REJECTED: {
+        title: 'Chưa nhận được tiền',
+        body: `${name} chưa nhận được ${amount} bạn báo đã chuyển`,
+      },
+    }[s.status];
+    await this.notifications.notifyEach([
+      {
+        userId: otherId,
+        notice: {
+          ...text,
+          data: {
+            type: 'settlement',
+            groupId: s.groupId,
+            settlementId: s.id,
+            ...(s.expenseId ? { expenseId: s.expenseId } : {}),
+          },
+        },
+      },
+    ]);
   }
 
   /** Sinh payload VietQR để `from` chuyển tiền cho `to` (dùng tài khoản ngân hàng của `to`). */

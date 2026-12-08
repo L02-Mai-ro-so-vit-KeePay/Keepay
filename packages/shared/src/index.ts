@@ -5,3 +5,4 @@ export * from './vietqr/vietqr.builder';
 export * from './money/splits';
 export * from './schemas';
 export * from './settlement/split-status';
+export * from './money/format';

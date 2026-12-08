@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { BankAccountInput } from '@keepay/shared';
+import type { BankAccountInput, UserSettingsInput } from '@keepay/shared';
 import { UsersRepository } from './users.repository';
 
 @Injectable()
@@ -18,6 +18,11 @@ export class UsersService {
       notificationsEnabled: user.notificationsEnabled,
       bankAccount,
     };
+  }
+
+  async updateSettings(userId: string, data: UserSettingsInput) {
+    await this.users.updateSettings(userId, data);
+    return this.getProfile(userId);
   }
 
   setBankAccount(userId: string, data: BankAccountInput) {

@@ -90,6 +90,13 @@ export function parseInviteCode(raw: string): string | null {
   return r.success ? r.data.code : null;
 }
 
+export const userSettingsSchema = z.object({ notificationsEnabled: z.boolean() });
+
+/** Token do expo-notifications cấp: ExponentPushToken[...] hoặc ExpoPushToken[...]. */
+export const pushTokenSchema = z.object({
+  token: z.string().regex(/^Expo(nent)?PushToken\[[^\]]+\]$/, 'Push token không hợp lệ'),
+});
+
 export const paymentQrSchema = z.object({
   toUserId: z.string().min(1),
   amount: vnd,
@@ -101,6 +108,8 @@ export type AddMemberInput = z.infer<typeof addMemberSchema>;
 export type AddFriendInput = z.infer<typeof addFriendSchema>;
 export type InviteCodeInput = z.infer<typeof inviteCodeSchema>;
 export type PaymentQrInput = z.infer<typeof paymentQrSchema>;
+export type UserSettingsInput = z.infer<typeof userSettingsSchema>;
+export type PushTokenInput = z.infer<typeof pushTokenSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type BankAccountInput = z.infer<typeof bankAccountSchema>;

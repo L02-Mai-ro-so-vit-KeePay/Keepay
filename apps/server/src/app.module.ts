@@ -6,6 +6,7 @@ import { ExpensesModule } from './modules/expenses/expenses.module';
 import { FriendsModule } from './modules/friends/friends.module';
 import { GroupsModule } from './modules/groups/groups.module';
 import { HealthController } from './modules/health/health.controller';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { SettlementsModule } from './modules/settlements/settlements.module';
 import { UploadsModule } from './modules/uploads/uploads.module';
 import { UsersModule } from './modules/users/users.module';
@@ -21,6 +22,7 @@ import { UsersModule } from './modules/users/users.module';
     BalancesModule,
     SettlementsModule,
     UploadsModule,
+    NotificationsModule,
   ],
   controllers: [HealthController],
 })

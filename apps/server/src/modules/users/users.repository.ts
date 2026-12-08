@@ -10,4 +10,5 @@ export abstract class UsersRepository {
   abstract findManyByIds(ids: string[]): Promise<UserRecord[]>;
   abstract upsertBankAccount(userId: string, data: BankAccountInput): Promise<BankAccountRecord>;
   abstract findBankAccount(userId: string): Promise<BankAccountRecord | null>;
+  abstract updateSettings(userId: string, data: { notificationsEnabled: boolean }): Promise<void>;
 }
