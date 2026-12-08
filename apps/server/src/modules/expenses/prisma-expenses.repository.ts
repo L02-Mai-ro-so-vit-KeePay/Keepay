@@ -2,7 +2,22 @@ import { Injectable } from '@nestjs/common';
 import type { CreateExpenseInput } from '@keepay/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ExpensesRepository } from './expenses.repository';
-import type { ExpenseRecord } from './expenses.types';
+import type { ExpenseRecord, ExpenseSettlementRecord } from './expenses.types';
+
+const include = {
+  splits: { select: { userId: true, amount: true } },
+  settlements: {
+    select: {
+      id: true,
+      fromUserId: true,
+      toUserId: true,
+      amount: true,
+      status: true,
+      createdAt: true,
+    },
+    orderBy: { createdAt: 'asc' as const },
+  },
+};
 
 @Injectable()
 export class PrismaExpensesRepository extends ExpensesRepository {
@@ -20,17 +35,21 @@ export class PrismaExpensesRepository extends ExpensesRepository {
         billImageUrl: data.billImageUrl ?? null,
         splits: { create: data.splits.map((s) => ({ userId: s.userId, amount: s.amount })) },
       },
-      include: { splits: true },
+      include,
     });
     return this.map(e);
   }
   async listByGroup(groupId: string): Promise<ExpenseRecord[]> {
     const list = await this.prisma.expense.findMany({
       where: { groupId },
-      include: { splits: true },
-      orderBy: { createdAt: 'desc' },
+      include,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     });
     return list.map((e) => this.map(e));
+  }
+  async findById(id: string): Promise<ExpenseRecord | null> {
+    const e = await this.prisma.expense.findUnique({ where: { id }, include });
+    return e ? this.map(e) : null;
   }
   private map(e: {
     id: string;
@@ -41,6 +60,7 @@ export class PrismaExpensesRepository extends ExpensesRepository {
     billImageUrl: string | null;
     createdAt: Date;
     splits: { userId: string; amount: number }[];
+    settlements: ExpenseSettlementRecord[];
   }): ExpenseRecord {
     return {
       id: e.id,
@@ -51,6 +71,7 @@ export class PrismaExpensesRepository extends ExpensesRepository {
       billImageUrl: e.billImageUrl,
       createdAt: e.createdAt,
       splits: e.splits.map((s) => ({ userId: s.userId, amount: s.amount })),
+      settlements: e.settlements,
     };
   }
 }

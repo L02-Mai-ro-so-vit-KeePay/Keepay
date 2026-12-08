@@ -1,17 +1,23 @@
 import { Injectable } from '@nestjs/common';
-import type { BankAccountInput, CreateExpenseInput, CreateSettlementInput } from '@keepay/shared';
+import type { BankAccountInput, CreateExpenseInput, SettlementStatus } from '@keepay/shared';
 import { ExpensesRepository } from '../../src/modules/expenses/expenses.repository';
 import { FriendsRepository } from '../../src/modules/friends/friends.repository';
 import type { ExpenseRecord } from '../../src/modules/expenses/expenses.types';
 import { GroupsRepository } from '../../src/modules/groups/groups.repository';
 import type { GroupRecord } from '../../src/modules/groups/groups.types';
 import { SettlementsRepository } from '../../src/modules/settlements/settlements.repository';
-import type { SettlementRecord } from '../../src/modules/settlements/settlements.types';
+import type {
+  NewSettlement,
+  SettlementRecord,
+} from '../../src/modules/settlements/settlements.types';
 import { UsersRepository } from '../../src/modules/users/users.repository';
 import type { BankAccountRecord, NewUser, UserRecord } from '../../src/modules/users/users.types';
 
 let counter = 0;
 const nextId = (p: string) => `${p}_${++counter}`;
+
+/** Expense cần đọc settlement gắn với nó (như include của Prisma), nên hai repo dùng chung kho này. */
+const settlementStore: SettlementRecord[] = [];
 
 /** Repository in-memory: dùng cho test không cần DB. Team mới có thể copy mẫu này cho module của mình. */
 @Injectable()
@@ -84,26 +90,63 @@ export class InMemoryExpensesRepository extends ExpensesRepository {
       amount: data.amount,
       billImageUrl: data.billImageUrl ?? null,
       splits: data.splits,
+      settlements: [],
       createdAt: new Date(),
     };
     this.items.push(e);
     return e;
   }
+  private withSettlements(e: ExpenseRecord): ExpenseRecord {
+    const settlements = settlementStore
+      .filter((s) => s.expenseId === e.id)
+      .map(({ id, fromUserId, toUserId, amount, status, createdAt }) => ({
+        id,
+        fromUserId,
+        toUserId,
+        amount,
+        status,
+        createdAt,
+      }));
+    return { ...e, settlements };
+  }
   async listByGroup(groupId: string) {
-    return this.items.filter((e) => e.groupId === groupId);
+    return this.items
+      .filter((e) => e.groupId === groupId)
+      .reverse()
+      .map((e) => this.withSettlements(e));
+  }
+  async findById(id: string) {
+    const e = this.items.find((x) => x.id === id);
+    return e ? this.withSettlements(e) : null;
   }
 }
 
 @Injectable()
 export class InMemorySettlementsRepository extends SettlementsRepository {
-  items: SettlementRecord[] = [];
-  async create(groupId: string, data: CreateSettlementInput) {
-    const s = { id: nextId('settlement'), groupId, createdAt: new Date(), ...data };
+  items = settlementStore;
+  async create(groupId: string, data: NewSettlement) {
+    const s: SettlementRecord = {
+      id: nextId('settlement'),
+      groupId,
+      createdAt: new Date(),
+      ...data,
+    };
     this.items.push(s);
-    return s;
+    return { ...s };
+  }
+  async findById(id: string) {
+    const s = this.items.find((x) => x.id === id);
+    return s ? { ...s } : null;
   }
   async listByGroup(groupId: string) {
-    return this.items.filter((s) => s.groupId === groupId);
+    return this.items.filter((s) => s.groupId === groupId).map((s) => ({ ...s }));
+  }
+  async respond(id: string, status: Exclude<SettlementStatus, 'PENDING'>, at: Date) {
+    const s = this.items.find((x) => x.id === id && x.status === 'PENDING');
+    if (!s) return null;
+    s.status = status;
+    s.respondedAt = at;
+    return { ...s };
   }
 }
 

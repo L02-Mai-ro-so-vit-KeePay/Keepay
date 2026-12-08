@@ -18,8 +18,20 @@ export class BalancesService {
       this.expenses.listRaw(groupId),
       this.settlements.listRaw(groupId),
     ]);
-    const net = computeNetBalances(expenses, settlements);
+    // Lần trả chỉ trừ nợ khi người nhận đã xác nhận; lần đang chờ trả riêng để hiện "chờ xác nhận".
+    const confirmed = settlements.filter((s) => s.status === 'CONFIRMED');
+    const net = computeNetBalances(expenses, confirmed);
     for (const id of group.memberIds) net[id] ??= 0;
-    return { net, debts: simplifyDebts(net) };
+    const pending = settlements
+      .filter((s) => s.status === 'PENDING')
+      .map(({ id, fromUserId, toUserId, amount, expenseId, createdAt }) => ({
+        id,
+        fromUserId,
+        toUserId,
+        amount,
+        expenseId,
+        createdAt,
+      }));
+    return { net, debts: simplifyDebts(net), pending };
   }
 }

@@ -1,4 +1,4 @@
-import { Body, Controller, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
 import {
   createSettlementSchema,
   paymentQrSchema,
@@ -22,6 +22,26 @@ export class SettlementsController {
     @Body(new ZodValidationPipe(createSettlementSchema)) body: CreateSettlementInput,
   ) {
     return this.settlements.create(groupId, user.id, body);
+  }
+
+  @Post('settlements/:settlementId/confirm')
+  @HttpCode(200)
+  confirm(
+    @CurrentUser() user: AuthUser,
+    @Param('groupId') groupId: string,
+    @Param('settlementId') settlementId: string,
+  ) {
+    return this.settlements.confirm(groupId, settlementId, user.id);
+  }
+
+  @Post('settlements/:settlementId/reject')
+  @HttpCode(200)
+  reject(
+    @CurrentUser() user: AuthUser,
+    @Param('groupId') groupId: string,
+    @Param('settlementId') settlementId: string,
+  ) {
+    return this.settlements.reject(groupId, settlementId, user.id);
   }
 
   @Post('payment-qr')

@@ -1,7 +1,9 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
+  NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import {
@@ -9,9 +11,11 @@ import {
   type CreateSettlementInput,
   type PaymentQrInput,
 } from '@keepay/shared';
+import { ExpensesService } from '../expenses/expenses.service';
 import { GroupsService } from '../groups/groups.service';
 import { UsersService } from '../users/users.service';
 import { SettlementsRepository } from './settlements.repository';
+import type { SettlementRecord } from './settlements.types';
 
 @Injectable()
 export class SettlementsService {
@@ -19,9 +23,13 @@ export class SettlementsService {
     private readonly settlements: SettlementsRepository,
     private readonly groups: GroupsService,
     private readonly users: UsersService,
+    private readonly expenses: ExpensesService,
   ) {}
 
-  /** Ghi nhận "from đã trả to". Chỉ người trả hoặc người nhận mới được ghi nhận. */
+  /**
+   * Ghi nhận "from đã trả to". Người trả báo -> PENDING, chờ người nhận xác nhận;
+   * người nhận tự ghi -> CONFIRMED luôn (họ là người biết chắc đã nhận tiền).
+   */
   async create(groupId: string, actorId: string, input: CreateSettlementInput) {
     const group = await this.groups.requireMember(groupId, actorId);
     if (input.fromUserId === input.toUserId)
@@ -32,7 +40,46 @@ export class SettlementsService {
     if (actorId !== input.fromUserId && actorId !== input.toUserId) {
       throw new ForbiddenException('Chỉ người trả hoặc người nhận mới được ghi nhận thanh toán');
     }
-    return this.settlements.create(groupId, input);
+    if (input.expenseId) {
+      const expense = await this.expenses.findInGroup(groupId, input.expenseId);
+      if (!expense || expense.paidById !== input.toUserId)
+        throw new BadRequestException('Khoản chi không khớp với người nhận tiền');
+    }
+    const confirmedByRecipient = actorId === input.toUserId;
+    return this.settlements.create(groupId, {
+      fromUserId: input.fromUserId,
+      toUserId: input.toUserId,
+      amount: input.amount,
+      expenseId: input.expenseId ?? null,
+      status: confirmedByRecipient ? 'CONFIRMED' : 'PENDING',
+      respondedAt: confirmedByRecipient ? new Date() : null,
+    });
+  }
+
+  confirm(groupId: string, settlementId: string, actorId: string) {
+    return this.respond(groupId, settlementId, actorId, 'CONFIRMED');
+  }
+
+  reject(groupId: string, settlementId: string, actorId: string) {
+    return this.respond(groupId, settlementId, actorId, 'REJECTED');
+  }
+
+  /** Chỉ người nhận tiền được xác nhận/từ chối, và chỉ khi lần trả còn đang chờ. */
+  private async respond(
+    groupId: string,
+    settlementId: string,
+    actorId: string,
+    status: 'CONFIRMED' | 'REJECTED',
+  ): Promise<SettlementRecord> {
+    await this.groups.requireMember(groupId, actorId);
+    const settlement = await this.settlements.findById(settlementId);
+    if (!settlement || settlement.groupId !== groupId)
+      throw new NotFoundException('Không tìm thấy lần thanh toán');
+    if (settlement.toUserId !== actorId)
+      throw new ForbiddenException('Chỉ người nhận tiền mới được xác nhận');
+    const updated = await this.settlements.respond(settlementId, status, new Date());
+    if (!updated) throw new ConflictException('Lần thanh toán này đã được xử lý');
+    return updated;
   }
 
   /** Sinh payload VietQR để `from` chuyển tiền cho `to` (dùng tài khoản ngân hàng của `to`). */
@@ -55,10 +102,16 @@ export class SettlementsService {
       amount: input.amount,
       message: `KeePay ${group.name}`,
     });
+    // Số tài khoản chỉ trả cho thành viên cùng nhóm, để chuyển khoản tay khi không quét được QR.
     return {
       payload,
       amount: input.amount,
-      recipient: { userId: bank.userId, accountHolder: bank.accountHolder, bankBin: bank.bankBin },
+      recipient: {
+        userId: bank.userId,
+        accountHolder: bank.accountHolder,
+        bankBin: bank.bankBin,
+        accountNumber: bank.accountNumber,
+      },
     };
   }
 

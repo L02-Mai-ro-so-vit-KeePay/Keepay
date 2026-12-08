@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { SecurityModule } from '../../common/security/security.module';
+import { ExpensesModule } from '../expenses/expenses.module';
 import { GroupsModule } from '../groups/groups.module';
 import { UsersModule } from '../users/users.module';
 import { PrismaSettlementsRepository } from './prisma-settlements.repository';
@@ -8,7 +9,7 @@ import { SettlementsRepository } from './settlements.repository';
 import { SettlementsService } from './settlements.service';
 
 @Module({
-  imports: [SecurityModule, GroupsModule, UsersModule],
+  imports: [SecurityModule, GroupsModule, UsersModule, ExpensesModule],
   controllers: [SettlementsController],
   providers: [
     SettlementsService,

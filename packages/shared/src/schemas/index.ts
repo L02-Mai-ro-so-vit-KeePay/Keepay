@@ -57,6 +57,8 @@ export const createSettlementSchema = z.object({
   fromUserId: z.string().min(1),
   toUserId: z.string().min(1),
   amount: vnd,
+  /** Gắn lần trả với một khoản chi để hiện tiến độ; bỏ trống = trả chung công nợ nhóm. */
+  expenseId: z.string().min(1).optional(),
 });
 
 /** Chỉ thêm được bạn bè vào nhóm, nên client gửi id lấy từ danh sách bạn. */

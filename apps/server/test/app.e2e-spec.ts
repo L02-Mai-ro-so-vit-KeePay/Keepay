@@ -139,6 +139,7 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
     let carol: { id: string; token: string };
     let dave: { id: string; token: string };
     let groupId: string;
+    let hotelId: string;
 
     beforeAll(async () => {
       alice = await register('alice');
@@ -217,11 +218,13 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
 
     it('tính đúng công nợ và rút gọn', async () => {
       const equal = (amount: number) => [alice, bob, carol].map((u) => ({ userId: u.id, amount }));
-      await http()
+      const hotel = await http()
         .post(`/groups/${groupId}/expenses`)
         .set(auth(alice.token))
         .send({ description: 'Khách sạn', amount: 90000, paidById: alice.id, splits: equal(30000) })
         .expect(201);
+      hotelId = hotel.body.id;
+      expect(hotel.body.progress).toEqual({ paid: 0, total: 2 });
       await http()
         .post(`/groups/${groupId}/expenses`)
         .set(auth(bob.token))
@@ -275,6 +278,7 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
       expect(tags['54']).toBe('40000');
       const beneficiary = parseTlv(parseTlv(tags['38']!)['01']!);
       expect(beneficiary).toEqual({ '00': '970436', '01': '0123456789' });
+      expect(res.body.recipient.accountNumber).toBe('0123456789');
       expect(parseTlv(tags['62']!)['08']).toBe('KeePay Da Lat');
     });
 
@@ -286,24 +290,92 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
         .expect(403);
     });
 
-    it('settlement: người thứ ba bị 403; carol trả xong thì nợ còn lại đúng', async () => {
+    const balances = () =>
+      http().get(`/groups/${groupId}/balances`).set(auth(alice.token)).expect(200);
+
+    it('settlement: người thứ ba bị 403; người trả báo -> chờ, chưa trừ nợ', async () => {
       await http()
         .post(`/groups/${groupId}/settlements`)
         .set(auth(bob.token))
-        .send({ fromUserId: carol.id, toUserId: alice.id, amount: 40000 })
+        .send({ fromUserId: carol.id, toUserId: alice.id, amount: 30000, expenseId: hotelId })
         .expect(403);
-      await http()
+      const created = await http()
         .post(`/groups/${groupId}/settlements`)
         .set(auth(carol.token))
-        .send({ fromUserId: carol.id, toUserId: alice.id, amount: 40000 })
+        .send({ fromUserId: carol.id, toUserId: alice.id, amount: 30000, expenseId: hotelId })
         .expect(201);
+      expect(created.body.status).toBe('PENDING');
 
-      const res = await http()
-        .get(`/groups/${groupId}/balances`)
+      const res = await balances();
+      expect(res.body.net[carol.id]).toBe(-40000);
+      expect(res.body.pending).toEqual([
+        expect.objectContaining({ id: created.body.id, fromUserId: carol.id, amount: 30000 }),
+      ]);
+      const hotel = await http()
+        .get(`/groups/${groupId}/expenses/${hotelId}`)
         .set(auth(alice.token))
         .expect(200);
+      expect(hotel.body.splits.find((s: { userId: string }) => s.userId === carol.id).status).toBe(
+        'pending',
+      );
+    });
+
+    it('settlement: chỉ người nhận xác nhận được, xác nhận 2 lần -> 409, sau đó mới trừ nợ', async () => {
+      const { body } = await balances();
+      const pendingId = body.pending[0].id as string;
+      await http()
+        .post(`/groups/${groupId}/settlements/${pendingId}/confirm`)
+        .set(auth(carol.token))
+        .expect(403);
+      const ok = await http()
+        .post(`/groups/${groupId}/settlements/${pendingId}/confirm`)
+        .set(auth(alice.token))
+        .expect(200);
+      expect(ok.body.status).toBe('CONFIRMED');
+      await http()
+        .post(`/groups/${groupId}/settlements/${pendingId}/reject`)
+        .set(auth(alice.token))
+        .expect(409);
+
+      const after = await balances();
+      expect(after.body.net[carol.id]).toBe(-10000);
+      expect(after.body.pending).toEqual([]);
+      const hotel = await http()
+        .get(`/groups/${groupId}/expenses/${hotelId}`)
+        .set(auth(carol.token))
+        .expect(200);
+      expect(hotel.body.progress).toEqual({ paid: 1, total: 2 });
+    });
+
+    it('settlement: bị từ chối thì nợ giữ nguyên; người nhận tự ghi thì xác nhận ngay', async () => {
+      const sent = await http()
+        .post(`/groups/${groupId}/settlements`)
+        .set(auth(bob.token))
+        .send({ fromUserId: bob.id, toUserId: alice.id, amount: 10000 })
+        .expect(201);
+      await http()
+        .post(`/groups/${groupId}/settlements/${sent.body.id}/reject`)
+        .set(auth(alice.token))
+        .expect(200);
+      expect((await balances()).body.net[bob.id]).toBe(-10000);
+
+      const recorded = await http()
+        .post(`/groups/${groupId}/settlements`)
+        .set(auth(alice.token))
+        .send({ fromUserId: carol.id, toUserId: alice.id, amount: 10000 })
+        .expect(201);
+      expect(recorded.body.status).toBe('CONFIRMED');
+      const res = await balances();
       expect(res.body.net[carol.id]).toBe(0);
       expect(res.body.debts).toEqual([{ fromUserId: bob.id, toUserId: alice.id, amount: 10000 }]);
+    });
+
+    it('settlement: khoản chi không thuộc người nhận -> 400', async () => {
+      await http()
+        .post(`/groups/${groupId}/settlements`)
+        .set(auth(alice.token))
+        .send({ fromUserId: alice.id, toUserId: bob.id, amount: 1000, expenseId: hotelId })
+        .expect(400);
     });
   });
 });

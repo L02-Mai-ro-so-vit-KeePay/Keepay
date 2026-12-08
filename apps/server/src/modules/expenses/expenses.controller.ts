@@ -23,4 +23,13 @@ export class ExpensesController {
   list(@CurrentUser() user: AuthUser, @Param('groupId') groupId: string) {
     return this.expenses.list(groupId, user.id);
   }
+
+  @Get(':expenseId')
+  get(
+    @CurrentUser() user: AuthUser,
+    @Param('groupId') groupId: string,
+    @Param('expenseId') expenseId: string,
+  ) {
+    return this.expenses.get(groupId, expenseId, user.id);
+  }
 }
