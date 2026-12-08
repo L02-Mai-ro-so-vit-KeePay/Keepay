@@ -7,7 +7,7 @@ const repo = () =>
     requestPaymentQr: vi.fn(async () => ({
       payload: 'p',
       amount: 1,
-      recipient: { userId: 'b', accountHolder: 'B', bankBin: '970436' },
+      recipient: { userId: 'b', accountHolder: 'B', bankBin: '970436', accountNumber: '1' },
     })),
     record: vi.fn(async () => {}),
   }) as unknown as SettlementRepository;

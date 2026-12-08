@@ -1,4 +1,4 @@
-import type { Balances, Group, GroupDetail } from '../entities/Group';
+import type { ActivityPage, Balances, Group, GroupDetail } from '../entities/Group';
 
 export interface GroupRepository {
   list(): Promise<Group[]>;
@@ -6,4 +6,5 @@ export interface GroupRepository {
   create(input: { name: string; memberIds: string[] }): Promise<Group>;
   addMember(groupId: string, userId: string): Promise<GroupDetail>;
   balances(groupId: string): Promise<Balances>;
+  activity(groupId: string, cursor: string | null): Promise<ActivityPage>;
 }

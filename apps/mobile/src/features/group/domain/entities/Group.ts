@@ -1,4 +1,4 @@
-import type { DebtEdge } from '@keepay/shared';
+import type { DebtEdge, SettlementStatus } from '@keepay/shared';
 
 export interface Group {
   id: string;
@@ -13,7 +13,42 @@ export interface GroupMember {
 export interface GroupDetail extends Group {
   members: GroupMember[];
 }
+export interface PendingSettlement {
+  id: string;
+  fromUserId: string;
+  toUserId: string;
+  amount: number;
+  expenseId: string | null;
+  createdAt: string;
+}
 export interface Balances {
   net: Record<string, number>;
   debts: DebtEdge[];
+  /** Lần trả đang chờ người nhận xác nhận (chưa trừ vào net). */
+  pending: PendingSettlement[];
+}
+
+export type ActivityItem =
+  | {
+      kind: 'expense';
+      id: string;
+      createdAt: string;
+      paidById: string;
+      description: string;
+      amount: number;
+      billImageUrl: string | null;
+    }
+  | {
+      kind: 'settlement';
+      id: string;
+      createdAt: string;
+      fromUserId: string;
+      toUserId: string;
+      amount: number;
+      status: SettlementStatus;
+      expenseId: string | null;
+    };
+export interface ActivityPage {
+  items: ActivityItem[];
+  nextCursor: string | null;
 }

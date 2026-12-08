@@ -13,7 +13,7 @@ export function CreateGroupScreen() {
   const { loading, error, run } = useAsyncAction();
 
   const submit = async () => {
-    const group = await run(() => container.group.create.execute({ name }));
+    const group = await run(() => container.group.create.execute({ name, memberIds: [] }));
     if (group) router.replace(`/group/${group.id}`);
   };
 

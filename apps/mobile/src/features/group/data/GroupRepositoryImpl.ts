@@ -1,5 +1,5 @@
 import type { AxiosInstance } from 'axios';
-import type { Balances, Group, GroupDetail } from '../domain/entities/Group';
+import type { ActivityPage, Balances, Group, GroupDetail } from '../domain/entities/Group';
 import type { GroupRepository } from '../domain/repositories/GroupRepository';
 
 export class GroupRepositoryImpl implements GroupRepository {
@@ -16,6 +16,13 @@ export class GroupRepositoryImpl implements GroupRepository {
   addMember(groupId: string, userId: string) {
     return this.http
       .post<GroupDetail>(`/groups/${groupId}/members`, { userId })
+      .then((r) => r.data);
+  }
+  activity(groupId: string, cursor: string | null) {
+    return this.http
+      .get<ActivityPage>(`/groups/${groupId}/activity`, {
+        params: { limit: 20, ...(cursor ? { cursor } : {}) },
+      })
       .then((r) => r.data);
   }
   balances(groupId: string) {

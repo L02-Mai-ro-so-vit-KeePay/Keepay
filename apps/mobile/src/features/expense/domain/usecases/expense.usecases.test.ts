@@ -86,3 +86,45 @@ describe('CreateExpenseUseCase', () => {
     ).toThrowError(/Tổng các khoản chia/);
   });
 });
+
+describe('CreateExpenseUseCase - chia theo %', () => {
+  it('chia theo phần trăm, bỏ người 0%', async () => {
+    const { repo, create } = fakeRepo();
+    await new CreateExpenseUseCase(repo).execute({
+      groupId: 'g1',
+      description: 'Lẩu',
+      amount: 1000,
+      paidById: 'a',
+      split: {
+        type: 'percent',
+        parts: [
+          { userId: 'a', percent: 50 },
+          { userId: 'b', percent: 50 },
+          { userId: 'c', percent: 0 },
+        ],
+      },
+    });
+    expect(create).toHaveBeenCalledWith(
+      'g1',
+      expect.objectContaining({
+        splits: [
+          { userId: 'a', amount: 500 },
+          { userId: 'b', amount: 500 },
+        ],
+      }),
+    );
+  });
+  it('tổng khác 100%: AppError nêu rõ tổng hiện tại', () => {
+    const { repo, create } = fakeRepo();
+    expect(() =>
+      new CreateExpenseUseCase(repo).execute({
+        groupId: 'g1',
+        description: 'x',
+        amount: 1000,
+        paidById: 'a',
+        split: { type: 'percent', parts: [{ userId: 'a', percent: 90 }] },
+      }),
+    ).toThrow('Tổng phần trăm đang là 90%, cần đúng 100%');
+    expect(create).not.toHaveBeenCalled();
+  });
+});

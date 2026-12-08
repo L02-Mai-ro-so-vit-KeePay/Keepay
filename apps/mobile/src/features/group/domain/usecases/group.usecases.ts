@@ -8,11 +8,21 @@ export class ListGroupsUseCase {
     return this.repo.list();
   }
 }
+/** Nhóm tạo từ danh sách bạn bè; người tạo tự động là thành viên (server thêm). */
 export class CreateGroupUseCase {
   constructor(private readonly repo: GroupRepository) {}
-  execute(raw: { name: string }) {
-    const input = parseOrThrow(createGroupSchema, { name: raw.name.trim(), memberIds: [] });
+  execute(raw: { name: string; memberIds: string[] }) {
+    const input = parseOrThrow(createGroupSchema, {
+      name: raw.name.trim(),
+      memberIds: raw.memberIds,
+    });
     return this.repo.create(input);
+  }
+}
+export class GetGroupActivityUseCase {
+  constructor(private readonly repo: GroupRepository) {}
+  execute(groupId: string, cursor: string | null) {
+    return this.repo.activity(groupId, cursor);
   }
 }
 export class GetGroupDetailUseCase {

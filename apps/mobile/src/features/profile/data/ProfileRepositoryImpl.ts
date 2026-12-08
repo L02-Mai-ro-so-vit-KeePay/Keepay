@@ -11,4 +11,13 @@ export class ProfileRepositoryImpl implements ProfileRepository {
   async saveBankAccount(input: BankAccountInput) {
     await this.http.put('/users/me/bank-account', input);
   }
+  updateSettings(input: { notificationsEnabled: boolean }) {
+    return this.http.patch<Profile>('/users/me/settings', input).then((r) => r.data);
+  }
+  async registerPushToken(token: string) {
+    await this.http.post('/users/me/push-tokens', { token });
+  }
+  async removePushToken(token: string) {
+    await this.http.post('/users/me/push-tokens/remove', { token });
+  }
 }

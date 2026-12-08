@@ -10,7 +10,18 @@ export class GetPaymentQrUseCase {
 }
 export class RecordSettlementUseCase {
   constructor(private readonly repo: SettlementRepository) {}
-  execute(groupId: string, raw: { fromUserId: string; toUserId: string; amount: number }) {
+  execute(
+    groupId: string,
+    raw: { fromUserId: string; toUserId: string; amount: number; expenseId?: string },
+  ) {
     return this.repo.record(groupId, parseOrThrow(createSettlementSchema, raw));
+  }
+}
+
+/** Người nhận tiền xác nhận / báo chưa nhận được một lần trả đang chờ. */
+export class RespondSettlementUseCase {
+  constructor(private readonly repo: SettlementRepository) {}
+  execute(groupId: string, settlementId: string, action: 'confirm' | 'reject') {
+    return this.repo.respond(groupId, settlementId, action);
   }
 }
