@@ -5,9 +5,9 @@ import {
   BeVietnamPro_800ExtraBold,
   useFonts,
 } from '@expo-google-fonts/be-vietnam-pro';
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { Stack, usePathname, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
@@ -37,7 +37,10 @@ function AuthGate() {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const segments = useSegments();
+  const pathname = usePathname();
   const { user, status } = useAppSelector((s) => s.auth);
+  /** Link mời mở khi chưa đăng nhập: giữ lại để mở tiếp sau khi đăng nhập xong. */
+  const pendingInvite = useRef<string | null>(null);
 
   useEffect(() => {
     void dispatch(restoreSession());
@@ -46,9 +49,13 @@ function AuthGate() {
   useEffect(() => {
     if (status === 'idle' || status === 'restoring') return;
     const inAuthGroup = segments[0] === '(auth)';
+    if (!user && pathname.startsWith('/invite/')) pendingInvite.current = pathname;
     if (!user && !inAuthGroup) router.replace('/login');
-    else if (user && inAuthGroup) router.replace('/');
-  }, [user, status, segments, router]);
+    else if (user && inAuthGroup) {
+      router.replace(pendingInvite.current ?? '/');
+      pendingInvite.current = null;
+    }
+  }, [user, status, segments, pathname, router]);
 
   if (status === 'idle' || status === 'restoring') return <Loading />;
   return (
