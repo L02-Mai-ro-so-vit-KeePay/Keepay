@@ -109,6 +109,14 @@ export function DebtsTab({ groupId, meId, balances, nameOf, onChanged }: Props) 
         Công nợ đã được bù trừ để mỗi người chuyển ít lần nhất. Lần trả chỉ được trừ khi người nhận
         xác nhận.
       </AppText>
+      {balances.debts.length > 0 ? (
+        <Button
+          variant="secondary"
+          icon="share-2"
+          title="Chia sẻ tổng kết"
+          onPress={() => router.push(`/group/${groupId}/share`)}
+        />
+      ) : null}
     </>
   );
 }
