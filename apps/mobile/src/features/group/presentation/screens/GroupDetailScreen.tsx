@@ -1,85 +1,162 @@
+import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
-import { container } from '@/core/di/container';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { useAppSelector } from '@/core/store/hooks';
+import { AppText } from '@/shared/components/AppText';
+import { Avatar } from '@/shared/components/Avatar';
 import { Button } from '@/shared/components/Button';
+import { Card } from '@/shared/components/Card';
+import { EmptyState } from '@/shared/components/EmptyState';
+import { IconButton } from '@/shared/components/IconButton';
 import { ErrorText, Screen } from '@/shared/components/Screen';
+import { SegmentedControl } from '@/shared/components/SegmentedControl';
+import { SkeletonList } from '@/shared/components/Skeleton';
 import { TopBar } from '@/shared/components/TopBar';
-import { TextField } from '@/shared/components/TextField';
-import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
-import { colors } from '@/shared/theme/colors';
-import { formatCurrency } from '@/shared/utils/formatCurrency';
+import { colors, space } from '@/shared/theme';
+import { formatCurrency, formatSignedCurrency } from '@/shared/utils/formatCurrency';
+import { AddMembersSheet } from '../components/AddMembersSheet';
+import { DebtsTab } from '../components/DebtsTab';
+import { ExpenseCard } from '../components/ExpenseCard';
+import { HistoryTab } from '../components/HistoryTab';
 import { useGroupDetail } from '../hooks/useGroupDetail';
+
+type Tab = 'expenses' | 'debts' | 'history';
+const tabs: { value: Tab; label: string }[] = [
+  { value: 'expenses', label: 'Khoản chi' },
+  { value: 'debts', label: 'Công nợ' },
+  { value: 'history', label: 'Lịch sử' },
+];
 
 export function GroupDetailScreen({ groupId }: { groupId: string }) {
   const router = useRouter();
-  const me = useAppSelector((s) => s.auth.user);
+  const meId = useAppSelector((s) => s.auth.user?.id ?? '');
   const { detail, balances, expenses, loading, error, reload } = useGroupDetail(groupId);
+  const [tab, setTab] = useState<Tab>('expenses');
+  const [adding, setAdding] = useState(false);
 
-  const nameOf = (id: string) => detail?.members.find((m) => m.id === id)?.displayName ?? '???';
+  const nameOf = (id: string) => detail?.members.find((m) => m.id === id)?.displayName ?? '?';
+  const myNet = balances?.net[meId] ?? 0;
+  const total = expenses.reduce((s, e) => s + e.amount, 0);
+  const openExpense = (expenseId: string) => router.push(`/group/${groupId}/expense/${expenseId}`);
 
   return (
-    <Screen header={<TopBar title={detail?.name ?? ''} />}>
-      <Text style={styles.title}>{detail?.name ?? 'Đang tải...'}</Text>
+    <Screen
+      refreshing={loading && !!detail}
+      onRefresh={() => void reload()}
+      header={
+        <TopBar
+          right={
+            <View style={styles.headerRight}>
+              <View style={styles.avatars}>
+                {detail?.members.slice(0, 4).map((m, i) => (
+                  <View key={m.id} style={{ marginLeft: i === 0 ? 0 : -10 }}>
+                    <Avatar id={m.id} name={m.displayName} size={32} />
+                  </View>
+                ))}
+              </View>
+              <IconButton accessibilityLabel="Thêm thành viên" onPress={() => setAdding(true)}>
+                <Feather name="user-plus" size={20} color={colors.ink} />
+              </IconButton>
+            </View>
+          }
+        />
+      }
+      footer={
+        <Button
+          variant="action"
+          title="Ghi khoản chi"
+          icon="plus"
+          onPress={() => router.push(`/group/${groupId}/create-expense`)}
+        />
+      }
+    >
       <ErrorText message={error} />
-
-      <Text style={styles.section}>Công nợ</Text>
-      {balances && balances.debts.length === 0 && (
-        <Text style={styles.muted}>Mọi người đã huề 🎉</Text>
+      {detail ? (
+        <View style={styles.titleBlock}>
+          <AppText variant="h1">{detail.name}</AppText>
+          <AppText variant="caption" color={colors.textSecondary}>
+            {detail.members.length} người · {expenses.length} khoản · {formatCurrency(total)}
+          </AppText>
+        </View>
+      ) : (
+        <SkeletonList count={1} />
       )}
-      {balances?.debts.map((d) => (
-        <View key={`${d.fromUserId}-${d.toUserId}`} style={styles.row}>
-          <Text style={styles.text}>
-            {nameOf(d.fromUserId)} → {nameOf(d.toUserId)}: {formatCurrency(d.amount)}
-          </Text>
-          {d.fromUserId === me?.id && (
-            <Button
-              title="Thanh toán"
-              variant="secondary"
-              onPress={() =>
-                router.push(`/group/${groupId}/settle?toUserId=${d.toUserId}&amount=${d.amount}`)
-              }
+
+      {balances ? (
+        <Card tone={myNet >= 0 ? 'positive' : 'negative'} onPress={() => setTab('debts')}>
+          <View style={styles.netRow}>
+            <View style={styles.flex}>
+              <AppText variant="caption" color={colors.textSecondary}>
+                {myNet > 0 ? 'Bạn sẽ nhận' : myNet < 0 ? 'Bạn cần trả' : 'Bạn đã huề'}
+              </AppText>
+              <AppText variant="amountL" color={myNet >= 0 ? colors.brand : colors.negative}>
+                {formatSignedCurrency(myNet)}
+              </AppText>
+            </View>
+            <Feather name="arrow-right-circle" size={32} color={colors.brand} />
+          </View>
+        </Card>
+      ) : null}
+
+      <SegmentedControl options={tabs} value={tab} onChange={setTab} />
+
+      {tab === 'expenses' ? (
+        expenses.length === 0 && !loading ? (
+          <EmptyState
+            icon="file-text"
+            title="Chưa có khoản chi"
+            message="Ai trả tiền thì ghi lại, KeePay tự chia và nhắc mọi người."
+          />
+        ) : (
+          expenses.map((e) => (
+            <ExpenseCard
+              key={e.id}
+              expense={e}
+              meId={meId}
+              payerName={nameOf(e.paidById)}
+              onPress={() => openExpense(e.id)}
             />
-          )}
-        </View>
-      ))}
+          ))
+        )
+      ) : null}
+      {tab === 'debts' && balances ? (
+        <DebtsTab
+          groupId={groupId}
+          meId={meId}
+          balances={balances}
+          nameOf={nameOf}
+          onChanged={() => void reload()}
+        />
+      ) : null}
+      {tab === 'history' ? (
+        <HistoryTab groupId={groupId} meId={meId} nameOf={nameOf} onOpenExpense={openExpense} />
+      ) : null}
 
-      <Button
-        title="Thêm khoản chi"
-        onPress={() => router.push(`/group/${groupId}/create-expense`)}
-      />
-
-      <Text style={styles.section}>Khoản chi ({expenses.length})</Text>
-      {expenses.map((e) => (
-        <View key={e.id} style={styles.row}>
-          <Text style={styles.text}>{e.description}</Text>
-          <Text style={styles.muted}>
-            {nameOf(e.paidById)} trả · {formatCurrency(e.amount)}
-          </Text>
-        </View>
-      ))}
-
-      <Text style={styles.section}>Thành viên</Text>
-      {detail?.members.map((m) => (
-        <Text key={m.id} style={styles.text}>
-          • {m.displayName}
-        </Text>
-      ))}
+      {detail ? (
+        <AddMembersSheet
+          groupId={groupId}
+          memberIds={detail.memberIds}
+          visible={adding}
+          onClose={() => setAdding(false)}
+          onAdded={() => {
+            setAdding(false);
+            void reload();
+          }}
+          onInviteFriends={() => {
+            setAdding(false);
+            router.push('/friends/my-qr');
+          }}
+        />
+      ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 24, fontWeight: '700', color: colors.text },
-  section: { fontSize: 16, fontWeight: '600', color: colors.text, marginTop: 16 },
-  row: {
-    backgroundColor: colors.card,
-    borderRadius: 10,
-    padding: 12,
-    gap: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  text: { color: colors.text, fontSize: 15 },
-  muted: { color: colors.muted },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  avatars: { flexDirection: 'row' },
+  titleBlock: { gap: space.xs },
+  netRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  flex: { flex: 1 },
 });
