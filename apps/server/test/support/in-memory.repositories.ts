@@ -10,6 +10,7 @@ import type {
   NewSettlement,
   SettlementRecord,
 } from '../../src/modules/settlements/settlements.types';
+import { FileStorage } from '../../src/modules/uploads/file-storage';
 import { UsersRepository } from '../../src/modules/users/users.repository';
 import type { BankAccountRecord, NewUser, UserRecord } from '../../src/modules/users/users.types';
 
@@ -170,5 +171,15 @@ export class InMemoryFriendsRepository extends FriendsRepository {
   async addPair(userId: string, friendId: string) {
     this.pairs.add(`${userId}>${friendId}`);
     this.pairs.add(`${friendId}>${userId}`);
+  }
+}
+
+@Injectable()
+export class InMemoryFileStorage extends FileStorage {
+  files = new Map<string, Buffer>();
+  async save(data: Buffer, ext: string) {
+    const path = `bills/${nextId('file')}.${ext}`;
+    this.files.set(path, data);
+    return path;
   }
 }

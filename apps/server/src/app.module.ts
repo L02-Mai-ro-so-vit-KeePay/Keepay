@@ -7,6 +7,7 @@ import { FriendsModule } from './modules/friends/friends.module';
 import { GroupsModule } from './modules/groups/groups.module';
 import { HealthController } from './modules/health/health.controller';
 import { SettlementsModule } from './modules/settlements/settlements.module';
+import { UploadsModule } from './modules/uploads/uploads.module';
 import { UsersModule } from './modules/users/users.module';
 
 @Module({
@@ -19,6 +20,7 @@ import { UsersModule } from './modules/users/users.module';
     ExpensesModule,
     BalancesModule,
     SettlementsModule,
+    UploadsModule,
   ],
   controllers: [HealthController],
 })

@@ -8,9 +8,12 @@ import { ExpensesRepository } from '../src/modules/expenses/expenses.repository'
 import { FriendsRepository } from '../src/modules/friends/friends.repository';
 import { GroupsRepository } from '../src/modules/groups/groups.repository';
 import { SettlementsRepository } from '../src/modules/settlements/settlements.repository';
+import { FileStorage } from '../src/modules/uploads/file-storage';
+import { MAX_BILL_BYTES } from '../src/modules/uploads/uploads.controller';
 import { UsersRepository } from '../src/modules/users/users.repository';
 import {
   InMemoryExpensesRepository,
+  InMemoryFileStorage,
   InMemoryFriendsRepository,
   InMemoryGroupsRepository,
   InMemorySettlementsRepository,
@@ -40,6 +43,8 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
       .useValue({})
       .overrideProvider(UsersRepository)
       .useClass(InMemoryUsersRepository)
+      .overrideProvider(FileStorage)
+      .useClass(InMemoryFileStorage)
       .overrideProvider(FriendsRepository)
       .useClass(InMemoryFriendsRepository)
       .overrideProvider(GroupsRepository)
@@ -80,6 +85,45 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
     it('route được bảo vệ trả 401 khi thiếu/sai token', async () => {
       await http().get('/users/me').expect(401);
       await http().get('/users/me').set(auth('garbage')).expect(401);
+    });
+  });
+
+  describe('tải ảnh hoá đơn', () => {
+    const png = Buffer.concat([
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      Buffer.alloc(32),
+    ]);
+    let token: string;
+    beforeAll(async () => {
+      token = (await register('uploader')).token;
+    });
+
+    it('401 khi chưa đăng nhập', async () => {
+      await http().post('/uploads/bills').attach('file', png, 'bill.png').expect(401);
+    });
+    it('nhận ảnh PNG và trả link tuyệt đối dưới /uploads/bills/', async () => {
+      const res = await http()
+        .post('/uploads/bills')
+        .set(auth(token))
+        .attach('file', png, 'bill.png')
+        .expect(201);
+      expect(res.body.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/uploads\/bills\/[\w-]+\.png$/);
+    });
+    it('400 khi thiếu file hoặc file không phải ảnh (dù đặt đuôi .png)', async () => {
+      await http().post('/uploads/bills').set(auth(token)).expect(400);
+      await http()
+        .post('/uploads/bills')
+        .set(auth(token))
+        .attach('file', Buffer.from('<svg/>'), { filename: 'x.png', contentType: 'image/png' })
+        .expect(400);
+    });
+    it('413 khi ảnh vượt giới hạn', async () => {
+      const big = Buffer.concat([png, Buffer.alloc(MAX_BILL_BYTES)]);
+      await http()
+        .post('/uploads/bills')
+        .set(auth(token))
+        .attach('file', big, 'big.png')
+        .expect(413);
     });
   });
 

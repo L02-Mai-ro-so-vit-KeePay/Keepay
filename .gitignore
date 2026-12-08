@@ -42,3 +42,6 @@ Thumbs.db
 
 # Prisma (giữ lại migrations/schema.prisma; chỉ bỏ client sinh ra nếu output custom)
 apps/server/src/generated
+
+# Ảnh người dùng tải lên khi chạy server local
+apps/server/uploads
