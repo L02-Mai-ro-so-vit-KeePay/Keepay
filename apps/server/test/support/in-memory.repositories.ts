@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import type { BankAccountInput, CreateExpenseInput, SettlementStatus } from '@keepay/shared';
-import { ExpensesRepository } from '../../src/modules/expenses/expenses.repository';
+import {
+  ExpensesRepository,
+  type PageCursor,
+} from '../../src/modules/expenses/expenses.repository';
 import { FriendsRepository } from '../../src/modules/friends/friends.repository';
 import type { ExpenseRecord } from '../../src/modules/expenses/expenses.types';
 import { GroupsRepository } from '../../src/modules/groups/groups.repository';
@@ -17,6 +20,14 @@ import { UsersRepository } from '../../src/modules/users/users.repository';
 import type { BankAccountRecord, NewUser, UserRecord } from '../../src/modules/users/users.types';
 
 let counter = 0;
+
+/** Cùng thứ tự với ORDER BY createdAt DESC, id DESC của Prisma. */
+const byNewest = (a: PageCursor, b: PageCursor) =>
+  b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
+const after = (before: PageCursor | null) => (x: PageCursor) =>
+  !before ||
+  x.createdAt < before.createdAt ||
+  (x.createdAt.getTime() === before.createdAt.getTime() && x.id < before.id);
 const nextId = (p: string) => `${p}_${++counter}`;
 
 /** Expense cần đọc settlement gắn với nó (như include của Prisma), nên hai repo dùng chung kho này. */
@@ -126,6 +137,19 @@ export class InMemoryExpensesRepository extends ExpensesRepository {
     const e = this.items.find((x) => x.id === id);
     return e ? this.withSettlements(e) : null;
   }
+  async pageByGroup(groupId: string, before: PageCursor | null, take: number) {
+    return this.items
+      .filter((e) => e.groupId === groupId)
+      .filter(after(before))
+      .sort(byNewest)
+      .slice(0, take)
+      .map((e) => this.withSettlements(e));
+  }
+  async listByGroups(groupIds: string[]) {
+    return this.items
+      .filter((e) => groupIds.includes(e.groupId))
+      .map((e) => this.withSettlements(e));
+  }
 }
 
 @Injectable()
@@ -147,6 +171,17 @@ export class InMemorySettlementsRepository extends SettlementsRepository {
   }
   async listByGroup(groupId: string) {
     return this.items.filter((s) => s.groupId === groupId).map((s) => ({ ...s }));
+  }
+  async pageByGroup(groupId: string, before: PageCursor | null, take: number) {
+    return this.items
+      .filter((s) => s.groupId === groupId)
+      .filter(after(before))
+      .sort(byNewest)
+      .slice(0, take)
+      .map((s) => ({ ...s }));
+  }
+  async listByGroups(groupIds: string[]) {
+    return this.items.filter((s) => groupIds.includes(s.groupId)).map((s) => ({ ...s }));
   }
   async respond(id: string, status: Exclude<SettlementStatus, 'PENDING'>, at: Date) {
     const s = this.items.find((x) => x.id === id && x.status === 'PENDING');

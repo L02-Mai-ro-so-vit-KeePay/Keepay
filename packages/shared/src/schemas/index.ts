@@ -97,6 +97,13 @@ export const pushTokenSchema = z.object({
   token: z.string().regex(/^Expo(nent)?PushToken\[[^\]]+\]$/, 'Push token không hợp lệ'),
 });
 
+/** Lịch sử phân trang theo con trỏ (mới nhất trước); limit lấy từ query string nên cần coerce. */
+export const ACTIVITY_PAGE_MAX = 50;
+export const activityQuerySchema = z.object({
+  cursor: z.string().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(ACTIVITY_PAGE_MAX).default(20),
+});
+
 export const paymentQrSchema = z.object({
   toUserId: z.string().min(1),
   amount: vnd,
@@ -108,6 +115,7 @@ export type AddMemberInput = z.infer<typeof addMemberSchema>;
 export type AddFriendInput = z.infer<typeof addFriendSchema>;
 export type InviteCodeInput = z.infer<typeof inviteCodeSchema>;
 export type PaymentQrInput = z.infer<typeof paymentQrSchema>;
+export type ActivityQuery = z.infer<typeof activityQuerySchema>;
 export type UserSettingsInput = z.infer<typeof userSettingsSchema>;
 export type PushTokenInput = z.infer<typeof pushTokenSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;

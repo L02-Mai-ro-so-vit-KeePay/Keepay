@@ -4,7 +4,7 @@ import { GroupsService } from '../groups/groups.service';
 import type { GroupRecord } from '../groups/groups.types';
 import { NotificationsService } from '../notifications/notifications.service';
 import { UsersService } from '../users/users.service';
-import { ExpensesRepository } from './expenses.repository';
+import { ExpensesRepository, type PageCursor } from './expenses.repository';
 import type { ExpenseRecord } from './expenses.types';
 
 /** Kèm trạng thái trả của từng người để client không phải tự tính lại. */
@@ -78,5 +78,15 @@ export class ExpensesService {
   /** Dùng nội bộ (đã kiểm tra quyền ở tầng gọi). */
   listRaw(groupId: string) {
     return this.expenses.listByGroup(groupId);
+  }
+
+  /** Dùng nội bộ (đã kiểm tra quyền ở tầng gọi). */
+  pageRaw(groupId: string, before: PageCursor | null, take: number) {
+    return this.expenses.pageByGroup(groupId, before, take);
+  }
+
+  /** Dùng nội bộ: `groupIds` phải là nhóm người gọi đang là thành viên. */
+  listForGroups(groupIds: string[]) {
+    return this.expenses.listByGroups(groupIds);
   }
 }

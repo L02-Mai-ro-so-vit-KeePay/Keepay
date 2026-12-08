@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { SettlementStatus } from '@keepay/shared';
 import { PrismaService } from '../../prisma/prisma.service';
+import type { PageCursor } from '../expenses/expenses.repository';
 import { SettlementsRepository } from './settlements.repository';
 import type { NewSettlement, SettlementRecord } from './settlements.types';
 
@@ -20,6 +21,31 @@ export class PrismaSettlementsRepository extends SettlementsRepository {
       where: { groupId },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     });
+  }
+  pageByGroup(
+    groupId: string,
+    before: PageCursor | null,
+    take: number,
+  ): Promise<SettlementRecord[]> {
+    return this.prisma.settlement.findMany({
+      where: {
+        groupId,
+        ...(before
+          ? {
+              OR: [
+                { createdAt: { lt: before.createdAt } },
+                { createdAt: before.createdAt, id: { lt: before.id } },
+              ],
+            }
+          : {}),
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take,
+    });
+  }
+  listByGroups(groupIds: string[]): Promise<SettlementRecord[]> {
+    if (groupIds.length === 0) return Promise.resolve([]);
+    return this.prisma.settlement.findMany({ where: { groupId: { in: groupIds } } });
   }
   async respond(
     id: string,

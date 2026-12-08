@@ -12,6 +12,7 @@ import {
   type CreateSettlementInput,
   type PaymentQrInput,
 } from '@keepay/shared';
+import type { PageCursor } from '../expenses/expenses.repository';
 import { ExpensesService } from '../expenses/expenses.service';
 import { GroupsService } from '../groups/groups.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -153,5 +154,15 @@ export class SettlementsService {
 
   listRaw(groupId: string) {
     return this.settlements.listByGroup(groupId);
+  }
+
+  /** Dùng nội bộ (đã kiểm tra quyền ở tầng gọi). */
+  pageRaw(groupId: string, before: PageCursor | null, take: number) {
+    return this.settlements.pageByGroup(groupId, before, take);
+  }
+
+  /** Dùng nội bộ: `groupIds` phải là nhóm người gọi đang là thành viên. */
+  listForGroups(groupIds: string[]) {
+    return this.settlements.listByGroups(groupIds);
   }
 }

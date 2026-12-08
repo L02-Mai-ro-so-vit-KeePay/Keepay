@@ -482,6 +482,71 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
       expect(res.body.debts).toEqual([{ fromUserId: bob.id, toUserId: alice.id, amount: 10000 }]);
     });
 
+    it('lịch sử: gộp khoản chi + lần trả, mới nhất trước, phân trang không trùng/sót', async () => {
+      const all = await http()
+        .get(`/groups/${groupId}/activity?limit=50`)
+        .set(auth(bob.token))
+        .expect(200);
+      expect(all.body.nextCursor).toBeNull();
+      const kinds = all.body.items.map((i: { kind: string }) => i.kind);
+      expect(kinds.filter((k: string) => k === 'expense')).toHaveLength(2);
+      expect(kinds.filter((k: string) => k === 'settlement')).toHaveLength(3);
+
+      const seen: string[] = [];
+      let cursor: string | null = null;
+      do {
+        const page: request.Response = await http()
+          .get(`/groups/${groupId}/activity`)
+          .query(cursor ? { limit: 2, cursor } : { limit: 2 })
+          .set(auth(bob.token))
+          .expect(200);
+        expect(page.body.items.length).toBeLessThanOrEqual(2);
+        seen.push(...page.body.items.map((i: { id: string }) => i.id));
+        cursor = page.body.nextCursor;
+      } while (cursor);
+      expect(seen).toEqual(all.body.items.map((i: { id: string }) => i.id));
+
+      await http().get(`/groups/${groupId}/activity`).set(auth(dave.token)).expect(403);
+      await http().get(`/groups/${groupId}/activity?cursor=rac`).set(auth(bob.token)).expect(400);
+      await http().get(`/groups/${groupId}/activity?limit=500`).set(auth(bob.token)).expect(400);
+    });
+
+    it('trang chủ: tổng nhận/trả, việc cần xác nhận và cần trả', async () => {
+      const pendingFromBob = await http()
+        .post(`/groups/${groupId}/settlements`)
+        .set(auth(bob.token))
+        .send({ fromUserId: bob.id, toUserId: alice.id, amount: 5000 })
+        .expect(201);
+
+      const a = await http().get('/users/me/summary').set(auth(alice.token)).expect(200);
+      expect(a.body).toMatchObject({ toReceive: 10000, toPay: 0 });
+      expect(a.body.groups).toEqual([
+        expect.objectContaining({ id: groupId, name: 'Đà Lạt', net: 10000, expenseCount: 2 }),
+      ]);
+      expect(a.body.actions.toConfirm).toEqual([
+        expect.objectContaining({
+          settlementId: pendingFromBob.body.id,
+          fromName: 'bob',
+          groupName: 'Đà Lạt',
+          amount: 5000,
+        }),
+      ]);
+
+      const b = await http().get('/users/me/summary').set(auth(bob.token)).expect(200);
+      expect(b.body).toMatchObject({ toReceive: 0, toPay: 10000 });
+      expect(b.body.actions.toPay).toEqual([
+        { groupId, toUserId: alice.id, amount: 10000, toName: 'alice', groupName: 'Đà Lạt' },
+      ]);
+
+      const d = await http().get('/users/me/summary').set(auth(dave.token)).expect(200);
+      expect(d.body).toEqual({
+        toReceive: 0,
+        toPay: 0,
+        groups: [],
+        actions: { toConfirm: [], toPay: [] },
+      });
+    });
+
     it('settlement: khoản chi không thuộc người nhận -> 400', async () => {
       await http()
         .post(`/groups/${groupId}/settlements`)

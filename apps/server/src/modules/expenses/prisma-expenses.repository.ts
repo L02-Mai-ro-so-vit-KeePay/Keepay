@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { CreateExpenseInput } from '@keepay/shared';
 import { PrismaService } from '../../prisma/prisma.service';
-import { ExpensesRepository } from './expenses.repository';
+import { ExpensesRepository, type PageCursor } from './expenses.repository';
 import type { ExpenseRecord, ExpenseSettlementRecord } from './expenses.types';
 
 const include = {
@@ -44,6 +44,37 @@ export class PrismaExpensesRepository extends ExpensesRepository {
       where: { groupId },
       include,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    });
+    return list.map((e) => this.map(e));
+  }
+  async pageByGroup(
+    groupId: string,
+    before: PageCursor | null,
+    take: number,
+  ): Promise<ExpenseRecord[]> {
+    const list = await this.prisma.expense.findMany({
+      where: {
+        groupId,
+        ...(before
+          ? {
+              OR: [
+                { createdAt: { lt: before.createdAt } },
+                { createdAt: before.createdAt, id: { lt: before.id } },
+              ],
+            }
+          : {}),
+      },
+      include,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take,
+    });
+    return list.map((e) => this.map(e));
+  }
+  async listByGroups(groupIds: string[]): Promise<ExpenseRecord[]> {
+    if (groupIds.length === 0) return [];
+    const list = await this.prisma.expense.findMany({
+      where: { groupId: { in: groupIds } },
+      include,
     });
     return list.map((e) => this.map(e));
   }
