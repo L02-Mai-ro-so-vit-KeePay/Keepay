@@ -13,8 +13,8 @@ export class GroupRepositoryImpl implements GroupRepository {
   create(input: { name: string; memberIds: string[] }) {
     return this.http.post<Group>('/groups', input).then((r) => r.data);
   }
-  addMemberByEmail(groupId: string, email: string) {
-    return this.http.post<GroupDetail>(`/groups/${groupId}/members`, { email }).then((r) => r.data);
+  addMemberByPhone(groupId: string, phone: string) {
+    return this.http.post<GroupDetail>(`/groups/${groupId}/members`, { phone }).then((r) => r.data);
   }
   balances(groupId: string) {
     return this.http.get<Balances>(`/groups/${groupId}/balances`).then((r) => r.data);

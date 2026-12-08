@@ -12,17 +12,21 @@ export class AuthService {
   ) {}
 
   async register(input: RegisterInput) {
-    const email = input.email.toLowerCase();
-    if (await this.users.findByEmail(email)) throw new ConflictException('Email đã được sử dụng');
+    if (await this.users.findByPhone(input.phone))
+      throw new ConflictException('Số điện thoại đã được đăng ký');
     const passwordHash = await bcrypt.hash(input.password, 10);
-    const user = await this.users.create({ email, passwordHash, displayName: input.displayName });
+    const user = await this.users.create({
+      phone: input.phone,
+      passwordHash,
+      displayName: input.displayName,
+    });
     return this.issue(user.id, user.displayName);
   }
 
   async login(input: LoginInput) {
-    const user = await this.users.findByEmail(input.email.toLowerCase());
+    const user = await this.users.findByPhone(input.phone);
     const ok = user && (await bcrypt.compare(input.password, user.passwordHash));
-    if (!user || !ok) throw new UnauthorizedException('Email hoặc mật khẩu không đúng');
+    if (!user || !ok) throw new UnauthorizedException('Số điện thoại hoặc mật khẩu không đúng');
     return this.issue(user.id, user.displayName);
   }
 

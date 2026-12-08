@@ -19,10 +19,14 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
   let app: INestApplication;
   const http = () => request(app.getHttpServer());
 
+  let phoneSeq = 0;
+  const phoneOf: Record<string, string> = {};
   async function register(name: string) {
+    const phone = `09${String(++phoneSeq).padStart(8, '0')}`;
+    phoneOf[name] = phone;
     const res = await http()
       .post('/auth/register')
-      .send({ email: `${name}@test.dev`, password: 'password123', displayName: name })
+      .send({ phone, password: 'password123', displayName: name })
       .expect(201);
     return { id: res.body.user.id as string, token: res.body.accessToken as string };
   }
@@ -51,23 +55,22 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
   });
 
   describe('auth', () => {
-    it('đăng ký, trùng email 409, đăng nhập đúng/sai, validate 400', async () => {
+    it('đăng ký, trùng số 409, đăng nhập đúng/sai, validate 400', async () => {
       await register('zed');
+      const zed = phoneOf.zed!;
       await http()
         .post('/auth/register')
-        .send({ email: 'zed@test.dev', password: 'password123', displayName: 'Z' })
+        .send({ phone: zed, password: 'password123', displayName: 'Z' })
         .expect(409);
+      // Số dạng +84 có khoảng trắng vẫn khớp với số đã lưu dạng 0xxxxxxxxx.
       await http()
         .post('/auth/login')
-        .send({ email: 'zed@test.dev', password: 'password123' })
+        .send({ phone: `+84 ${zed.slice(1)}`, password: 'password123' })
         .expect(200);
-      await http()
-        .post('/auth/login')
-        .send({ email: 'zed@test.dev', password: 'wrong-pass' })
-        .expect(401);
+      await http().post('/auth/login').send({ phone: zed, password: 'wrong-pass' }).expect(401);
       await http()
         .post('/auth/register')
-        .send({ email: 'not-an-email', password: '1', displayName: '' })
+        .send({ phone: '0123', password: '1', displayName: '' })
         .expect(400);
     });
     it('route được bảo vệ trả 401 khi thiếu/sai token', async () => {
@@ -101,7 +104,7 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
       expect(res.body.memberIds.sort()).toEqual([alice.id, bob.id, carol.id].sort());
     });
 
-    it('chi tiết nhóm có tên thành viên; mời thêm thành viên bằng email', async () => {
+    it('chi tiết nhóm có tên thành viên; thêm thành viên bằng số điện thoại', async () => {
       const detail = await http().get(`/groups/${groupId}`).set(auth(alice.token)).expect(200);
       expect(detail.body.members.map((m: { displayName: string }) => m.displayName).sort()).toEqual(
         ['alice', 'bob', 'carol'],
@@ -111,19 +114,19 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
       const added = await http()
         .post(`/groups/${groupId}/members`)
         .set(auth(alice.token))
-        .send({ email: 'ERIN@test.dev' })
+        .send({ phone: phoneOf.erin })
         .expect(201);
       expect(added.body.members).toHaveLength(4);
 
       await http()
         .post(`/groups/${groupId}/members`)
         .set(auth(alice.token))
-        .send({ email: 'nobody@test.dev' })
+        .send({ phone: '0999999999' })
         .expect(404);
       await http()
         .post(`/groups/${groupId}/members`)
         .set(auth(dave.token))
-        .send({ email: 'zed@test.dev' })
+        .send({ phone: phoneOf.zed })
         .expect(403);
     });
 

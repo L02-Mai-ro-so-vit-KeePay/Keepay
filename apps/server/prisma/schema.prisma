@@ -11,7 +11,7 @@ datasource db {
 
 model User {
   id                   String   @id @default(cuid())
-  email                String   @unique
+  phone                String   @unique
   passwordHash         String
   displayName          String
   /// Mã mời kết bạn ngắn, nhúng trong link/QR. DB tự sinh để mọi đường tạo user đều có mã.

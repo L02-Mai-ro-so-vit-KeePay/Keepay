@@ -12,7 +12,7 @@ import {
 } from '@/features/expense/domain/usecases/expense.usecases';
 import { GroupRepositoryImpl } from '@/features/group/data/GroupRepositoryImpl';
 import {
-  AddMemberByEmailUseCase,
+  AddMemberByPhoneUseCase,
   CreateGroupUseCase,
   GetGroupBalancesUseCase,
   GetGroupDetailUseCase,
@@ -53,7 +53,7 @@ export const container = {
     create: new CreateGroupUseCase(groupRepo),
     detail: new GetGroupDetailUseCase(groupRepo),
     balances: new GetGroupBalancesUseCase(groupRepo),
-    addMember: new AddMemberByEmailUseCase(groupRepo),
+    addMember: new AddMemberByPhoneUseCase(groupRepo),
   },
   expense: {
     create: new CreateExpenseUseCase(expenseRepo),

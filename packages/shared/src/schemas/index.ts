@@ -4,12 +4,28 @@ import { z } from 'zod';
 const MAX_VND = 1_000_000_000;
 export const vnd = z.number().int().positive().max(MAX_VND);
 
+/** Di động VN dạng 0xxxxxxxxx (đầu 3/5/7/8/9). */
+export const PHONE_REGEX = /^0[35789]\d{8}$/;
+
+/** Chấp nhận +84/84, khoảng trắng, dấu chấm/gạch; trả về dạng 0xxxxxxxxx để lưu và so khớp. */
+export function normalizePhone(raw: string): string {
+  const digits = raw.replace(/[\s.\-()]/g, '');
+  if (digits.startsWith('+84')) return `0${digits.slice(3)}`;
+  if (digits.startsWith('84') && digits.length === 11) return `0${digits.slice(2)}`;
+  return digits;
+}
+
+export const phoneSchema = z
+  .string()
+  .transform(normalizePhone)
+  .refine((v) => PHONE_REGEX.test(v), { message: 'Số điện thoại không hợp lệ' });
+
 export const registerSchema = z.object({
-  email: z.string().email(),
+  phone: phoneSchema,
   password: z.string().min(8).max(72),
   displayName: z.string().min(1).max(50),
 });
-export const loginSchema = z.object({ email: z.string().email(), password: z.string().min(1) });
+export const loginSchema = z.object({ phone: phoneSchema, password: z.string().min(1) });
 
 export const bankAccountSchema = z.object({
   bankBin: z.string().regex(/^\d{6}$/),
@@ -43,7 +59,7 @@ export const createSettlementSchema = z.object({
   amount: vnd,
 });
 
-export const addMemberSchema = z.object({ email: z.string().email() });
+export const addMemberSchema = z.object({ phone: phoneSchema });
 
 export const paymentQrSchema = z.object({
   toUserId: z.string().min(1),

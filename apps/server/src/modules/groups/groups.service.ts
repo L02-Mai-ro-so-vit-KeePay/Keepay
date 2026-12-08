@@ -47,11 +47,11 @@ export class GroupsService {
     return { ...group, members };
   }
 
-  /** Mời thành viên bằng email (client không biết userId). */
-  async addMemberByEmail(groupId: string, actorId: string, email: string) {
+  /** Thêm thành viên bằng số điện thoại (client không biết userId). */
+  async addMemberByPhone(groupId: string, actorId: string, phone: string) {
     await this.requireMember(groupId, actorId);
-    const user = await this.users.findByEmail(email);
-    if (!user) throw new NotFoundException('Không tìm thấy người dùng với email này');
+    const user = await this.users.findByPhone(phone);
+    if (!user) throw new NotFoundException('Không tìm thấy người dùng với số điện thoại này');
     await this.groups.addMember(groupId, user.id);
     return this.getDetail(groupId, actorId);
   }

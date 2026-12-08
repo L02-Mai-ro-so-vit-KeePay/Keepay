@@ -23,15 +23,15 @@ describe('LoginUseCase', () => {
   it('đăng nhập thành công: lưu token và trả về user', async () => {
     const { repo, store } = fakes();
     await expect(
-      new LoginUseCase(repo, store).execute({ email: ' an@x.com ', password: 'pw' }),
+      new LoginUseCase(repo, store).execute({ phone: '+84 901 234 567', password: 'pw' }),
     ).resolves.toEqual(user);
-    expect(repo.login).toHaveBeenCalledWith({ email: 'an@x.com', password: 'pw' });
+    expect(repo.login).toHaveBeenCalledWith({ phone: '0901234567', password: 'pw' });
     expect(store.save).toHaveBeenCalledWith('tok');
   });
-  it('email sai định dạng: AppError, không gọi API, không lưu token', async () => {
+  it('số điện thoại sai định dạng: AppError, không gọi API, không lưu token', async () => {
     const { repo, store } = fakes();
     await expect(
-      new LoginUseCase(repo, store).execute({ email: 'abc', password: 'pw' }),
+      new LoginUseCase(repo, store).execute({ phone: '0123', password: 'pw' }),
     ).rejects.toBeInstanceOf(AppError);
     expect(repo.login).not.toHaveBeenCalled();
     expect(store.save).not.toHaveBeenCalled();
@@ -43,7 +43,7 @@ describe('RegisterUseCase', () => {
     const { repo, store } = fakes();
     await expect(
       new RegisterUseCase(repo, store).execute({
-        email: 'a@b.co',
+        phone: '0901234567',
         password: '123',
         displayName: 'An',
       }),

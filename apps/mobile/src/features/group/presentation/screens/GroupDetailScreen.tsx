@@ -16,18 +16,18 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
   const router = useRouter();
   const me = useAppSelector((s) => s.auth.user);
   const { detail, balances, expenses, loading, error, reload } = useGroupDetail(groupId);
-  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const invite = useAsyncAction();
 
   const nameOf = (id: string) => detail?.members.find((m) => m.id === id)?.displayName ?? '???';
 
   const addMember = async () => {
     const ok = await invite.run(async () => {
-      await container.group.addMember.execute(groupId, email);
+      await container.group.addMember.execute(groupId, phone);
       return true;
     });
     if (ok) {
-      setEmail('');
+      setPhone('');
       await reload();
     }
   };
@@ -80,11 +80,10 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
         </Text>
       ))}
       <TextField
-        label="Mời thêm bằng email"
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        keyboardType="email-address"
+        label="Thêm bằng số điện thoại"
+        value={phone}
+        onChangeText={setPhone}
+        keyboardType="phone-pad"
       />
       <ErrorText message={invite.error} />
       <Button

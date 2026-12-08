@@ -39,6 +39,6 @@ export class GroupsController {
     @Param('groupId') groupId: string,
     @Body(new ZodValidationPipe(addMemberSchema)) body: AddMemberInput,
   ) {
-    return this.groups.addMemberByEmail(groupId, user.id, body.email);
+    return this.groups.addMemberByPhone(groupId, user.id, body.phone);
   }
 }

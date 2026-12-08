@@ -4,6 +4,6 @@ export interface GroupRepository {
   list(): Promise<Group[]>;
   get(groupId: string): Promise<GroupDetail>;
   create(input: { name: string; memberIds: string[] }): Promise<Group>;
-  addMemberByEmail(groupId: string, email: string): Promise<GroupDetail>;
+  addMemberByPhone(groupId: string, phone: string): Promise<GroupDetail>;
   balances(groupId: string): Promise<Balances>;
 }

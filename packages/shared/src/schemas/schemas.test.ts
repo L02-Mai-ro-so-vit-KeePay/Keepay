@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createExpenseSchema, registerSchema } from './index';
+import { createExpenseSchema, phoneSchema, registerSchema } from './index';
 
 describe('createExpenseSchema', () => {
   const ok = {
@@ -22,7 +22,21 @@ describe('createExpenseSchema', () => {
 
 describe('registerSchema', () => {
   it('từ chối mật khẩu ngắn', () => {
-    const r = registerSchema.safeParse({ email: 'a@b.co', password: '123', displayName: 'A' });
+    const r = registerSchema.safeParse({ phone: '0901234567', password: '123', displayName: 'A' });
     expect(r.success).toBe(false);
+  });
+});
+
+describe('phoneSchema', () => {
+  it.each([
+    ['0901234567', '0901234567'],
+    ['+84 901 234 567', '0901234567'],
+    ['84901234567', '0901234567'],
+    ['090.123.4567', '0901234567'],
+  ])('chuẩn hoá %s -> %s', (raw, expected) => {
+    expect(phoneSchema.parse(raw)).toBe(expected);
+  });
+  it.each(['0123456789', '090123456', '09012345678', 'abc'])('từ chối %s', (raw) => {
+    expect(phoneSchema.safeParse(raw).success).toBe(false);
   });
 });

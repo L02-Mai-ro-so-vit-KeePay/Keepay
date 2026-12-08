@@ -1,8 +1,10 @@
 export interface UserRecord {
   id: string;
-  email: string;
+  phone: string;
   passwordHash: string;
   displayName: string;
+  inviteCode: string;
+  notificationsEnabled: boolean;
 }
 export interface BankAccountRecord {
   userId: string;
@@ -10,3 +12,5 @@ export interface BankAccountRecord {
   accountNumber: string;
   accountHolder: string;
 }
+/** Mã mời do DB sinh, cài đặt thông báo có giá trị mặc định. */
+export type NewUser = Pick<UserRecord, 'phone' | 'passwordHash' | 'displayName'>;

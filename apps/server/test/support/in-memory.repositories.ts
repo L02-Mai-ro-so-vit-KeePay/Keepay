@@ -7,7 +7,7 @@ import type { GroupRecord } from '../../src/modules/groups/groups.types';
 import { SettlementsRepository } from '../../src/modules/settlements/settlements.repository';
 import type { SettlementRecord } from '../../src/modules/settlements/settlements.types';
 import { UsersRepository } from '../../src/modules/users/users.repository';
-import type { BankAccountRecord, UserRecord } from '../../src/modules/users/users.types';
+import type { BankAccountRecord, NewUser, UserRecord } from '../../src/modules/users/users.types';
 
 let counter = 0;
 const nextId = (p: string) => `${p}_${++counter}`;
@@ -17,13 +17,14 @@ const nextId = (p: string) => `${p}_${++counter}`;
 export class InMemoryUsersRepository extends UsersRepository {
   users: UserRecord[] = [];
   banks: BankAccountRecord[] = [];
-  async create(data: Omit<UserRecord, 'id'>) {
-    const u = { id: nextId('user'), ...data };
+  async create(data: NewUser) {
+    const id = nextId('user');
+    const u: UserRecord = { id, ...data, inviteCode: id.toUpperCase(), notificationsEnabled: true };
     this.users.push(u);
     return u;
   }
-  async findByEmail(email: string) {
-    return this.users.find((u) => u.email === email) ?? null;
+  async findByPhone(phone: string) {
+    return this.users.find((u) => u.phone === phone) ?? null;
   }
   async findById(id: string) {
     return this.users.find((u) => u.id === id) ?? null;

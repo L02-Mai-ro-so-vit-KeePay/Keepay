@@ -9,7 +9,7 @@ export const restoreSession = createAsyncThunk<User | null, void, ThunkConfig>(
   'auth/restore',
   (_, { extra }) => extra.auth.restore.execute(),
 );
-export const login = createAsyncThunk<User, { email: string; password: string }, ThunkConfig>(
+export const login = createAsyncThunk<User, { phone: string; password: string }, ThunkConfig>(
   'auth/login',
   async (args, { extra, rejectWithValue }) => {
     try {
@@ -21,7 +21,7 @@ export const login = createAsyncThunk<User, { email: string; password: string },
 );
 export const register = createAsyncThunk<
   User,
-  { email: string; password: string; displayName: string },
+  { phone: string; password: string; displayName: string },
   ThunkConfig
 >('auth/register', async (args, { extra, rejectWithValue }) => {
   try {

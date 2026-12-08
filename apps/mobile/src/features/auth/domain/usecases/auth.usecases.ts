@@ -8,8 +8,8 @@ export class LoginUseCase {
     private readonly repo: AuthRepository,
     private readonly store: SessionStore,
   ) {}
-  async execute(raw: { email: string; password: string }): Promise<User> {
-    const input = parseOrThrow(loginSchema, { ...raw, email: raw.email.trim() });
+  async execute(raw: { phone: string; password: string }): Promise<User> {
+    const input = parseOrThrow(loginSchema, raw);
     const session = await this.repo.login(input);
     await this.store.save(session.accessToken);
     return session.user;
@@ -21,12 +21,8 @@ export class RegisterUseCase {
     private readonly repo: AuthRepository,
     private readonly store: SessionStore,
   ) {}
-  async execute(raw: { email: string; password: string; displayName: string }): Promise<User> {
-    const input = parseOrThrow(registerSchema, {
-      ...raw,
-      email: raw.email.trim(),
-      displayName: raw.displayName.trim(),
-    });
+  async execute(raw: { phone: string; password: string; displayName: string }): Promise<User> {
+    const input = parseOrThrow(registerSchema, { ...raw, displayName: raw.displayName.trim() });
     const session = await this.repo.register(input);
     await this.store.save(session.accessToken);
     return session.user;

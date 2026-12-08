@@ -27,10 +27,10 @@ export class GetGroupBalancesUseCase {
     return this.repo.balances(groupId);
   }
 }
-export class AddMemberByEmailUseCase {
+export class AddMemberByPhoneUseCase {
   constructor(private readonly repo: GroupRepository) {}
-  execute(groupId: string, email: string) {
-    const input = parseOrThrow(addMemberSchema, { email: email.trim() });
-    return this.repo.addMemberByEmail(groupId, input.email);
+  execute(groupId: string, phone: string) {
+    const input = parseOrThrow(addMemberSchema, { phone });
+    return this.repo.addMemberByPhone(groupId, input.phone);
   }
 }
