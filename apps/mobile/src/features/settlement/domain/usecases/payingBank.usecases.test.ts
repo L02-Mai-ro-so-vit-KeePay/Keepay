@@ -1,6 +1,6 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import type { ProfileRepository } from '@/features/profile/domain/repositories/ProfileRepository';
-import { GetPayingBankUseCase } from './payingBank.usecases';
+import { GetPayingBankUseCase, SavePayingBankUseCase } from './payingBank.usecases';
 
 const pick = (saved: string | null, own: string | null) =>
   new GetPayingBankUseCase({ get: async () => saved, save: async () => {} }, {
@@ -18,4 +18,10 @@ it('lần đầu thì gợi ý ngân hàng của tài khoản nhận tiền', as
 it('không gợi ý ngân hàng không có link mở app', async () => {
   expect(await pick(null, '971025')).toBeNull();
   expect(await pick('123456', null)).toBeNull();
+});
+
+it('nhớ ngân hàng vừa chọn', async () => {
+  const save = vi.fn(async () => {});
+  await new SavePayingBankUseCase({ get: async () => null, save }).execute('970422');
+  expect(save).toHaveBeenCalledWith('970422');
 });

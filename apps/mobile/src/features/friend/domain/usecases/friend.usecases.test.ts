@@ -1,8 +1,21 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AppError } from '@/core/error/AppError';
+import type { GroupRepository } from '@/features/group/domain/repositories/GroupRepository';
+import type { SummaryRepository } from '@/features/home/domain/repositories/SummaryRepository';
 import type { Candidate } from '../entities/FriendRequest';
 import type { FriendRepository } from '../repositories/FriendRepository';
-import { FindByInviteUseCase, FindByPhoneUseCase, readInviteCode } from './friend.usecases';
+import {
+  AcceptFriendRequestUseCase,
+  FindByInviteUseCase,
+  FindByPhoneUseCase,
+  GetFriendDebtsUseCase,
+  ListFriendRequestsUseCase,
+  ListFriendsUseCase,
+  RemoveFriendRequestUseCase,
+  SendFriendRequestUseCase,
+  UnfriendUseCase,
+  readInviteCode,
+} from './friend.usecases';
 
 const candidate: Candidate = { id: 'f1', displayName: 'Mai', avatarUrl: null, relation: 'none' };
 const repo = () => {
@@ -35,5 +48,64 @@ describe('FindByInviteUseCase', () => {
   });
   it('QR lạ: AppError', () => {
     expect(() => readInviteCode('https://bank.vn/pay')).toThrow(AppError);
+  });
+});
+
+it('lời mời và danh sách bạn: gọi đúng thao tác với đúng người', async () => {
+  const fns = {
+    list: vi.fn(async () => ['bạn']),
+    requests: vi.fn(async () => 'lời mời'),
+    sendRequest: vi.fn(async () => candidate),
+    acceptRequest: vi.fn(async () => {}),
+    removeRequest: vi.fn(async () => {}),
+    unfriend: vi.fn(async () => {}),
+  };
+  const r = fns as unknown as FriendRepository;
+  expect(await new ListFriendsUseCase(r).execute()).toEqual(['bạn']);
+  expect(await new ListFriendRequestsUseCase(r).execute()).toBe('lời mời');
+  expect(await new SendFriendRequestUseCase(r).execute({ code: 'AB12CD34' })).toEqual(candidate);
+  expect(fns.sendRequest).toHaveBeenCalledWith({ code: 'AB12CD34' });
+  await new AcceptFriendRequestUseCase(r).execute('u2');
+  await new RemoveFriendRequestUseCase(r).execute('u3');
+  await new UnfriendUseCase(r).execute('u4');
+  expect(fns.acceptRequest.mock.calls).toEqual([['u2']]);
+  expect(fns.removeRequest.mock.calls).toEqual([['u3']]);
+  expect(fns.unfriend.mock.calls).toEqual([['u4']]);
+});
+
+describe('GetFriendDebtsUseCase', () => {
+  it('cộng nợ qua các nhóm và không đọc nhóm đã huề', async () => {
+    const debt = (fromUserId: string, toUserId: string, amount: number) => ({
+      net: {},
+      debts: [{ fromUserId, toUserId, amount }],
+      payable: [],
+      pending: [],
+    });
+    const byGroup: Record<string, unknown> = {
+      g1: debt('mai', 'toi', 100),
+      g3: debt('toi', 'mai', 30),
+    };
+    const balances = vi.fn(async (id: string) => byGroup[id]);
+    const groups = [
+      { id: 'g1', name: 'Đà Lạt', net: 100 },
+      { id: 'g2', name: 'Đã huề', net: 0 },
+      { id: 'g3', name: 'Phòng trọ', net: -30 },
+    ];
+    const debts = await new GetFriendDebtsUseCase(
+      { get: async () => ({ groups }) } as unknown as SummaryRepository,
+      { balances } as unknown as GroupRepository,
+    ).execute('toi');
+    expect(balances.mock.calls).toEqual([['g1'], ['g3']]);
+    expect(debts).toEqual({
+      mai: {
+        friendId: 'mai',
+        net: 70,
+        pending: false,
+        groups: [
+          { groupId: 'g1', groupName: 'Đà Lạt', amount: 100 },
+          { groupId: 'g3', groupName: 'Phòng trọ', amount: -30 },
+        ],
+      },
+    });
   });
 });

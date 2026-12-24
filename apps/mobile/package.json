@@ -9,7 +9,8 @@
     "ios": "expo start --ios",
     "eas-build-post-install": "npm run build:shared --prefix ../..",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@expo-google-fonts/be-vietnam-pro": "^0.4.1",
@@ -47,6 +48,7 @@
   },
   "devDependencies": {
     "@types/react": "~19.2",
+    "@vitest/coverage-v8": "5.0.2",
     "typescript": "^5.9.3",
     "vitest": "^5.0.2"
   }
