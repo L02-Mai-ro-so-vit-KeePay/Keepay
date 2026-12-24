@@ -1,5 +1,16 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { computeSplitStatuses, formatCurrency, type CreateExpenseInput } from '@keepay/shared';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  computeSplitStatuses,
+  formatCurrency,
+  isExpenseLocked,
+  type CreateExpenseInput,
+} from '@keepay/shared';
 import { GroupsService } from '../groups/groups.service';
 import type { GroupRecord } from '../groups/groups.types';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -13,6 +24,34 @@ function withPaymentStatus(e: ExpenseRecord) {
   return { ...e, splits, progress };
 }
 
+type ShareSource = Pick<ExpenseRecord, 'paidById' | 'splits'>;
+
+/** Phần phải trả lại cho người trả hộ; chính họ thì không nợ ai. */
+function owedBy(e: ShareSource, userId: string): number {
+  if (e.paidById === userId) return 0;
+  return e.splits.find((s) => s.userId === userId)?.amount ?? 0;
+}
+
+function assertMembersAndSplits(group: GroupRecord, input: CreateExpenseInput) {
+  const involved = [input.paidById, ...input.splits.map((s) => s.userId)];
+  if (involved.some((id) => !group.memberIds.includes(id))) {
+    throw new BadRequestException('Người trả tiền/người chia phải là thành viên của nhóm');
+  }
+  if (new Set(input.splits.map((s) => s.userId)).size !== input.splits.length) {
+    throw new BadRequestException('Danh sách chia bị trùng người');
+  }
+}
+
+/** Chỉ người trả hộ được đổi khoản chi, và chỉ khi chưa có tiền trả gắn với nó. */
+function assertEditable(e: ExpenseRecord, actorId: string) {
+  if (e.paidById !== actorId)
+    throw new ForbiddenException('Chỉ người đã trả tiền mới được sửa hoặc xoá khoản chi');
+  if (isExpenseLocked(e.settlements))
+    throw new ConflictException(
+      'Đã có người báo chuyển hoặc đã trả khoản này nên không sửa, xoá được nữa',
+    );
+}
+
 @Injectable()
 export class ExpensesService {
   constructor(
@@ -24,16 +63,70 @@ export class ExpensesService {
 
   async create(groupId: string, actorId: string, input: CreateExpenseInput) {
     const group = await this.groups.requireMember(groupId, actorId);
-    const involved = [input.paidById, ...input.splits.map((s) => s.userId)];
-    if (involved.some((id) => !group.memberIds.includes(id))) {
-      throw new BadRequestException('Người trả tiền/người chia phải là thành viên của nhóm');
-    }
-    if (new Set(input.splits.map((s) => s.userId)).size !== input.splits.length) {
-      throw new BadRequestException('Danh sách chia bị trùng người');
-    }
+    assertMembersAndSplits(group, input);
     const expense = await this.expenses.create(groupId, input);
     void this.notifyDebtors(group, expense, actorId);
     return withPaymentStatus(expense);
+  }
+
+  async update(groupId: string, expenseId: string, actorId: string, input: CreateExpenseInput) {
+    const group = await this.groups.requireMember(groupId, actorId);
+    assertMembersAndSplits(group, input);
+    let before: ExpenseRecord | undefined;
+    const updated = await this.expenses.update(groupId, expenseId, input, (current) => {
+      assertEditable(current, actorId);
+      before = current;
+    });
+    if (!updated || !before) throw new NotFoundException('Không tìm thấy khoản chi');
+    void this.notifyChanged(group, before, updated, actorId);
+    return withPaymentStatus(updated);
+  }
+
+  async remove(groupId: string, expenseId: string, actorId: string): Promise<void> {
+    const group = await this.groups.requireMember(groupId, actorId);
+    const removed = await this.expenses.remove(groupId, expenseId, (current) =>
+      assertEditable(current, actorId),
+    );
+    if (!removed) throw new NotFoundException('Không tìm thấy khoản chi');
+    void this.notifyChanged(group, removed, null, actorId);
+  }
+
+  /** Chỉ báo cho người có phần phải trả thay đổi; `after` null nghĩa là khoản chi đã bị xoá. */
+  private async notifyChanged(
+    group: GroupRecord,
+    before: ExpenseRecord,
+    after: ExpenseRecord | null,
+    actorId: string,
+  ) {
+    const affected = group.memberIds.filter((id) => {
+      const was = owedBy(before, id);
+      const now = after ? owedBy(after, id) : 0;
+      const newPayee = !!after && now > 0 && after.paidById !== before.paidById;
+      return id !== actorId && (was !== now || newPayee);
+    });
+    if (affected.length === 0) return;
+    const [actor] = await this.users.findManyByIds([actorId]);
+    const did = `${actor?.displayName ?? 'Ai đó'} đã ${after ? 'sửa' : 'xoá'} "${(after ?? before).description}"`;
+    await this.notifications.notifyEach(
+      affected.map((userId) => {
+        const now = after ? owedBy(after, userId) : 0;
+        return {
+          userId,
+          notice: {
+            title: group.name,
+            body:
+              now > 0
+                ? `${did}. Phần của bạn: ${formatCurrency(now)}`
+                : `${did}. Bạn không cần trả khoản này nữa`,
+            data: {
+              type: 'expense',
+              groupId: group.id,
+              ...(after ? { expenseId: after.id } : {}),
+            },
+          },
+        };
+      }),
+    );
   }
 
   /** Báo cho từng người có phần phải trả (trừ người trả hộ và người vừa ghi). */

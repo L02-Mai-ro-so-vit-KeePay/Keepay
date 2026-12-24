@@ -8,8 +8,10 @@ import {
 import { ExpenseRepositoryImpl } from '@/features/expense/data/ExpenseRepositoryImpl';
 import {
   CreateExpenseUseCase,
+  DeleteExpenseUseCase,
   GetExpenseUseCase,
   ListExpensesUseCase,
+  UpdateExpenseUseCase,
   UploadBillUseCase,
 } from '@/features/expense/domain/usecases/expense.usecases';
 import { FriendRepositoryImpl } from '@/features/friend/data/FriendRepositoryImpl';
@@ -83,6 +85,8 @@ export const container = {
   },
   expense: {
     create: new CreateExpenseUseCase(expenseRepo),
+    update: new UpdateExpenseUseCase(expenseRepo),
+    remove: new DeleteExpenseUseCase(expenseRepo),
     list: new ListExpensesUseCase(expenseRepo),
     get: new GetExpenseUseCase(expenseRepo),
     uploadBill: new UploadBillUseCase(expenseRepo),

@@ -1,16 +1,17 @@
 import type { SettlementStatus } from '@keepay/shared';
 import type { PageCursor } from '../expenses/expenses.repository';
-import type { NewSettlement, SettlementRecord } from './settlements.types';
+import type { GroupLedger, NewSettlement, SettlementRecord } from './settlements.types';
 
 export abstract class SettlementsRepository {
   /**
-   * Tạo lần trả sau khi `assertAllowed` duyệt các lần trả hiện có của nhóm (ném lỗi để từ chối).
-   * Đọc, kiểm tra và ghi phải tuần tự theo nhóm, để hai lần báo chuyển cùng lúc không cùng lọt.
+   * Tạo lần trả sau khi `assertAllowed` duyệt sổ hiện tại của nhóm (ném lỗi để từ chối).
+   * Đọc, kiểm tra và ghi phải tuần tự theo nhóm, để hai lần báo chuyển cùng lúc không cùng lọt
+   * và khoản chi không bị sửa hay xoá giữa chừng.
    */
   abstract create(
     groupId: string,
     data: NewSettlement,
-    assertAllowed: (existing: SettlementRecord[]) => void,
+    assertAllowed: (ledger: GroupLedger) => void,
   ): Promise<SettlementRecord>;
   abstract findById(id: string): Promise<SettlementRecord | null>;
   abstract listByGroup(groupId: string): Promise<SettlementRecord[]>;

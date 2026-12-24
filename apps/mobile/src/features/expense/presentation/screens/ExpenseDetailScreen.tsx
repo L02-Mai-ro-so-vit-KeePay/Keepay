@@ -1,5 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { isExpenseLocked } from '@keepay/shared';
 import { useCallback, useState } from 'react';
 import { Image, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
@@ -17,7 +18,9 @@ import { AppText } from '@/shared/components/AppText';
 import { Button } from '@/shared/components/Button';
 import { Card } from '@/shared/components/Card';
 import { ErrorText, Screen } from '@/shared/components/Screen';
+import { Sheet } from '@/shared/components/Sheet';
 import { SkeletonList } from '@/shared/components/Skeleton';
+import { showToast } from '@/shared/components/Toast';
 import { TopBar } from '@/shared/components/TopBar';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { hapticSuccess } from '@/shared/motion/haptics';
@@ -46,6 +49,7 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
   const [members, setMembers] = useState<GroupMember[]>([]);
   const [recipient, setRecipient] = useState<PaymentQr['recipient'] | null>(null);
   const [bankMissing, setBankMissing] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [remind, setRemind] = useState<ReminderTarget | null>(null);
   const [billOpen, setBillOpen] = useState(false);
@@ -134,6 +138,14 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
       hapticSuccess();
       router.push(receivedRoute(groupId, done));
     } else void refresh();
+  };
+
+  const remove = async () => {
+    const done = await act.run(() => container.expense.remove.execute(groupId, expenseId));
+    if (!done) return;
+    setDeleteOpen(false);
+    showToast('Đã xoá khoản chi');
+    router.dismissTo(`/group/${groupId}`);
   };
 
   const footer =
@@ -274,6 +286,27 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
         </AppText>
       ) : null}
 
+      {role.kind !== 'payer' ? null : isExpenseLocked(expense.settlements) ? (
+        <AppText variant="caption" color={colors.textSecondary}>
+          Đã có người báo chuyển hoặc đã trả nên không sửa, xoá khoản này được nữa.
+        </AppText>
+      ) : (
+        <View style={styles.manage}>
+          <Button
+            variant="secondary"
+            icon="edit-2"
+            title="Sửa khoản chi"
+            onPress={() => router.push(`/group/${groupId}/edit-expense?expenseId=${expenseId}`)}
+          />
+          <Button
+            variant="danger"
+            icon="trash-2"
+            title="Xoá khoản chi"
+            onPress={() => setDeleteOpen(true)}
+          />
+        </View>
+      )}
+
       <Modal
         visible={billOpen}
         transparent
@@ -297,6 +330,22 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
 
       <ReminderSheet target={remind} onClose={() => setRemind(null)} />
 
+      <Sheet visible={deleteOpen} onClose={() => setDeleteOpen(false)} title="Xoá khoản chi này?">
+        <AppText variant="body" color={colors.textSecondary}>
+          “{expense.description}” {formatCurrency(expense.amount)} sẽ bị xoá với cả nhóm và không
+          khôi phục được. Công nợ được tính lại ngay.
+        </AppText>
+        <ErrorText message={act.error} />
+        <Button title="Giữ lại" onPress={() => setDeleteOpen(false)} />
+        <Button
+          variant="danger"
+          icon="trash-2"
+          title="Xoá khoản chi"
+          loading={act.loading}
+          onPress={() => void remove()}
+        />
+      </Sheet>
+
       <ReportPaidSheet
         visible={reportOpen}
         remaining={role.kind === 'debtor' ? role.remaining : 0}
@@ -315,6 +364,7 @@ const styles = StyleSheet.create({
   billRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   billThumb: { width: 48, height: 48, borderRadius: radius.sm, backgroundColor: colors.subtle },
   list: { gap: space.sm },
+  manage: { gap: space.xs },
   viewer: { flex: 1, backgroundColor: colors.ink, justifyContent: 'center' },
   full: { width: '100%', height: '80%' },
 });

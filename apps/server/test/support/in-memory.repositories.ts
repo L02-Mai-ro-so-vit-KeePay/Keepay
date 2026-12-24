@@ -10,6 +10,7 @@ import { GroupsRepository } from '../../src/modules/groups/groups.repository';
 import type { GroupRecord } from '../../src/modules/groups/groups.types';
 import { SettlementsRepository } from '../../src/modules/settlements/settlements.repository';
 import type {
+  GroupLedger,
   NewSettlement,
   SettlementRecord,
 } from '../../src/modules/settlements/settlements.types';
@@ -32,6 +33,8 @@ const nextId = (p: string) => `${p}_${++counter}`;
 
 /** Expense cần đọc settlement gắn với nó (như include của Prisma), nên hai repo dùng chung kho này. */
 const settlementStore: SettlementRecord[] = [];
+/** Ngược lại, tạo lần trả cần đọc khoản chi của nhóm. */
+const expenseStore: ExpenseRecord[] = [];
 
 /** Repository in-memory: dùng cho test không cần DB. Team mới có thể copy mẫu này cho module của mình. */
 @Injectable()
@@ -98,7 +101,7 @@ export class InMemoryGroupsRepository extends GroupsRepository {
 
 @Injectable()
 export class InMemoryExpensesRepository extends ExpensesRepository {
-  items: ExpenseRecord[] = [];
+  items = expenseStore;
   async create(groupId: string, data: CreateExpenseInput) {
     const e: ExpenseRecord = {
       id: nextId('expense'),
@@ -113,6 +116,35 @@ export class InMemoryExpensesRepository extends ExpensesRepository {
     };
     this.items.push(e);
     return e;
+  }
+  async update(
+    groupId: string,
+    id: string,
+    data: CreateExpenseInput,
+    assertAllowed: (current: ExpenseRecord) => void,
+  ) {
+    const i = this.items.findIndex((e) => e.id === id && e.groupId === groupId);
+    if (i < 0) return null;
+    assertAllowed(this.withSettlements(this.items[i]!));
+    this.items[i] = {
+      ...this.items[i]!,
+      paidById: data.paidById,
+      description: data.description,
+      amount: data.amount,
+      billImageUrl: data.billImageUrl ?? null,
+      splits: data.splits,
+    };
+    return this.withSettlements(this.items[i]!);
+  }
+  async remove(groupId: string, id: string, assertAllowed: (current: ExpenseRecord) => void) {
+    const i = this.items.findIndex((e) => e.id === id && e.groupId === groupId);
+    if (i < 0) return null;
+    const current = this.withSettlements(this.items[i]!);
+    assertAllowed(current);
+    this.items.splice(i, 1);
+    // Như onDelete: SetNull của Prisma.
+    for (const s of settlementStore) if (s.expenseId === id) s.expenseId = null;
+    return current;
   }
   private withSettlements(e: ExpenseRecord): ExpenseRecord {
     const settlements = settlementStore
@@ -155,12 +187,11 @@ export class InMemoryExpensesRepository extends ExpensesRepository {
 @Injectable()
 export class InMemorySettlementsRepository extends SettlementsRepository {
   items = settlementStore;
-  async create(
-    groupId: string,
-    data: NewSettlement,
-    assertAllowed: (existing: SettlementRecord[]) => void,
-  ) {
-    assertAllowed(settlementStore.filter((s) => s.groupId === groupId));
+  async create(groupId: string, data: NewSettlement, assertAllowed: (ledger: GroupLedger) => void) {
+    assertAllowed({
+      expenses: expenseStore.filter((e) => e.groupId === groupId),
+      settlements: settlementStore.filter((s) => s.groupId === groupId),
+    });
     const s: SettlementRecord = {
       id: nextId('settlement'),
       groupId,

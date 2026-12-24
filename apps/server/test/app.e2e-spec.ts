@@ -599,4 +599,129 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
         .expect(400);
     });
   });
+  describe('sửa và xoá khoản chi', () => {
+    let an: { id: string; token: string };
+    let ben: { id: string; token: string };
+    let cam: { id: string; token: string };
+    let groupId: string;
+
+    beforeAll(async () => {
+      an = await register('an');
+      ben = await register('ben');
+      cam = await register('cam');
+      await befriend(an, 'ben');
+      await befriend(an, 'cam');
+      for (const [u, name] of [
+        [ben, 'ben'],
+        [cam, 'cam'],
+      ] as const) {
+        await http()
+          .post('/users/me/push-tokens')
+          .set(auth(u.token))
+          .send({ token: tokenOf(name) })
+          .expect(204);
+      }
+      const res = await http()
+        .post('/groups')
+        .set(auth(an.token))
+        .send({ name: 'Ăn trưa', memberIds: [ben.id, cam.id] })
+        .expect(201);
+      groupId = res.body.id;
+    });
+
+    const body = (amounts: Record<string, number>, extra = {}) => ({
+      description: 'Phở',
+      amount: Object.values(amounts).reduce((a, b) => a + b, 0),
+      paidById: an.id,
+      splits: Object.entries(amounts).map(([userId, amount]) => ({ userId, amount })),
+      ...extra,
+    });
+    const url = (id = '') => `/groups/${groupId}/expenses${id && `/${id}`}`;
+    async function newExpense() {
+      const res = await http()
+        .post(url())
+        .set(auth(an.token))
+        .send(body({ [an.id]: 100, [ben.id]: 100, [cam.id]: 100 }))
+        .expect(201);
+      return res.body.id as string;
+    }
+    const put = (id: string, token: string, data: object) =>
+      http().put(url(id)).set(auth(token)).send(data);
+    const del = (id: string, token: string) => http().delete(url(id)).set(auth(token));
+    const pay = (expenseId: string) =>
+      http()
+        .post(`/groups/${groupId}/settlements`)
+        .set(auth(ben.token))
+        .send({ fromUserId: ben.id, toUserId: an.id, amount: 100, expenseId });
+    const net = async () =>
+      (await http().get(`/groups/${groupId}/balances`).set(auth(an.token)).expect(200)).body.net;
+
+    it('người trả hộ sửa được: số dư tính lại, chỉ báo cho người có phần thay đổi', async () => {
+      const id = await newExpense();
+      push.sent = [];
+      const res = await put(
+        id,
+        an.token,
+        body({ [an.id]: 50, [ben.id]: 200, [cam.id]: 100 }, { description: 'Bún bò' }),
+      ).expect(200);
+      expect(res.body).toMatchObject({ id, description: 'Bún bò', amount: 350 });
+      expect(await net()).toEqual({ [an.id]: 300, [ben.id]: -200, [cam.id]: -100 });
+      const [msg] = await sentTo(tokenOf('ben'));
+      expect(msg).toMatchObject({
+        body: `an đã sửa "Bún bò". Phần của bạn: 200đ`,
+        data: { groupId, expenseId: id },
+      });
+      expect(push.sent.filter((m) => m.to === tokenOf('cam'))).toEqual([]);
+      await del(id, an.token).expect(204);
+    });
+
+    it('xoá xong thì hết nợ, khoản chi trả 404 và người nợ được báo', async () => {
+      const id = await newExpense();
+      push.sent = [];
+      await del(id, an.token).expect(204);
+      await http().get(url(id)).set(auth(an.token)).expect(404);
+      await del(id, an.token).expect(404);
+      expect(Object.values(await net()).every((v) => v === 0)).toBe(true);
+      const [msg] = await sentTo(tokenOf('cam'));
+      expect(msg!.body).toBe('an đã xoá "Phở". Bạn không cần trả khoản này nữa');
+      expect(msg!.data).toEqual({ type: 'expense', groupId });
+    });
+
+    it('người khác 403; sai tổng hoặc người ngoài nhóm 400; id lạ 404', async () => {
+      const id = await newExpense();
+      const ok = body({ [ben.id]: 300 });
+      await put(id, ben.token, ok).expect(403);
+      await del(id, ben.token).expect(403);
+      await put(id, an.token, { ...ok, amount: 999 }).expect(400);
+      await put(id, an.token, body({ 'user-la': 300 })).expect(400);
+      await put('khong-co', an.token, ok).expect(404);
+      await del(id, an.token).expect(204);
+    });
+
+    it('đang chờ hoặc đã trả thì khoá (409); bị từ chối thì mở lại', async () => {
+      const id = await newExpense();
+      const data = body({ [an.id]: 100, [ben.id]: 100 });
+      const paid = await pay(id).expect(201);
+      await put(id, an.token, data).expect(409);
+      await del(id, an.token).expect(409);
+      await http()
+        .post(`/groups/${groupId}/settlements/${paid.body.id}/reject`)
+        .set(auth(an.token))
+        .expect(200);
+      await put(id, an.token, data).expect(200);
+
+      const again = await pay(id).expect(201);
+      await http()
+        .post(`/groups/${groupId}/settlements/${again.body.id}/confirm`)
+        .set(auth(an.token))
+        .expect(200);
+      await del(id, an.token).expect(409);
+    });
+
+    it('khoản chi đã xoá thì không báo chuyển được nữa (400)', async () => {
+      const id = await newExpense();
+      await del(id, an.token).expect(204);
+      await pay(id).expect(400);
+    });
+  });
 });

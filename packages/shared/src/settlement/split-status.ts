@@ -11,6 +11,11 @@ export interface SettlementLike {
   status: SettlementStatus;
 }
 
+/** Khoản chi đã có tiền trả (đang chờ hoặc đã xác nhận) thì không được sửa hay xoá nữa. */
+export function isExpenseLocked(settlements: { status: SettlementStatus }[]): boolean {
+  return settlements.some((s) => s.status !== 'REJECTED');
+}
+
 export interface SplitWithStatus {
   userId: string;
   amount: number;

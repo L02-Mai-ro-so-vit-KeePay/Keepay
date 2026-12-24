@@ -3,7 +3,7 @@ import type { SettlementStatus } from '@keepay/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { PageCursor } from '../expenses/expenses.repository';
 import { SettlementsRepository } from './settlements.repository';
-import type { NewSettlement, SettlementRecord } from './settlements.types';
+import type { GroupLedger, NewSettlement, SettlementRecord } from './settlements.types';
 
 @Injectable()
 export class PrismaSettlementsRepository extends SettlementsRepository {
@@ -13,12 +13,22 @@ export class PrismaSettlementsRepository extends SettlementsRepository {
   create(
     groupId: string,
     data: NewSettlement,
-    assertAllowed: (existing: SettlementRecord[]) => void,
+    assertAllowed: (ledger: GroupLedger) => void,
   ): Promise<SettlementRecord> {
     return this.prisma.$transaction(async (tx) => {
       // Khoá dòng nhóm: lần báo chuyển thứ hai phải chờ và sẽ thấy lần thứ nhất.
       await tx.$queryRaw`SELECT id FROM "Group" WHERE id = ${groupId} FOR UPDATE`;
-      assertAllowed(await tx.settlement.findMany({ where: { groupId } }));
+      const expenses = await tx.expense.findMany({
+        where: { groupId },
+        select: {
+          id: true,
+          paidById: true,
+          amount: true,
+          splits: { select: { userId: true, amount: true } },
+        },
+      });
+      const settlements = await tx.settlement.findMany({ where: { groupId } });
+      assertAllowed({ expenses, settlements });
       return tx.settlement.create({ data: { groupId, ...data } });
     });
   }
