@@ -1,9 +1,21 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import {
   addMemberSchema,
   createGroupSchema,
+  renameGroupSchema,
   type AddMemberInput,
   type CreateGroupInput,
+  type RenameGroupInput,
 } from '@keepay/shared';
 import { CurrentUser, type AuthUser } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -33,12 +45,27 @@ export class GroupsController {
     return this.groups.getDetail(groupId, user.id);
   }
 
+  @Patch(':groupId')
+  rename(
+    @CurrentUser() user: AuthUser,
+    @Param('groupId') groupId: string,
+    @Body(new ZodValidationPipe(renameGroupSchema)) body: RenameGroupInput,
+  ) {
+    return this.groups.rename(groupId, user.id, body.name);
+  }
+
+  @Delete(':groupId/members/me')
+  @HttpCode(204)
+  leave(@CurrentUser() user: AuthUser, @Param('groupId') groupId: string) {
+    return this.groups.leave(groupId, user.id);
+  }
+
   @Post(':groupId/members')
   addMember(
     @CurrentUser() user: AuthUser,
     @Param('groupId') groupId: string,
     @Body(new ZodValidationPipe(addMemberSchema)) body: AddMemberInput,
   ) {
-    return this.groups.addMemberByEmail(groupId, user.id, body.email);
+    return this.groups.addMember(groupId, user.id, body.userId);
   }
 }

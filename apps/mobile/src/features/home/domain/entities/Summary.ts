@@ -1,0 +1,35 @@
+export interface GroupSummary {
+  id: string;
+  name: string;
+  memberCount: number;
+  expenseCount: number;
+  /** Dương = bạn được nhận, âm = bạn cần trả trong nhóm này. */
+  net: number;
+  lastActivityAt: string | null;
+}
+
+export interface ConfirmAction {
+  groupId: string;
+  groupName: string;
+  settlementId: string;
+  fromUserId: string;
+  fromName: string;
+  amount: number;
+  expenseId: string | null;
+  createdAt: string;
+}
+
+export interface PayAction {
+  groupId: string;
+  groupName: string;
+  toUserId: string;
+  toName: string;
+  amount: number;
+}
+
+export interface Summary {
+  toReceive: number;
+  toPay: number;
+  groups: GroupSummary[];
+  actions: { toConfirm: ConfirmAction[]; toPay: PayAction[] };
+}

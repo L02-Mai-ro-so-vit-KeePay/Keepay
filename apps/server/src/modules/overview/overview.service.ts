@@ -1,0 +1,140 @@
+import { Injectable } from '@nestjs/common';
+import type { ActivityQuery } from '@keepay/shared';
+import {
+  computeNetAfterPending,
+  computeNetBalances,
+  simplifyDebts,
+} from '../balances/debt-simplifier';
+import { ExpensesService } from '../expenses/expenses.service';
+import { GroupsService } from '../groups/groups.service';
+import { SettlementsService } from '../settlements/settlements.service';
+import { UsersService } from '../users/users.service';
+import { compareDesc, decodeCursor, encodeCursor } from './activity-cursor';
+
+@Injectable()
+export class OverviewService {
+  constructor(
+    private readonly groups: GroupsService,
+    private readonly expenses: ExpensesService,
+    private readonly settlements: SettlementsService,
+    private readonly users: UsersService,
+  ) {}
+
+  /**
+   * Lịch sử nhóm: gộp khoản chi và lần trả, mới nhất trước. Mỗi bảng lấy tối đa limit+1
+   * dòng sau con trỏ, gộp rồi cắt, nên không bỏ sót dòng nào giữa hai bảng.
+   */
+  async activity(groupId: string, actorId: string, query: ActivityQuery) {
+    await this.groups.requireMember(groupId, actorId);
+    const before = decodeCursor(query.cursor);
+    const take = query.limit + 1;
+    const [expenses, settlements] = await Promise.all([
+      this.expenses.pageRaw(groupId, before, take),
+      this.settlements.pageRaw(groupId, before, take),
+    ]);
+    const merged = [
+      ...expenses.map((e) => ({
+        kind: 'expense' as const,
+        id: e.id,
+        createdAt: e.createdAt,
+        paidById: e.paidById,
+        description: e.description,
+        amount: e.amount,
+        billImageUrl: e.billImageUrl,
+      })),
+      ...settlements.map((s) => ({
+        kind: 'settlement' as const,
+        id: s.id,
+        createdAt: s.createdAt,
+        fromUserId: s.fromUserId,
+        toUserId: s.toUserId,
+        amount: s.amount,
+        status: s.status,
+        expenseId: s.expenseId,
+      })),
+    ].sort(compareDesc);
+    const items = merged.slice(0, query.limit);
+    const last = items.at(-1);
+    const nextCursor = merged.length > query.limit && last ? encodeCursor(last) : null;
+    return { items, nextCursor };
+  }
+
+  /**
+   * Trang chủ: tổng nhận/trả trên mọi nhóm và việc cần làm.
+   * Chỉ 3 truy vấn chính (nhóm, khoản chi, lần trả) + 1 truy vấn tên, dù có bao nhiêu nhóm.
+   */
+  async summary(userId: string) {
+    const groups = await this.groups.listForUser(userId);
+    const ids = groups.map((g) => g.id);
+    const [expenses, settlements] = await Promise.all([
+      this.expenses.listForGroups(ids),
+      this.settlements.listForGroups(ids),
+    ]);
+
+    let toReceive = 0;
+    let toPay = 0;
+    const toPayActions: { groupId: string; toUserId: string; amount: number }[] = [];
+    const groupRows = groups.map((g) => {
+      const ge = expenses.filter((e) => e.groupId === g.id);
+      const gs = settlements.filter((s) => s.groupId === g.id);
+      const net = computeNetBalances(
+        ge,
+        gs.filter((s) => s.status === 'CONFIRMED'),
+      );
+      const mine = net[userId] ?? 0;
+      if (mine > 0) toReceive += mine;
+      if (mine < 0) toPay -= mine;
+      for (const d of simplifyDebts(computeNetAfterPending(ge, gs))) {
+        if (d.fromUserId === userId)
+          toPayActions.push({ groupId: g.id, toUserId: d.toUserId, amount: d.amount });
+      }
+      const lastActivity = [...ge, ...gs]
+        .map((x) => x.createdAt.getTime())
+        .reduce((a, b) => Math.max(a, b), 0);
+      return {
+        id: g.id,
+        name: g.name,
+        memberCount: g.memberIds.length,
+        expenseCount: ge.length,
+        net: mine,
+        lastActivityAt: lastActivity ? new Date(lastActivity) : null,
+      };
+    });
+
+    const toConfirm = settlements
+      .filter((s) => s.status === 'PENDING' && s.toUserId === userId)
+      .map((s) => ({
+        groupId: s.groupId,
+        settlementId: s.id,
+        fromUserId: s.fromUserId,
+        amount: s.amount,
+        expenseId: s.expenseId,
+        createdAt: s.createdAt,
+      }));
+
+    const nameIds = [
+      ...new Set([...toConfirm.map((a) => a.fromUserId), ...toPayActions.map((a) => a.toUserId)]),
+    ];
+    const people = await this.users.findManyByIds(nameIds);
+    const nameOf = (id: string) => people.find((p) => p.id === id)?.displayName ?? '';
+    const groupName = (id: string) => groups.find((g) => g.id === id)?.name ?? '';
+
+    return {
+      toReceive,
+      toPay,
+      groups: groupRows,
+      actions: {
+        toConfirm: toConfirm.map((a) => ({
+          ...a,
+          fromName: nameOf(a.fromUserId),
+          groupName: groupName(a.groupId),
+        })),
+        toPay: toPayActions.map((a) => ({
+          ...a,
+          toName: nameOf(a.toUserId),
+          groupName: groupName(a.groupId),
+        })),
+      },
+    };
+  }
+}

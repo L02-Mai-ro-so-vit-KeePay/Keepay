@@ -5,13 +5,49 @@
     "scheme": "keepay",
     "version": "0.1.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      ["expo-image-picker", { "photosPermission": "KeePay cần truy cập ảnh để đính kèm hóa đơn." }]
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 180,
+          "backgroundColor": "#F7F6EF"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "KeePay cần truy cập ảnh để đính kèm hóa đơn.",
+          "cameraPermission": "KeePay cần camera để chụp hóa đơn."
+        }
+      ],
+      [
+        "expo-camera",
+        { "cameraPermission": "KeePay cần camera để quét mã QR kết bạn và chụp hóa đơn." }
+      ],
+      [
+        "expo-media-library",
+        {
+          "savePhotosPermission": "KeePay cần quyền lưu ảnh để bạn mở mã QR trong app ngân hàng.",
+          "granularPermissions": []
+        }
+      ],
+      "expo-notifications",
+      "expo-sharing",
+      "expo-font",
+      "expo-image"
     ],
     "ios": { "bundleIdentifier": "dev.keepay.app", "supportsTablet": false },
-    "android": { "package": "dev.keepay.app" }
+    "android": {
+      "package": "dev.keepay.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#24624F"
+      }
+    }
   }
 }

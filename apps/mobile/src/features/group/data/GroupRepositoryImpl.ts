@@ -1,5 +1,5 @@
 import type { AxiosInstance } from 'axios';
-import type { Balances, Group, GroupDetail } from '../domain/entities/Group';
+import type { ActivityPage, Balances, Group, GroupDetail } from '../domain/entities/Group';
 import type { GroupRepository } from '../domain/repositories/GroupRepository';
 
 export class GroupRepositoryImpl implements GroupRepository {
@@ -13,8 +13,23 @@ export class GroupRepositoryImpl implements GroupRepository {
   create(input: { name: string; memberIds: string[] }) {
     return this.http.post<Group>('/groups', input).then((r) => r.data);
   }
-  addMemberByEmail(groupId: string, email: string) {
-    return this.http.post<GroupDetail>(`/groups/${groupId}/members`, { email }).then((r) => r.data);
+  addMember(groupId: string, userId: string) {
+    return this.http
+      .post<GroupDetail>(`/groups/${groupId}/members`, { userId })
+      .then((r) => r.data);
+  }
+  rename(groupId: string, name: string) {
+    return this.http.patch<GroupDetail>(`/groups/${groupId}`, { name }).then((r) => r.data);
+  }
+  async leave(groupId: string) {
+    await this.http.delete(`/groups/${groupId}/members/me`);
+  }
+  activity(groupId: string, cursor: string | null) {
+    return this.http
+      .get<ActivityPage>(`/groups/${groupId}/activity`, {
+        params: { limit: 20, ...(cursor ? { cursor } : {}) },
+      })
+      .then((r) => r.data);
   }
   balances(groupId: string) {
     return this.http.get<Balances>(`/groups/${groupId}/balances`).then((r) => r.data);

@@ -1,73 +1,158 @@
-import { BANK_BINS } from '@keepay/shared';
-import { useEffect, useState } from 'react';
-import { Text } from 'react-native';
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { StyleSheet, Switch, View } from 'react-native';
 import { container } from '@/core/di/container';
-import { useAppDispatch } from '@/core/store/hooks';
+import { useAppDispatch, useAppSelector } from '@/core/store/hooks';
 import { logout } from '@/features/auth/store/authSlice';
-import { MemberChips } from '@/features/expense/presentation/components/MemberChips';
+import { bankNameOf } from '@/features/expense/domain/expenseRole';
+import { AppText } from '@/shared/components/AppText';
+import { Avatar } from '@/shared/components/Avatar';
 import { Button } from '@/shared/components/Button';
+import { Card } from '@/shared/components/Card';
+import { IconTile } from '@/shared/components/IconTile';
+import { ListRow } from '@/shared/components/ListRow';
 import { ErrorText, Screen } from '@/shared/components/Screen';
-import { TextField } from '@/shared/components/TextField';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
+import { colors, radius, space } from '@/shared/theme';
+import type { Profile } from '../../domain/entities/Profile';
 
-const bankOptions = Object.values(BANK_BINS).map((b) => ({ id: b.bin, displayName: b.name }));
+const chevron = <Feather name="chevron-right" size={20} color={colors.textSecondary} />;
 
+/** Tab Tôi (thiết kế 09). */
 export function ProfileScreen() {
   const dispatch = useAppDispatch();
-  const [name, setName] = useState('');
-  const [bankBin, setBankBin] = useState('');
-  const [accountNumber, setAccountNumber] = useState('');
-  const [accountHolder, setAccountHolder] = useState('');
-  const [saved, setSaved] = useState(false);
+  const router = useRouter();
+  const user = useAppSelector((s) => s.auth.user);
+  const [profile, setProfile] = useState<Profile | null>(null);
   const load = useAsyncAction();
-  const save = useAsyncAction();
+  const settings = useAsyncAction();
+  const runLoad = load.run;
 
-  useEffect(() => {
-    void load.run(async () => {
-      const p = await container.profile.get.execute();
-      setName(p.displayName);
-      if (p.bankAccount) {
-        setBankBin(p.bankAccount.bankBin);
-        setAccountNumber(p.bankAccount.accountNumber);
-        setAccountHolder(p.bankAccount.accountHolder);
-      }
-    });
-  }, []);
+  // Tải lại mỗi lần quay về, để thấy ngay tài khoản ngân hàng vừa sửa.
+  const reload = useCallback(
+    () => runLoad(async () => setProfile(await container.profile.get.execute())),
+    [runLoad],
+  );
+  useFocusEffect(
+    useCallback(() => {
+      void reload();
+    }, [reload]),
+  );
 
-  const submit = async () => {
-    setSaved(false);
-    const ok = await save.run(async () => {
-      await container.profile.saveBankAccount.execute({ bankBin, accountNumber, accountHolder });
-      return true;
-    });
-    if (ok) setSaved(true);
+  const toggleNotifications = async (enabled: boolean) => {
+    const updated = await settings.run(() =>
+      container.profile.updateSettings.execute({ notificationsEnabled: enabled }),
+    );
+    if (updated) setProfile(updated);
   };
 
+  const name = profile?.displayName ?? user?.displayName ?? '';
+  const bank = profile?.bankAccount;
+  const bankLine = bank
+    ? `${bankNameOf(bank.bankBin)} ••• ${bank.accountNumber.slice(-3)}`
+    : profile
+      ? 'Chưa thêm tài khoản ngân hàng'
+      : load.error
+        ? 'Chưa tải được'
+        : 'Đang tải…';
+
   return (
-    <Screen>
-      <Text style={{ fontSize: 22, fontWeight: '700' }}>{name}</Text>
-      <Text style={{ marginTop: 16, fontWeight: '600' }}>Tài khoản nhận tiền (để tạo VietQR)</Text>
-      <MemberChips members={bankOptions} selectedIds={[bankBin]} onToggle={setBankBin} />
-      <TextField
-        label="Số tài khoản"
-        value={accountNumber}
-        onChangeText={setAccountNumber}
-        keyboardType="number-pad"
-      />
-      <TextField
-        label="Tên chủ tài khoản"
-        value={accountHolder}
-        onChangeText={setAccountHolder}
-        autoCapitalize="characters"
-      />
-      <ErrorText message={load.error ?? save.error} />
-      {saved && <Text>Đã lưu ✔</Text>}
-      <Button
-        title="Lưu tài khoản ngân hàng"
-        loading={save.loading}
-        onPress={() => void submit()}
-      />
-      <Button title="Đăng xuất" variant="secondary" onPress={() => void dispatch(logout())} />
+    <Screen tabBarSpace bleed brandTop>
+      <View style={styles.hero}>
+        <View style={styles.blob} />
+        <Avatar id={user?.id ?? 'me'} name={name || '?'} size={84} />
+        <AppText variant="h2" color={colors.onBrand}>
+          {name}
+        </AppText>
+        <AppText variant="body" color={colors.positiveSoft}>
+          {profile?.phone ?? ' '}
+        </AppText>
+      </View>
+
+      <View style={styles.body}>
+        <ErrorText
+          message={load.error ?? settings.error}
+          onRetry={load.error ? () => void reload() : undefined}
+        />
+        <Card
+          style={styles.item}
+          onPress={() => router.push('/bank-account')}
+          accessibilityLabel="Nhận tiền vào"
+        >
+          <ListRow
+            leading={
+              <IconTile tone="positive">
+                <MaterialCommunityIcons name="bank-outline" size={22} color={colors.ink} />
+              </IconTile>
+            }
+            title="Nhận tiền vào"
+            subtitle={bankLine}
+            trailing={chevron}
+          />
+        </Card>
+        <Card
+          style={styles.item}
+          onPress={() => router.push('/friends/my-qr')}
+          accessibilityLabel="Mã QR của tôi"
+        >
+          <ListRow
+            leading={
+              <IconTile tone="accent">
+                <MaterialCommunityIcons name="qrcode" size={22} color={colors.ink} />
+              </IconTile>
+            }
+            title="Mã QR của tôi"
+            subtitle="Bạn bè quét để kết bạn"
+            trailing={chevron}
+          />
+        </Card>
+        <Card style={styles.item}>
+          <ListRow
+            leading={
+              <IconTile tone="negative">
+                <Feather name="bell" size={20} color={colors.ink} />
+              </IconTile>
+            }
+            title="Thông báo"
+            trailing={
+              <Switch
+                accessibilityLabel="Bật thông báo"
+                value={profile?.notificationsEnabled ?? true}
+                disabled={!profile || settings.loading}
+                onValueChange={(v) => void toggleNotifications(v)}
+                trackColor={{ true: colors.brand, false: colors.disabled }}
+                thumbColor={colors.surface}
+              />
+            }
+          />
+        </Card>
+        <Button title="Đăng xuất" variant="danger" onPress={() => void dispatch(logout())} />
+      </View>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  hero: {
+    alignItems: 'center',
+    gap: space.xs,
+    paddingTop: space.xl,
+    paddingBottom: space.xxl,
+    backgroundColor: colors.brand,
+    borderBottomLeftRadius: radius.xxl,
+    borderBottomRightRadius: radius.xxl,
+    overflow: 'hidden',
+  },
+  blob: {
+    position: 'absolute',
+    top: -110,
+    left: -70,
+    width: 200,
+    height: 200,
+    borderRadius: radius.full,
+    backgroundColor: colors.brandSoft,
+  },
+  item: { paddingVertical: space.xs },
+  body: { paddingHorizontal: space.screen, gap: space.sm },
+});

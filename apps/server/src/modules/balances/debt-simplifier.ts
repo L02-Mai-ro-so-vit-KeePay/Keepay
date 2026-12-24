@@ -1,4 +1,4 @@
-import type { DebtEdge } from '@keepay/shared';
+import type { DebtEdge, SettlementStatus } from '@keepay/shared';
 
 export interface ExpenseLike {
   paidById: string;
@@ -33,6 +33,20 @@ export function computeNetBalances(
     add(s.toUserId, -s.amount);
   }
   return net;
+}
+
+/**
+ * Số dư nếu mọi lần trả đang chờ đều được xác nhận. Dùng cho mọi chỗ mời/cho phép trả tiền,
+ * để khoản đã báo chuyển không bị trả lần nữa; số dư chính thức vẫn chỉ tính CONFIRMED.
+ */
+export function computeNetAfterPending(
+  expenses: ExpenseLike[],
+  settlements: (SettlementLike & { status: SettlementStatus })[],
+): Record<string, number> {
+  return computeNetBalances(
+    expenses,
+    settlements.filter((s) => s.status !== 'REJECTED'),
+  );
 }
 
 /**

@@ -1,40 +1,106 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
-import { colors } from '../theme/colors';
+import { Feather } from '@expo/vector-icons';
+import type { ComponentProps } from 'react';
+import { ActivityIndicator, Animated, Pressable, StyleSheet, View } from 'react-native';
+import { usePressScale } from '../motion/motion';
+import { colors, radius, size, space } from '../theme';
+import { AppText } from './AppText';
+
+/**
+ * primary: hành động chính · accent: trên nền xanh · action: tạo mới / trả tiền ·
+ * dark: xác nhận trong thẻ · secondary: phụ có viền · soft: phụ nền xanh nhạt ·
+ * ghost: chỉ chữ · ghostOnBrand: chỉ chữ trên nền xanh · danger: chỉ chữ, cho đăng xuất / xoá.
+ */
+export type ButtonVariant =
+  | 'primary'
+  | 'accent'
+  | 'action'
+  | 'dark'
+  | 'secondary'
+  | 'soft'
+  | 'ghost'
+  | 'ghostOnBrand'
+  | 'danger';
+
+const palette: Record<ButtonVariant, { bg: string; fg: string; border?: string }> = {
+  primary: { bg: colors.brand, fg: colors.onBrand },
+  accent: { bg: colors.accent, fg: colors.ink },
+  action: { bg: colors.action, fg: colors.ink },
+  dark: { bg: colors.ink, fg: colors.onBrand },
+  secondary: { bg: colors.surface, fg: colors.ink, border: colors.disabled },
+  soft: { bg: colors.positiveSoft, fg: colors.brand },
+  ghost: { bg: 'transparent', fg: colors.brand },
+  ghostOnBrand: { bg: 'transparent', fg: colors.onBrand },
+  danger: { bg: 'transparent', fg: colors.negative },
+};
 
 interface Props {
   title: string;
   onPress: () => void;
+  variant?: ButtonVariant;
+  icon?: ComponentProps<typeof Feather>['name'];
   loading?: boolean;
   disabled?: boolean;
-  variant?: 'primary' | 'secondary';
+  compact?: boolean;
 }
 
-export function Button({ title, onPress, loading, disabled, variant = 'primary' }: Props) {
-  const secondary = variant === 'secondary';
+export function Button({
+  title,
+  onPress,
+  variant = 'primary',
+  icon,
+  loading,
+  disabled,
+  compact,
+}: Props) {
+  const p = palette[variant];
+  const inactive = disabled || loading;
+  const press = usePressScale();
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled: !!inactive, busy: !!loading }}
       onPress={onPress}
-      disabled={disabled || loading}
-      style={[
-        styles.base,
-        secondary ? styles.secondary : styles.primary,
-        (disabled || loading) && styles.disabled,
-      ]}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
+      disabled={inactive}
+      style={({ pressed }) => pressed && styles.pressed}
     >
-      {loading ? (
-        <ActivityIndicator color={secondary ? colors.primary : '#fff'} />
-      ) : (
-        <Text style={[styles.text, secondary && { color: colors.primary }]}>{title}</Text>
-      )}
+      <Animated.View
+        style={[
+          styles.base,
+          compact && styles.compact,
+          { backgroundColor: disabled ? colors.disabled : p.bg },
+          p.border ? { borderWidth: 1, borderColor: p.border } : null,
+          { transform: [{ scale: press.scale }] },
+        ]}
+      >
+        <View style={styles.row}>
+          {loading ? (
+            <ActivityIndicator color={p.fg} />
+          ) : icon ? (
+            <Feather name={icon} size={20} color={disabled ? colors.textSecondary : p.fg} />
+          ) : null}
+          <AppText
+            variant={compact ? 'captionStrong' : 'button'}
+            color={disabled ? colors.textSecondary : p.fg}
+          >
+            {title}
+          </AppText>
+        </View>
+      </Animated.View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  base: { paddingVertical: 12, paddingHorizontal: 16, borderRadius: 10, alignItems: 'center' },
-  primary: { backgroundColor: colors.primary },
-  secondary: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.primary },
-  disabled: { opacity: 0.5 },
-  text: { color: '#fff', fontWeight: '600', fontSize: 16 },
+  base: {
+    minHeight: size.control,
+    borderRadius: radius.full,
+    paddingHorizontal: space.xl,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  compact: { minHeight: size.touch, paddingHorizontal: space.lg },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  pressed: { opacity: 0.85 },
 });

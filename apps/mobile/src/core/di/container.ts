@@ -8,25 +8,44 @@ import {
 import { ExpenseRepositoryImpl } from '@/features/expense/data/ExpenseRepositoryImpl';
 import {
   CreateExpenseUseCase,
+  DeleteExpenseUseCase,
+  GetExpenseUseCase,
   ListExpensesUseCase,
+  UpdateExpenseUseCase,
+  UploadBillUseCase,
 } from '@/features/expense/domain/usecases/expense.usecases';
+import { FriendRepositoryImpl } from '@/features/friend/data/FriendRepositoryImpl';
+import {
+  AcceptInviteUseCase,
+  AddFriendByPhoneUseCase,
+  GetFriendDebtsUseCase,
+  ListFriendsUseCase,
+} from '@/features/friend/domain/usecases/friend.usecases';
 import { GroupRepositoryImpl } from '@/features/group/data/GroupRepositoryImpl';
 import {
-  AddMemberByEmailUseCase,
+  AddMemberUseCase,
   CreateGroupUseCase,
+  GetGroupActivityUseCase,
   GetGroupBalancesUseCase,
   GetGroupDetailUseCase,
   ListGroupsUseCase,
+  LeaveGroupUseCase,
+  RenameGroupUseCase,
 } from '@/features/group/domain/usecases/group.usecases';
+import { SummaryRepositoryImpl } from '@/features/home/data/SummaryRepositoryImpl';
+import { GetSummaryUseCase } from '@/features/home/domain/usecases/summary.usecases';
 import { ProfileRepositoryImpl } from '@/features/profile/data/ProfileRepositoryImpl';
 import {
   GetProfileUseCase,
   SaveBankAccountUseCase,
+  UpdateSettingsUseCase,
 } from '@/features/profile/domain/usecases/profile.usecases';
 import { SettlementRepositoryImpl } from '@/features/settlement/data/SettlementRepositoryImpl';
 import {
   GetPaymentQrUseCase,
   RecordSettlementUseCase,
+  RespondSettlementUseCase,
+  CancelSettlementUseCase,
 } from '@/features/settlement/domain/usecases/settlement.usecases';
 import { httpClient } from '../api/httpClient';
 
@@ -40,6 +59,8 @@ const groupRepo = new GroupRepositoryImpl(httpClient);
 const expenseRepo = new ExpenseRepositoryImpl(httpClient);
 const settlementRepo = new SettlementRepositoryImpl(httpClient);
 const profileRepo = new ProfileRepositoryImpl(httpClient);
+const friendRepo = new FriendRepositoryImpl(httpClient);
+const summaryRepo = new SummaryRepositoryImpl(httpClient);
 
 export const container = {
   auth: {
@@ -53,19 +74,40 @@ export const container = {
     create: new CreateGroupUseCase(groupRepo),
     detail: new GetGroupDetailUseCase(groupRepo),
     balances: new GetGroupBalancesUseCase(groupRepo),
-    addMember: new AddMemberByEmailUseCase(groupRepo),
+    addMember: new AddMemberUseCase(groupRepo),
+    rename: new RenameGroupUseCase(groupRepo),
+    leave: new LeaveGroupUseCase(groupRepo),
+    activity: new GetGroupActivityUseCase(groupRepo),
+  },
+  friend: {
+    list: new ListFriendsUseCase(friendRepo),
+    debts: new GetFriendDebtsUseCase(summaryRepo, groupRepo),
+    addByPhone: new AddFriendByPhoneUseCase(friendRepo),
+    acceptInvite: new AcceptInviteUseCase(friendRepo),
+  },
+  home: {
+    summary: new GetSummaryUseCase(summaryRepo),
   },
   expense: {
     create: new CreateExpenseUseCase(expenseRepo),
+    update: new UpdateExpenseUseCase(expenseRepo),
+    remove: new DeleteExpenseUseCase(expenseRepo),
     list: new ListExpensesUseCase(expenseRepo),
+    get: new GetExpenseUseCase(expenseRepo),
+    uploadBill: new UploadBillUseCase(expenseRepo),
   },
   settlement: {
     paymentQr: new GetPaymentQrUseCase(settlementRepo),
     record: new RecordSettlementUseCase(settlementRepo),
+    respond: new RespondSettlementUseCase(settlementRepo),
+    cancel: new CancelSettlementUseCase(settlementRepo),
   },
   profile: {
     get: new GetProfileUseCase(profileRepo),
     saveBankAccount: new SaveBankAccountUseCase(profileRepo),
+    updateSettings: new UpdateSettingsUseCase(profileRepo),
+    /** Push token không có luật nghiệp vụ, gọi thẳng repository. */
+    pushTokens: profileRepo,
   },
 };
 

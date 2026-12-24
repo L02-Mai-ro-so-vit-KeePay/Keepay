@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createExpenseSchema, registerSchema } from './index';
+import {
+  buildInviteLink,
+  createExpenseSchema,
+  parseInviteCode,
+  phoneSchema,
+  registerSchema,
+} from './index';
 
 describe('createExpenseSchema', () => {
   const ok = {
@@ -22,7 +28,32 @@ describe('createExpenseSchema', () => {
 
 describe('registerSchema', () => {
   it('từ chối mật khẩu ngắn', () => {
-    const r = registerSchema.safeParse({ email: 'a@b.co', password: '123', displayName: 'A' });
+    const r = registerSchema.safeParse({ phone: '0901234567', password: '123', displayName: 'A' });
     expect(r.success).toBe(false);
+  });
+});
+
+describe('phoneSchema', () => {
+  it.each([
+    ['0901234567', '0901234567'],
+    ['+84 901 234 567', '0901234567'],
+    ['84901234567', '0901234567'],
+    ['090.123.4567', '0901234567'],
+  ])('chuẩn hoá %s -> %s', (raw, expected) => {
+    expect(phoneSchema.parse(raw)).toBe(expected);
+  });
+  it.each(['0123456789', '090123456', '09012345678', 'abc'])('từ chối %s', (raw) => {
+    expect(phoneSchema.safeParse(raw).success).toBe(false);
+  });
+});
+
+describe('parseInviteCode', () => {
+  it('đọc được cả link lẫn mã trần, chuẩn hoá in hoa', () => {
+    expect(parseInviteCode(buildInviteLink('AB12CD34'))).toBe('AB12CD34');
+    expect(parseInviteCode(' ab12cd34 ')).toBe('AB12CD34');
+  });
+  it('trả null với nội dung QR lạ', () => {
+    expect(parseInviteCode('https://example.com')).toBeNull();
+    expect(parseInviteCode('keepay://invite/')).toBeNull();
   });
 });

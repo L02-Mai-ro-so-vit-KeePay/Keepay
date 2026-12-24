@@ -2,18 +2,21 @@ import { Injectable } from '@nestjs/common';
 import type { BankAccountInput } from '@keepay/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { UsersRepository } from './users.repository';
-import type { BankAccountRecord, UserRecord } from './users.types';
+import type { BankAccountRecord, NewUser, UserRecord } from './users.types';
 
 @Injectable()
 export class PrismaUsersRepository extends UsersRepository {
   constructor(private readonly prisma: PrismaService) {
     super();
   }
-  create(data: Omit<UserRecord, 'id'>): Promise<UserRecord> {
+  create(data: NewUser): Promise<UserRecord> {
     return this.prisma.user.create({ data });
   }
-  findByEmail(email: string): Promise<UserRecord | null> {
-    return this.prisma.user.findUnique({ where: { email } });
+  findByPhone(phone: string): Promise<UserRecord | null> {
+    return this.prisma.user.findUnique({ where: { phone } });
+  }
+  findByInviteCode(inviteCode: string): Promise<UserRecord | null> {
+    return this.prisma.user.findUnique({ where: { inviteCode } });
   }
   findById(id: string): Promise<UserRecord | null> {
     return this.prisma.user.findUnique({ where: { id } });
@@ -30,5 +33,8 @@ export class PrismaUsersRepository extends UsersRepository {
   }
   findBankAccount(userId: string): Promise<BankAccountRecord | null> {
     return this.prisma.bankAccount.findUnique({ where: { userId } });
+  }
+  async updateSettings(userId: string, data: { notificationsEnabled: boolean }): Promise<void> {
+    await this.prisma.user.update({ where: { id: userId }, data });
   }
 }

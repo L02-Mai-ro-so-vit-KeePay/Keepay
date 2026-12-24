@@ -10,18 +10,46 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  passwordHash String
-  displayName  String
-  createdAt    DateTime @default(now())
+  id                   String   @id @default(cuid())
+  phone                String   @unique
+  passwordHash         String
+  displayName          String
+  /// Mã mời kết bạn ngắn, nhúng trong link/QR. DB tự sinh để mọi đường tạo user đều có mã.
+  inviteCode           String   @unique @default(dbgenerated("upper(substr(md5((random())::text), 1, 8))"))
+  notificationsEnabled Boolean  @default(true)
+  createdAt            DateTime @default(now())
 
-  bankAccount  BankAccount?
-  memberships  GroupMember[]
-  paidExpenses Expense[]      @relation("PaidBy")
-  splits       ExpenseSplit[]
-  settlementsFrom Settlement[] @relation("SettlementFrom")
-  settlementsTo   Settlement[] @relation("SettlementTo")
+  bankAccount     BankAccount?
+  memberships     GroupMember[]
+  paidExpenses    Expense[]      @relation("PaidBy")
+  splits          ExpenseSplit[]
+  settlementsFrom Settlement[]   @relation("SettlementFrom")
+  settlementsTo   Settlement[]   @relation("SettlementTo")
+  friendships     Friendship[]   @relation("FriendshipOwner")
+  friendOf        Friendship[]   @relation("FriendshipFriend")
+  pushTokens      PushToken[]
+}
+
+/// Bạn bè hai chiều: mỗi cặp lưu 2 dòng (A->B, B->A) để "bạn của tôi" chỉ cần một điều kiện.
+model Friendship {
+  userId    String
+  friendId  String
+  createdAt DateTime @default(now())
+  user      User     @relation("FriendshipOwner", fields: [userId], references: [id], onDelete: Cascade)
+  friend    User     @relation("FriendshipFriend", fields: [friendId], references: [id], onDelete: Cascade)
+
+  @@id([userId, friendId])
+}
+
+/// Expo push token của từng thiết bị; một user có thể đăng nhập trên nhiều máy.
+model PushToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model BankAccount {
@@ -48,6 +76,8 @@ model GroupMember {
   groupId  String
   userId   String
   joinedAt DateTime @default(now())
+  /// Có giá trị = đã rời nhóm. Giữ dòng này để lịch sử vẫn hiện tên người đã rời.
+  leftAt   DateTime?
   group    Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -63,11 +93,12 @@ model Expense {
   billImageUrl String?
   createdAt    DateTime @default(now())
 
-  group  Group          @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  paidBy User           @relation("PaidBy", fields: [paidById], references: [id])
-  splits ExpenseSplit[]
+  group       Group          @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  paidBy      User           @relation("PaidBy", fields: [paidById], references: [id])
+  splits      ExpenseSplit[]
+  settlements Settlement[]
 
-  @@index([groupId])
+  @@index([groupId, createdAt])
 }
 
 model ExpenseSplit {
@@ -81,17 +112,30 @@ model ExpenseSplit {
   @@index([expenseId])
 }
 
+/// Người trả báo đã chuyển -> PENDING; người nhận xác nhận -> CONFIRMED. Chỉ CONFIRMED được trừ nợ.
+enum SettlementStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+}
+
 model Settlement {
-  id         String   @id @default(cuid())
-  groupId    String
-  fromUserId String
-  toUserId   String
-  amount     Int
-  createdAt  DateTime @default(now())
+  id          String           @id @default(cuid())
+  groupId     String
+  fromUserId  String
+  toUserId    String
+  amount      Int
+  status      SettlementStatus @default(PENDING)
+  /// Khoản chi lần trả này gắn với (tiến độ "2/3 đã trả"); null = trả chung công nợ nhóm.
+  expenseId   String?
+  respondedAt DateTime?
+  createdAt   DateTime         @default(now())
 
-  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  from  User  @relation("SettlementFrom", fields: [fromUserId], references: [id])
-  to    User  @relation("SettlementTo", fields: [toUserId], references: [id])
+  group   Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  from    User     @relation("SettlementFrom", fields: [fromUserId], references: [id])
+  to      User     @relation("SettlementTo", fields: [toUserId], references: [id])
+  expense Expense? @relation(fields: [expenseId], references: [id], onDelete: SetNull)
 
-  @@index([groupId])
+  @@index([groupId, createdAt])
+  @@index([expenseId])
 }

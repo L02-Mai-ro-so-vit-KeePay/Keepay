@@ -8,6 +8,12 @@ export class GetProfileUseCase {
     return this.repo.get();
   }
 }
+export class UpdateSettingsUseCase {
+  constructor(private readonly repo: ProfileRepository) {}
+  execute(input: { notificationsEnabled: boolean }) {
+    return this.repo.updateSettings(input);
+  }
+}
 export class SaveBankAccountUseCase {
   constructor(private readonly repo: ProfileRepository) {}
   execute(raw: { bankBin: string; accountNumber: string; accountHolder: string }) {

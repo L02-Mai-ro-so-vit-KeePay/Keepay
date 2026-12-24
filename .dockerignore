@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+**/coverage
+**/*.tsbuildinfo
+**/.expo
+.git
+.github
+docs
+apps/landing
+apps/mobile/*
+!apps/mobile/package.json
+apps/server/uploads
