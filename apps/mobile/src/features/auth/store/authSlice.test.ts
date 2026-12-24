@@ -10,6 +10,7 @@ import authReducer, {
   register,
   resetPassword,
   restoreSession,
+  sessionExpired,
   userUpdated,
 } from './authSlice';
 
@@ -58,6 +59,22 @@ describe('restoreSession', () => {
     await store.dispatch(restoreSession());
     expect(state()).toMatchObject({ status: 'unreachable', error: 'Mất mạng' });
   });
+});
+
+it('phiên hết hạn thì về trạng thái đã đăng xuất', async () => {
+  const { store, state } = setup();
+  await store.dispatch(restoreSession());
+  store.dispatch(sessionExpired());
+  expect(state()).toMatchObject({ user: null, status: 'ready' });
+});
+
+it('lỗi nhập liệu giữ lại tên ô sai, sửa lại thì xoá', async () => {
+  const { auth, store, state } = setup();
+  auth.login.execute.mockRejectedValue(new AppError('Số điện thoại không hợp lệ', 'phone'));
+  await store.dispatch(login(credentials));
+  expect(state()).toMatchObject({ error: 'Số điện thoại không hợp lệ', errorField: 'phone' });
+  store.dispatch(clearAuthError());
+  expect(state().errorField).toBeUndefined();
 });
 
 describe.each([

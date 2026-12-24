@@ -7,7 +7,7 @@ import { Card } from '@/shared/components/Card';
 import { Screen } from '@/shared/components/Screen';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { Tam } from '@/shared/components/Tam';
-import { colors, space } from '@/shared/theme';
+import { colors, space, themed } from '@/shared/theme';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
 import type { Expense } from '../../domain/entities/Expense';
 import { debtorsOf } from '../../domain/expenseStats';
@@ -102,10 +102,12 @@ export function ExpenseCreatedView({
   );
 }
 
-const styles = StyleSheet.create({
-  head: { gap: space.xl, paddingTop: space.xxl, paddingBottom: space.sm },
-  card: { padding: space.screen, gap: space.md },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  flex: { flex: 1 },
-  rule: { height: 1, backgroundColor: colors.subtle },
-});
+const styles = themed(() =>
+  StyleSheet.create({
+    head: { gap: space.xl, paddingTop: space.xxl, paddingBottom: space.sm },
+    card: { padding: space.screen, gap: space.md },
+    row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+    flex: { flex: 1 },
+    rule: { height: 1, backgroundColor: colors.subtle },
+  }),
+);

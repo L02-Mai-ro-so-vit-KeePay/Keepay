@@ -6,6 +6,8 @@ type BadgeTone = 'pending' | 'done' | 'rejected' | 'neutral';
 export interface ExpenseView {
   /** Thay đổi số dư của tôi do khoản này: dương = được nhận, âm = phải trả, null = không liên quan. */
   myDelta: number | null;
+  /** Phần của tôi đã trả hoặc bù trừ xong: hiện như thông tin, không như số còn nợ. */
+  settledShare: number | null;
   badge: { label: string; tone: BadgeTone };
   /** Tỉ lệ người nợ đã trả xong, 0..1, cho thanh tiến độ. */
   ratio: number;
@@ -24,6 +26,7 @@ export function viewExpense(e: Expense, meId: string): ExpenseView {
     const done = paid === total;
     return {
       myDelta: e.amount - myShare,
+      settledShare: null,
       badge: done
         ? { label: 'Đã xong', tone: 'done' }
         : { label: `${paid}/${total} đã trả`, tone: 'pending' },
@@ -34,6 +37,7 @@ export function viewExpense(e: Expense, meId: string): ExpenseView {
   if (!mine || mine.amount === 0) {
     return {
       myDelta: null,
+      settledShare: null,
       badge:
         paid === total
           ? { label: 'Đã xong', tone: 'done' }
@@ -50,5 +54,12 @@ export function viewExpense(e: Expense, meId: string): ExpenseView {
         : mine.status === 'pending'
           ? ({ label: 'Chờ xác nhận', tone: 'pending' } as const)
           : ({ label: 'Bạn chưa trả', tone: 'rejected' } as const);
-  return { myDelta: -mine.amount, badge, ratio, needsMyPayment: mine.status === 'unpaid' };
+  const settled = mine.status === 'paid' || mine.status === 'offset';
+  return {
+    myDelta: settled ? null : -mine.amount,
+    settledShare: settled ? mine.amount : null,
+    badge,
+    ratio,
+    needsMyPayment: mine.status === 'unpaid',
+  };
 }

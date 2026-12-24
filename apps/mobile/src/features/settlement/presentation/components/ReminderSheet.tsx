@@ -10,7 +10,7 @@ import { ErrorText } from '@/shared/components/Screen';
 import { Sheet } from '@/shared/components/Sheet';
 import { Tam } from '@/shared/components/Tam';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
-import { colors, radius, space } from '@/shared/theme';
+import { colors, radius, space, themed } from '@/shared/theme';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
 import { shortDate } from '@/shared/utils/timeAgo';
 import type { DebtLink } from '../../domain/entities/DebtLink';
@@ -91,10 +91,10 @@ export function ReminderSheet({ target, onClose }: Props) {
                 Nhắc khéo {target.name}
               </AppText>
               <AppText variant="caption" color={colors.textSecondary} numberOfLines={1}>
-                {target.about} · {formatCurrency(target.amount)}
+                {target.about}, {formatCurrency(target.amount)}
               </AppText>
             </View>
-            <Tam mood="remind" size={88} />
+            <Tam mood="remind" size={64} />
           </View>
           <AppText variant="captionStrong" color={colors.textSecondary}>
             Chọn lời nhắn
@@ -135,7 +135,7 @@ export function ReminderSheet({ target, onClose }: Props) {
                   value={withLink}
                   onValueChange={setWithLink}
                   trackColor={{ true: colors.brand, false: colors.disabled }}
-                  thumbColor={colors.surface}
+                  thumbColor={colors.paper}
                 />
               </View>
               {link ? (
@@ -159,7 +159,7 @@ export function ReminderSheet({ target, onClose }: Props) {
               <View style={styles.flex}>
                 <AppText variant="bodyStrong">Gửi kèm số tài khoản</AppText>
                 <AppText variant="caption" color={colors.textSecondary}>
-                  {bank.accountNumber} · {bank.accountHolder}
+                  {bank.accountNumber}, {bank.accountHolder}
                 </AppText>
               </View>
               <Switch
@@ -167,7 +167,7 @@ export function ReminderSheet({ target, onClose }: Props) {
                 value={withBank}
                 onValueChange={setWithBank}
                 trackColor={{ true: colors.brand, false: colors.disabled }}
-                thumbColor={colors.surface}
+                thumbColor={colors.paper}
               />
             </View>
           ) : null}
@@ -184,29 +184,31 @@ export function ReminderSheet({ target, onClose }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  list: { gap: space.sm },
-  option: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    padding: space.lg,
-    borderRadius: radius.md,
-    borderWidth: 2,
-    borderColor: colors.subtle,
-    backgroundColor: colors.subtle,
-  },
-  optionOn: { borderColor: colors.brand, backgroundColor: colors.accentSoft },
-  radio: {
-    width: 24,
-    height: 24,
-    borderRadius: radius.full,
-    borderWidth: 2,
-    borderColor: colors.disabled,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  radioOn: { borderColor: colors.brand, backgroundColor: colors.brand },
-});
+const styles = themed(() =>
+  StyleSheet.create({
+    flex: { flex: 1 },
+    row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+    list: { gap: space.sm },
+    option: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.md,
+      padding: space.lg,
+      borderRadius: radius.md,
+      borderWidth: 2,
+      borderColor: colors.subtle,
+      backgroundColor: colors.subtle,
+    },
+    optionOn: { borderColor: colors.brand, backgroundColor: colors.accentSoft },
+    radio: {
+      width: 24,
+      height: 24,
+      borderRadius: radius.full,
+      borderWidth: 2,
+      borderColor: colors.disabled,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    radioOn: { borderColor: colors.brand, backgroundColor: colors.brand },
+  }),
+);

@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { colors, radius, size, space, type } from '../theme';
+import { colors, radius, size, space, type, themed } from '../theme';
 
 interface Props {
   value: string;
@@ -37,17 +37,19 @@ export function SearchField({ value, onChangeText, placeholder }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  box: {
-    minHeight: size.control,
-    borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: colors.disabled,
-    backgroundColor: colors.surface,
-    paddingHorizontal: space.screen,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-  },
-  input: { flex: 1, color: colors.ink, ...type.body, paddingVertical: space.md },
-});
+const styles = themed(() =>
+  StyleSheet.create({
+    box: {
+      minHeight: size.control,
+      borderRadius: radius.full,
+      borderWidth: 1,
+      borderColor: colors.disabled,
+      backgroundColor: colors.surface,
+      paddingHorizontal: space.screen,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.sm,
+    },
+    input: { flex: 1, color: colors.ink, ...type.body, paddingVertical: space.md },
+  }),
+);

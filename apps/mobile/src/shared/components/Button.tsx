@@ -2,7 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import type { ComponentProps, ReactNode } from 'react';
 import { ActivityIndicator, Animated, Pressable, StyleSheet, View } from 'react-native';
 import { usePressScale } from '../motion/motion';
-import { colors, radius, size, space } from '../theme';
+import { colors, radius, size, space, themed } from '../theme';
 import { AppText } from './AppText';
 
 /**
@@ -21,17 +21,17 @@ export type ButtonVariant =
   | 'ghostOnBrand'
   | 'danger';
 
-const palette: Record<ButtonVariant, { bg: string; fg: string; border?: string }> = {
+const palette: Record<ButtonVariant, { bg: string; fg: string; border?: string }> = themed(() => ({
   primary: { bg: colors.brand, fg: colors.onBrand },
-  accent: { bg: colors.accent, fg: colors.ink },
-  action: { bg: colors.action, fg: colors.ink },
-  dark: { bg: colors.ink, fg: colors.onBrand },
+  accent: { bg: colors.accent, fg: colors.onAccent },
+  action: { bg: colors.action, fg: colors.onAccent },
+  dark: { bg: colors.inverse, fg: colors.onInverse },
   secondary: { bg: colors.surface, fg: colors.ink, border: colors.disabled },
-  soft: { bg: colors.positiveSoft, fg: colors.brand },
-  ghost: { bg: 'transparent', fg: colors.brand },
+  soft: { bg: colors.positiveSoft, fg: colors.brandText },
+  ghost: { bg: 'transparent', fg: colors.brandText },
   ghostOnBrand: { bg: 'transparent', fg: colors.onBrand },
   danger: { bg: 'transparent', fg: colors.negative },
-};
+}));
 
 interface Props {
   title: string;
@@ -88,6 +88,7 @@ export function Button({
           <AppText
             variant={compact ? 'captionStrong' : 'button'}
             color={disabled ? colors.textSecondary : p.fg}
+            maxFontSizeMultiplier={1.3}
           >
             {title}
           </AppText>

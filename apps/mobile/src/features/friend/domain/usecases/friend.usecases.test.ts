@@ -77,8 +77,8 @@ describe('GetFriendDebtsUseCase', () => {
   it('cộng nợ qua các nhóm và không đọc nhóm đã huề', async () => {
     const debt = (fromUserId: string, toUserId: string, amount: number) => ({
       net: {},
-      debts: [{ fromUserId, toUserId, amount }],
-      payable: [],
+      debts: [],
+      payable: [{ fromUserId, toUserId, amount }],
       pending: [],
     });
     const byGroup: Record<string, unknown> = {
@@ -87,9 +87,9 @@ describe('GetFriendDebtsUseCase', () => {
     };
     const balances = vi.fn(async (id: string) => byGroup[id]);
     const groups = [
-      { id: 'g1', name: 'Đà Lạt', net: 100 },
-      { id: 'g2', name: 'Đã huề', net: 0 },
-      { id: 'g3', name: 'Phòng trọ', net: -30 },
+      { id: 'g1', name: 'Đà Lạt', net: 100, open: 100 },
+      { id: 'g2', name: 'Đã huề', net: 0, open: 0 },
+      { id: 'g3', name: 'Phòng trọ', net: -30, open: -30 },
     ];
     const debts = await new GetFriendDebtsUseCase(
       { get: async () => ({ groups }) } as unknown as SummaryRepository,
@@ -100,7 +100,8 @@ describe('GetFriendDebtsUseCase', () => {
       mai: {
         friendId: 'mai',
         net: 70,
-        pending: false,
+        pendingOut: 0,
+        pendingIn: 0,
         groups: [
           { groupId: 'g1', groupName: 'Đà Lạt', amount: 100 },
           { groupId: 'g3', groupName: 'Phòng trọ', amount: -30 },

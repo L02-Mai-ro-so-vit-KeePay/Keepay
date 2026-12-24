@@ -1,14 +1,16 @@
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
 import { useAppSelector } from '@/core/store/hooks';
 import { AppText } from '@/shared/components/AppText';
 import { Avatar } from '@/shared/components/Avatar';
 import { Banner } from '@/shared/components/Banner';
 import { Button } from '@/shared/components/Button';
-import { Card } from '@/shared/components/Card';
+import { FadeIn } from '@/shared/components/FadeIn';
+import { ListRow } from '@/shared/components/ListRow';
+import { Sheet } from '@/shared/components/Sheet';
 import { EmptyState } from '@/shared/components/EmptyState';
 import { IconButton } from '@/shared/components/IconButton';
 import { ErrorText, Screen } from '@/shared/components/Screen';
@@ -18,7 +20,9 @@ import { showToast } from '@/shared/components/Toast';
 import { TopBar } from '@/shared/components/TopBar';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { colors, space } from '@/shared/theme';
-import { formatCurrency, formatSignedCurrency } from '@/shared/utils/formatCurrency';
+import { formatCurrency } from '@/shared/utils/formatCurrency';
+import { myBalance } from '../../domain/myBalance';
+import { MyBalanceCard } from '../components/MyBalanceCard';
 import { AddMembersSheet } from '../components/AddMembersSheet';
 import { DebtsTab } from '../components/DebtsTab';
 import { ExpenseCard } from '../components/ExpenseCard';
@@ -40,6 +44,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
   const { detail, balances, expenses, loading, error, reload } = useGroupDetail(groupId);
   const [tab, setTab] = useState<Tab>('expenses');
   const [adding, setAdding] = useState(false);
+  const [showMembers, setShowMembers] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const reopen = useAsyncAction();
@@ -52,7 +57,8 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
   };
   const people = detail ? everyone(detail) : [];
   const nameOf = (id: string) => people.find((m) => m.id === id)?.displayName ?? '?';
-  const myNet = balances?.net[meId] ?? 0;
+  const mine = balances ? myBalance(balances, meId) : null;
+  const alone = detail?.members.length === 1;
   const total = expenses.reduce((s, e) => s + e.amount, 0);
   const openExpense = (expenseId: string) => router.push(`/group/${groupId}/expense/${expenseId}`);
 
@@ -64,13 +70,19 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
         <TopBar
           right={
             <View style={styles.headerRight}>
-              <View style={styles.avatars}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Xem thành viên"
+                hitSlop={space.md}
+                onPress={() => setShowMembers(true)}
+                style={styles.avatars}
+              >
                 {detail?.members.slice(0, 4).map((m, i) => (
                   <View key={m.id} style={{ marginLeft: i === 0 ? 0 : -10 }}>
                     <Avatar id={m.id} name={m.displayName} size={32} />
                   </View>
                 ))}
-              </View>
+              </Pressable>
               {detail && balances ? (
                 <IconButton
                   accessibilityLabel="Tuỳ chọn nhóm"
@@ -91,6 +103,8 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
             loading={reopen.loading}
             onPress={() => void reopenGroup()}
           />
+        ) : alone ? (
+          <Button title="Thêm thành viên" icon="user-plus" onPress={() => setAdding(true)} />
         ) : (
           <Button
             variant="action"
@@ -110,64 +124,87 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
         <View style={styles.titleBlock}>
           <AppText variant="h1">{detail.name}</AppText>
           <AppText variant="caption" color={colors.textSecondary}>
-            {detail.members.length} người · {expenses.length} khoản · {formatCurrency(total)}
+            {detail.members.length} người, {expenses.length} khoản, tổng {formatCurrency(total)}
           </AppText>
         </View>
       ) : error ? null : (
         <SkeletonList />
       )}
 
-      {balances ? (
-        <Card tone={myNet >= 0 ? 'positive' : 'negative'} onPress={() => setTab('debts')}>
-          <View style={styles.netRow}>
-            <View style={styles.flex}>
-              <AppText variant="caption" color={colors.textSecondary}>
-                {myNet > 0 ? 'Bạn sẽ nhận' : myNet < 0 ? 'Bạn cần trả' : 'Bạn đã huề'}
-              </AppText>
-              <AppText variant="amountL" fit color={myNet >= 0 ? colors.brand : colors.negative}>
-                {formatSignedCurrency(myNet)}
-              </AppText>
-            </View>
-            <Feather name="arrow-right-circle" size={32} color={colors.brand} />
-          </View>
-        </Card>
-      ) : null}
+      {balances && mine ? <MyBalanceCard mine={mine} onOpenDebts={() => setTab('debts')} /> : null}
 
       {detail ? <SegmentedControl options={tabs} value={tab} onChange={setTab} /> : null}
 
-      {detail && tab === 'expenses' ? (
-        expenses.length === 0 ? (
-          <EmptyState
-            mood="noexpense"
-            title="Chưa có khoản chi"
-            message="Ai trả tiền thì ghi lại, KeePay tự chia và nhắc mọi người."
-          />
-        ) : (
-          expenses.map((e) => (
-            <ExpenseCard
-              key={e.id}
-              expense={e}
-              meId={meId}
-              payerName={nameOf(e.paidById)}
-              onPress={() => openExpense(e.id)}
+      <FadeIn key={tab}>
+        {detail && tab === 'expenses' ? (
+          expenses.length === 0 ? (
+            <EmptyState
+              mood="noexpense"
+              title={alone ? 'Nhóm mới có mình bạn' : 'Chưa có khoản chi'}
+              message={
+                alone
+                  ? 'Thêm bạn bè vào nhóm rồi mới chia tiền được.'
+                  : 'Ai trả tiền thì ghi lại, KeePay tự chia và nhắc mọi người.'
+              }
             />
-          ))
-        )
-      ) : null}
-      {tab === 'debts' && balances ? (
-        <DebtsTab
-          groupId={groupId}
-          groupName={detail?.name ?? ''}
-          meId={meId}
-          balances={balances}
-          nameOf={nameOf}
-          onChanged={() => void reload()}
-        />
-      ) : null}
-      {detail && tab === 'history' ? (
-        <HistoryTab groupId={groupId} meId={meId} nameOf={nameOf} onOpenExpense={openExpense} />
-      ) : null}
+          ) : (
+            expenses.map((e) => (
+              <ExpenseCard
+                key={e.id}
+                expense={e}
+                meId={meId}
+                payerName={nameOf(e.paidById)}
+                onPress={() => openExpense(e.id)}
+              />
+            ))
+          )
+        ) : null}
+        {tab === 'debts' && balances ? (
+          <DebtsTab
+            groupId={groupId}
+            groupName={detail?.name ?? ''}
+            meId={meId}
+            balances={balances}
+            nameOf={nameOf}
+            onChanged={() => void reload()}
+          />
+        ) : null}
+        {detail && tab === 'history' ? (
+          <HistoryTab
+            groupId={groupId}
+            meId={meId}
+            nameOf={nameOf}
+            onOpenExpense={openExpense}
+            parentFailed={!!error}
+          />
+        ) : null}
+      </FadeIn>
 
+      <Sheet
+        visible={showMembers}
+        onClose={() => setShowMembers(false)}
+        title={`Thành viên (${detail?.members.length ?? 0})`}
+      >
+        {detail?.members.map((m) => (
+          <ListRow
+            key={m.id}
+            leading={<Avatar id={m.id} name={m.displayName} />}
+            title={m.id === meId ? `${m.displayName} (bạn)` : m.displayName}
+            subtitle={m.id === detail.createdById ? 'Người tạo nhóm' : undefined}
+          />
+        ))}
+        {detail && !detail.archivedAt ? (
+          <Button
+            variant="secondary"
+            icon="user-plus"
+            title="Thêm thành viên"
+            onPress={() => {
+              setShowMembers(false);
+              setAdding(true);
+            }}
+          />
+        ) : null}
+      </Sheet>
       {detail && balances ? (
         <GroupSettingsSheet
           group={detail}
@@ -205,9 +242,13 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
           groupId={groupId}
           memberIds={detail.memberIds}
           visible={adding}
-          onClose={() => setAdding(false)}
-          onAdded={() => {
+          onClose={() => {
             setAdding(false);
+            void reload();
+          }}
+          onAdded={(count) => {
+            setAdding(false);
+            showToast(`Đã thêm ${count} bạn vào nhóm`);
             void reload();
           }}
           onInviteFriends={() => {
@@ -224,6 +265,4 @@ const styles = StyleSheet.create({
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   avatars: { flexDirection: 'row' },
   titleBlock: { gap: space.xs },
-  netRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  flex: { flex: 1 },
 });

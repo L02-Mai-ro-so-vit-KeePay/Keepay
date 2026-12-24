@@ -8,6 +8,7 @@ import {
   RemoveAvatarUseCase,
   RenameUseCase,
   SaveBankAccountUseCase,
+  SetAvatarPresetUseCase,
   SetAvatarUseCase,
   StartEmailChangeUseCase,
   UpdateSettingsUseCase,
@@ -52,6 +53,7 @@ describe('tài khoản', () => {
       updateSettings: vi.fn(async () => {}),
       rename: vi.fn(async () => {}),
       setAvatar: vi.fn(async () => {}),
+      setAvatarPreset: vi.fn(async () => {}),
       removeAvatar: vi.fn(async () => {}),
       startEmailChange: vi.fn(async () => {}),
       confirmEmail: vi.fn(async () => {}),
@@ -97,6 +99,9 @@ describe('tài khoản', () => {
     expect(fns.updateSettings).toHaveBeenCalledWith({ notificationsEnabled: false });
     await new SetAvatarUseCase(repo).execute('file:///anh.jpg');
     expect(fns.setAvatar).toHaveBeenCalledWith('file:///anh.jpg');
+    await new SetAvatarPresetUseCase(repo).execute('tam-01');
+    expect(fns.setAvatarPreset).toHaveBeenCalledWith('tam-01');
+    await expect(new SetAvatarPresetUseCase(repo).execute('la-01')).rejects.toThrow();
     await new RemoveAvatarUseCase(repo).execute();
     expect(fns.removeAvatar).toHaveBeenCalledOnce();
     await new DeleteAccountUseCase(repo).execute('pw');

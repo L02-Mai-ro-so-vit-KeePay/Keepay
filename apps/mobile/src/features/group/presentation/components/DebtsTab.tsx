@@ -1,7 +1,5 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { container } from '@/core/di/container';
-import { receivedRoute } from '@/features/settlement/domain/receivedRoute';
 import {
   CancelReportSheet,
   type CancelTarget,
@@ -10,21 +8,21 @@ import {
   ReminderSheet,
   type ReminderTarget,
 } from '@/features/settlement/presentation/components/ReminderSheet';
+import { RespondActions } from '@/features/settlement/presentation/components/RespondActions';
 import { AppText } from '@/shared/components/AppText';
 import { Avatar } from '@/shared/components/Avatar';
 import { Button } from '@/shared/components/Button';
 import { Card } from '@/shared/components/Card';
+import { Disclosure } from '@/shared/components/Disclosure';
 import { EmptyState } from '@/shared/components/EmptyState';
+import { FromTo } from '@/shared/components/FromTo';
 import { ListRow } from '@/shared/components/ListRow';
-import { ErrorText } from '@/shared/components/Screen';
 import { SectionHeader } from '@/shared/components/SectionHeader';
-import { showToast } from '@/shared/components/Toast';
-import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
-import { hapticSuccess } from '@/shared/motion/haptics';
 import { colors } from '@/shared/theme';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
 import { timeAgo } from '@/shared/utils/timeAgo';
 import type { Balances } from '../../domain/entities/Group';
+import { mineFirst } from '../../domain/myBalance';
 
 interface Props {
   groupId: string;
@@ -40,26 +38,10 @@ export function DebtsTab({ groupId, groupName, meId, balances, nameOf, onChanged
   const router = useRouter();
   const [cancelling, setCancelling] = useState<CancelTarget | null>(null);
   const [remind, setRemind] = useState<ReminderTarget | null>(null);
-  const { loading, error, run } = useAsyncAction();
   const who = (id: string) => (id === meId ? 'Bạn' : nameOf(id));
-
-  const respond = async (settlementId: string, action: 'confirm' | 'reject') => {
-    const done = await run(() =>
-      container.settlement.respond.execute(groupId, settlementId, action),
-    );
-    if (!done) return;
-    if (action === 'confirm') {
-      hapticSuccess();
-      router.push(receivedRoute(groupId, done));
-    } else {
-      showToast('Đã báo chưa nhận được tiền');
-      onChanged();
-    }
-  };
 
   return (
     <>
-      <ErrorText message={error} />
       {balances.pending.length > 0 ? (
         <>
           <SectionHeader title="Chờ xác nhận" />
@@ -68,12 +50,12 @@ export function DebtsTab({ groupId, groupName, meId, balances, nameOf, onChanged
               <ListRow
                 leading={<Avatar id={p.fromUserId} name={nameOf(p.fromUserId)} />}
                 title={`${who(p.fromUserId)} báo đã chuyển cho ${p.toUserId === meId ? 'bạn' : nameOf(p.toUserId)}`}
-                subtitle={`${formatCurrency(p.amount)} · ${timeAgo(p.createdAt)}`}
+                subtitle={`${formatCurrency(p.amount)}, ${timeAgo(p.createdAt).toLowerCase()}`}
                 trailing={
                   p.fromUserId === meId ? (
                     <Button
                       compact
-                      variant="danger"
+                      variant="ghost"
                       title="Huỷ"
                       onPress={() =>
                         setCancelling({
@@ -87,21 +69,13 @@ export function DebtsTab({ groupId, groupName, meId, balances, nameOf, onChanged
                 }
               />
               {p.toUserId === meId ? (
-                <>
-                  <Button
-                    compact
-                    title="Đã nhận được"
-                    icon="check"
-                    loading={loading}
-                    onPress={() => void respond(p.id, 'confirm')}
-                  />
-                  <Button
-                    compact
-                    variant="ghost"
-                    title="Chưa thấy tiền"
-                    onPress={() => void respond(p.id, 'reject')}
-                  />
-                </>
+                <RespondActions
+                  groupId={groupId}
+                  settlementId={p.id}
+                  fromName={nameOf(p.fromUserId)}
+                  amount={p.amount}
+                  onDone={onChanged}
+                />
               ) : null}
             </Card>
           ))}
@@ -121,18 +95,18 @@ export function DebtsTab({ groupId, groupName, meId, balances, nameOf, onChanged
         )
       ) : (
         <Card>
-          {balances.payable.map((d) => (
+          {mineFirst(balances.payable, meId).map((d) => (
             <ListRow
               key={`${d.fromUserId}-${d.toUserId}`}
               leading={<Avatar id={d.fromUserId} name={nameOf(d.fromUserId)} />}
-              title={`${who(d.fromUserId)} → ${who(d.toUserId)}`}
+              title={<FromTo from={who(d.fromUserId)} to={who(d.toUserId)} />}
               subtitle={formatCurrency(d.amount)}
               trailing={
                 d.fromUserId === meId ? (
                   <Button
                     compact
                     variant="action"
-                    title="Trả"
+                    title="Trả ngay"
                     onPress={() =>
                       router.push(
                         `/group/${groupId}/settle?toUserId=${d.toUserId}&amount=${d.amount}`,
@@ -160,10 +134,12 @@ export function DebtsTab({ groupId, groupName, meId, balances, nameOf, onChanged
           ))}
         </Card>
       )}
-      <AppText variant="caption" color={colors.textSecondary}>
-        Công nợ đã được bù trừ để mỗi người chuyển ít lần nhất. Danh sách này đã trừ các lần chuyển
-        đang chờ; nếu người nhận báo chưa nhận, khoản nợ sẽ hiện lại.
-      </AppText>
+      <Disclosure title="Cách tính công nợ">
+        <AppText variant="caption" color={colors.textSecondary}>
+          Công nợ đã được bù trừ để mỗi người chuyển ít lần nhất. Danh sách này đã trừ các lần
+          chuyển đang chờ; nếu người nhận báo chưa nhận, khoản nợ sẽ hiện lại.
+        </AppText>
+      </Disclosure>
       {balances.payable.length > 0 ? (
         <Button
           variant="secondary"

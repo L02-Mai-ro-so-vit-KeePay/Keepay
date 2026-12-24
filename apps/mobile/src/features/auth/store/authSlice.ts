@@ -1,10 +1,19 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { Container } from '@/core/di/container';
+import { AppError } from '@/core/error/AppError';
 import { toErrorMessage } from '@/core/error/errorMessage';
 import { takeRegisteredPushToken } from '@/core/push/push';
 import type { User } from '../domain/entities/Session';
 
-type ThunkConfig = { extra: Container; rejectValue: string };
+interface Failure {
+  message: string;
+  field?: string;
+}
+type ThunkConfig = { extra: Container; rejectValue: Failure };
+const failureOf = (e: unknown): Failure => ({
+  message: toErrorMessage(e),
+  field: e instanceof AppError ? e.field : undefined,
+});
 
 export const restoreSession = createAsyncThunk<User | null, void, ThunkConfig>(
   'auth/restore',
@@ -12,7 +21,7 @@ export const restoreSession = createAsyncThunk<User | null, void, ThunkConfig>(
     try {
       return await extra.auth.restore.execute();
     } catch (e) {
-      return rejectWithValue(toErrorMessage(e));
+      return rejectWithValue(failureOf(e));
     }
   },
 );
@@ -22,7 +31,7 @@ export const login = createAsyncThunk<User, { phone: string; password: string },
     try {
       return await extra.auth.login.execute(args);
     } catch (e) {
-      return rejectWithValue(toErrorMessage(e));
+      return rejectWithValue(failureOf(e));
     }
   },
 );
@@ -34,7 +43,7 @@ export const register = createAsyncThunk<
   try {
     return await extra.auth.register.execute(args);
   } catch (e) {
-    return rejectWithValue(toErrorMessage(e));
+    return rejectWithValue(failureOf(e));
   }
 });
 export const resetPassword = createAsyncThunk<
@@ -45,7 +54,7 @@ export const resetPassword = createAsyncThunk<
   try {
     return await extra.auth.resetPassword.execute(args);
   } catch (e) {
-    return rejectWithValue(toErrorMessage(e));
+    return rejectWithValue(failureOf(e));
   }
 });
 export const logout = createAsyncThunk<void, void, ThunkConfig>(
@@ -63,6 +72,8 @@ interface AuthState {
   /** 'unreachable': có phiên đăng nhập nhưng chưa hỏi được máy chủ. */
   status: 'idle' | 'restoring' | 'unreachable' | 'ready' | 'submitting';
   error: string | null;
+  /** Ô nhập gây ra lỗi; không có thì là lỗi chung của cả form. */
+  errorField?: string;
 }
 const initialState: AuthState = { user: null, status: 'idle', error: null };
 
@@ -72,6 +83,12 @@ const authSlice = createSlice({
   reducers: {
     clearAuthError: (s) => {
       s.error = null;
+      s.errorField = undefined;
+    },
+    /** Server không còn nhận phiên này: về màn đăng nhập. */
+    sessionExpired: (s) => {
+      s.user = null;
+      s.status = 'ready';
     },
     /** Tên vừa sửa ở màn Tài khoản, để trang chủ hiện ngay. */
     userUpdated: (s, a: PayloadAction<User>) => {
@@ -89,7 +106,7 @@ const authSlice = createSlice({
       })
       .addCase(restoreSession.rejected, (s, a) => {
         s.status = 'unreachable';
-        s.error = a.payload ?? 'Có lỗi xảy ra';
+        s.error = a.payload?.message ?? 'Có lỗi xảy ra';
       })
       .addCase(logout.fulfilled, (s) => {
         s.user = null;
@@ -99,6 +116,7 @@ const authSlice = createSlice({
       b.addCase(thunk.pending, (s) => {
         s.status = 'submitting';
         s.error = null;
+        s.errorField = undefined;
       })
         .addCase(thunk.fulfilled, (s, a) => {
           s.user = a.payload;
@@ -106,10 +124,11 @@ const authSlice = createSlice({
         })
         .addCase(thunk.rejected, (s, a) => {
           s.status = 'ready';
-          s.error = a.payload ?? 'Có lỗi xảy ra';
+          s.errorField = a.payload?.field;
+          s.error = a.payload?.message ?? 'Có lỗi xảy ra';
         });
     }
   },
 });
-export const { clearAuthError, userUpdated } = authSlice.actions;
+export const { clearAuthError, sessionExpired, userUpdated } = authSlice.actions;
 export default authSlice.reducer;

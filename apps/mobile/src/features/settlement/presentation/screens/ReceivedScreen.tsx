@@ -16,7 +16,7 @@ import { ErrorText, Screen } from '@/shared/components/Screen';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { Tam } from '@/shared/components/Tam';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
-import { colors, radius, space } from '@/shared/theme';
+import { colors, radius, space, themed } from '@/shared/theme';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
 import { receiptOf } from '../../domain/receipt';
 
@@ -82,8 +82,8 @@ export function ReceivedScreen({ groupId, fromUserId, amount, expenseId }: Props
           {receipt?.full ? 'Đã nhận đủ' : 'Đã nhận'} {formatCurrency(amount)}
         </AppText>
         {data ? (
-          <AppText variant="body" color={colors.positiveSoft} align="center">
-            từ {name} · {data.expense?.description ?? data.group.name}
+          <AppText variant="body" color={colors.onBrandSoft} align="center">
+            từ {name}, {data.expense?.description ?? data.group.name}
           </AppText>
         ) : null}
       </View>
@@ -115,7 +115,7 @@ export function ReceivedScreen({ groupId, fromUserId, amount, expenseId }: Props
                 <AppText variant="bodyStrong" style={styles.flex} numberOfLines={1}>
                   {data.expense.description}
                 </AppText>
-                <AppText variant="captionStrong" color={colors.brand}>
+                <AppText variant="captionStrong" color={colors.positive}>
                   {progress.paid}/{progress.total} đã trả
                 </AppText>
               </View>
@@ -126,10 +126,10 @@ export function ReceivedScreen({ groupId, fromUserId, amount, expenseId }: Props
           ) : null}
           {receipt.groupSettled ? (
             <View style={styles.settled}>
-              <Feather name="check-circle" size={20} color={colors.brand} />
+              <Feather name="check-circle" size={20} color={colors.positive} />
               <View style={styles.flex}>
                 <AppText variant="bodyStrong">{data.group.name} đã sòng phẳng</AppText>
-                <AppText variant="caption" color={colors.brand}>
+                <AppText variant="caption" color={colors.positive}>
                   Không còn ai nợ ai.
                 </AppText>
               </View>
@@ -141,18 +141,20 @@ export function ReceivedScreen({ groupId, fromUserId, amount, expenseId }: Props
   );
 }
 
-const styles = StyleSheet.create({
-  head: { alignItems: 'center', gap: space.md, paddingTop: space.xxxl, paddingBottom: space.sm },
-  card: { padding: space.screen, gap: space.md },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  flex: { flex: 1 },
-  rule: { height: 1, backgroundColor: colors.subtle },
-  settled: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    padding: space.lg,
-    borderRadius: radius.md,
-    backgroundColor: colors.positiveSoft,
-  },
-});
+const styles = themed(() =>
+  StyleSheet.create({
+    head: { alignItems: 'center', gap: space.md, paddingTop: space.xxxl, paddingBottom: space.sm },
+    card: { padding: space.screen, gap: space.md },
+    row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+    flex: { flex: 1 },
+    rule: { height: 1, backgroundColor: colors.subtle },
+    settled: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.md,
+      padding: space.lg,
+      borderRadius: radius.md,
+      backgroundColor: colors.positiveSoft,
+    },
+  }),
+);

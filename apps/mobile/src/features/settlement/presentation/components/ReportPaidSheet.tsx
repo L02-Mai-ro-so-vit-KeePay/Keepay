@@ -57,7 +57,10 @@ export function ReportPaidSheet({
           label="Số tiền đã chuyển (đ)"
           keyboardType="number-pad"
           value={text}
-          onChangeText={setText}
+          onChangeText={(t) => {
+            const digits = t.replace(/\D/g, '');
+            setText(digits ? Number(digits).toLocaleString('vi-VN') : '');
+          }}
           error={value > remaining ? `Tối đa ${formatCurrency(remaining)}` : null}
           autoFocus
         />

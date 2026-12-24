@@ -33,7 +33,7 @@ export function ExpenseCard({ expense: e, meId, payerName, onPress }: Props) {
             {e.description}
           </AppText>
           <AppText variant="caption" color={colors.textSecondary}>
-            {payer} trả · {shortDate(e.createdAt)}
+            {payer} trả ngày {shortDate(e.createdAt)}
           </AppText>
         </View>
         <View style={styles.right}>
@@ -41,9 +41,13 @@ export function ExpenseCard({ expense: e, meId, payerName, onPress }: Props) {
           {v.myDelta !== null ? (
             <AppText
               variant="captionStrong"
-              color={v.myDelta >= 0 ? colors.brand : colors.negative}
+              color={v.myDelta >= 0 ? colors.positive : colors.negative}
             >
               {formatSignedCurrency(v.myDelta)}
+            </AppText>
+          ) : v.settledShare !== null ? (
+            <AppText variant="caption" color={colors.textSecondary}>
+              Phần bạn {formatCurrency(v.settledShare)}
             </AppText>
           ) : null}
         </View>

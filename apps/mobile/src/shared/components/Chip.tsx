@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { colors, radius, size, space } from '../theme';
+import { colors, radius, size, space, themed } from '../theme';
 import { AppText } from './AppText';
 
 interface Props {
@@ -18,7 +18,7 @@ export function Chip({ label, selected, onPress }: Props) {
       onPress={onPress}
       style={[styles.chip, selected ? styles.on : styles.off]}
     >
-      <AppText variant="labelSmall" color={selected ? colors.onBrand : colors.ink}>
+      <AppText variant="labelSmall" color={selected ? colors.onInverse : colors.ink}>
         {label}
       </AppText>
     </Pressable>
@@ -30,16 +30,18 @@ export function ChipGroup({ children }: { children: ReactNode }) {
   return <View style={styles.group}>{children}</View>;
 }
 
-const styles = StyleSheet.create({
-  chip: {
-    minHeight: size.touch,
-    paddingHorizontal: space.lg,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-  },
-  on: { backgroundColor: colors.ink, borderColor: colors.ink },
-  off: { backgroundColor: colors.surface, borderColor: colors.disabled },
-  group: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-});
+const styles = themed(() =>
+  StyleSheet.create({
+    chip: {
+      minHeight: size.touch,
+      paddingHorizontal: space.lg,
+      borderRadius: radius.full,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+    },
+    on: { backgroundColor: colors.inverse, borderColor: colors.inverse },
+    off: { backgroundColor: colors.surface, borderColor: colors.disabled },
+    group: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  }),
+);

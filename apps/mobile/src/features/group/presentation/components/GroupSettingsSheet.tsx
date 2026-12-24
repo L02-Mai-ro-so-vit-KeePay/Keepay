@@ -83,7 +83,12 @@ export function GroupSettingsSheet({
 
   if (step === 'rename')
     return (
-      <Sheet visible={visible} onClose={onClose} title="Đổi tên nhóm">
+      <Sheet
+        visible={visible}
+        onClose={onClose}
+        onBack={() => setStep('menu')}
+        title="Đổi tên nhóm"
+      >
         <TextField
           label="Tên nhóm"
           value={name}
@@ -104,7 +109,12 @@ export function GroupSettingsSheet({
 
   if (step === 'archive')
     return (
-      <Sheet visible={visible} onClose={onClose} title={`Lưu trữ nhóm “${group.name}”?`}>
+      <Sheet
+        visible={visible}
+        onClose={onClose}
+        onBack={() => setStep('menu')}
+        title={`Lưu trữ nhóm “${group.name}”?`}
+      >
         <AppText variant="body" color={colors.textSecondary}>
           Nhóm chuyển xuống mục Đã lưu trữ của mọi thành viên và chỉ còn xem được. Ai trong nhóm
           cũng mở lại được để ghi tiếp.
@@ -133,7 +143,12 @@ export function GroupSettingsSheet({
 
   if (step === 'leave')
     return (
-      <Sheet visible={visible} onClose={onClose} title={`Rời nhóm “${group.name}”?`}>
+      <Sheet
+        visible={visible}
+        onClose={onClose}
+        onBack={() => setStep('menu')}
+        title={`Rời nhóm “${group.name}”?`}
+      >
         <AppText variant="body" color={colors.textSecondary}>
           {isLastMember
             ? 'Bạn là người cuối cùng. Sau khi rời, không ai mở lại được nhóm và lịch sử của nhóm.'

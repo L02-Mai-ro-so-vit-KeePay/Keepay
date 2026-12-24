@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { container } from '@/core/di/container';
-import { useAppDispatch, useAppSelector } from '@/core/store/hooks';
+import { useAppDispatch } from '@/core/store/hooks';
 import { AppText } from '@/shared/components/AppText';
 import { Button } from '@/shared/components/Button';
 import { CodeField } from '@/shared/components/CodeField';
@@ -11,22 +11,18 @@ import { TopBar } from '@/shared/components/TopBar';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { colors } from '@/shared/theme';
 import { clearAuthError, resetPassword } from '../../store/authSlice';
+import { useAuthForm } from '../useAuthForm';
 
 /** Quên mật khẩu: nhập số điện thoại, nhận mã qua email khôi phục rồi đặt mật khẩu mới. */
 export function ForgotPasswordScreen() {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const { status, error } = useAppSelector((s) => s.auth);
+  const form = useAuthForm(['newPassword']);
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [sent, setSent] = useState(false);
   const send = useAsyncAction();
-
-  // Lỗi nằm trong store dùng chung với màn đăng nhập nên phải xoá khi mở màn này.
-  useEffect(() => {
-    dispatch(clearAuthError());
-  }, [dispatch]);
 
   const sendCode = async () => {
     dispatch(clearAuthError());
@@ -45,7 +41,7 @@ export function ForgotPasswordScreen() {
       footer={
         sent ? (
           <>
-            <Button title="Đặt lại mật khẩu" loading={status === 'submitting'} onPress={submit} />
+            <Button title="Đặt lại mật khẩu" loading={form.submitting} onPress={submit} />
             <Button variant="ghost" title="Đổi số hoặc gửi lại mã" onPress={() => setSent(false)} />
           </>
         ) : (
@@ -63,14 +59,15 @@ export function ForgotPasswordScreen() {
           <TextField
             label="Mật khẩu mới"
             value={newPassword}
-            onChangeText={setNewPassword}
+            onChangeText={form.edit(setNewPassword)}
+            error={form.errorOf('newPassword')}
             secureTextEntry
             autoComplete="new-password"
             placeholder="Ít nhất 8 ký tự"
             returnKeyType="done"
             onSubmitEditing={submit}
           />
-          <ErrorText message={error} />
+          <ErrorText message={form.formError} />
         </>
       ) : (
         <>

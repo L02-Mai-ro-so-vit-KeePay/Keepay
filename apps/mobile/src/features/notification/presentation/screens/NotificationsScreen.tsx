@@ -11,7 +11,6 @@ import { EmptyState } from '@/shared/components/EmptyState';
 import { IconTile } from '@/shared/components/IconTile';
 import { ErrorText, Screen } from '@/shared/components/Screen';
 import { SkeletonList } from '@/shared/components/Skeleton';
-import { TopBar } from '@/shared/components/TopBar';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { colors, space } from '@/shared/theme';
 import { timeAgo } from '@/shared/utils/timeAgo';
@@ -47,11 +46,8 @@ export function NotificationsScreen() {
   );
 
   return (
-    <Screen
-      header={<TopBar title="Thông báo" />}
-      refreshing={loading && !!items}
-      onRefresh={() => void loadPage(null)}
-    >
+    <Screen tabBarSpace refreshing={loading && !!items} onRefresh={() => void loadPage(null)}>
+      <AppText variant="h1">Thông báo</AppText>
       <ErrorText message={error} onRetry={() => void loadPage(null)} />
       {!items && loading ? <SkeletonList /> : null}
       {items?.length === 0 ? (
@@ -79,7 +75,6 @@ export function NotificationsScreen() {
                   <AppText variant="bodyStrong">{n.title}</AppText>
                   <AppText variant="body">{n.body}</AppText>
                   <AppText variant="caption" color={colors.textSecondary}>
-                    {isNew ? 'Mới · ' : ''}
                     {timeAgo(n.createdAt)}
                   </AppText>
                 </View>

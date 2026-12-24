@@ -4,13 +4,13 @@ import { isExpenseLocked } from '@keepay/shared';
 import { useCallback, useState } from 'react';
 import { Image, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
+import { markPushUseful } from '@/core/push/pushPrompt';
 import { useAppSelector } from '@/core/store/hooks';
 import type { Balances, GroupMember } from '@/features/group/domain/entities/Group';
 import { everyone } from '@/features/group/domain/membership';
 import type { PaymentQr } from '@/features/settlement/domain/entities/PaymentQr';
 import { BankInfoCard } from '@/features/settlement/presentation/components/BankInfoCard';
 import { PayByBank } from '@/features/settlement/presentation/components/PayByBank';
-import { receivedRoute } from '@/features/settlement/domain/receivedRoute';
 import {
   CancelReportSheet,
   type CancelTarget,
@@ -31,7 +31,7 @@ import { showToast } from '@/shared/components/Toast';
 import { TopBar } from '@/shared/components/TopBar';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { hapticSuccess } from '@/shared/motion/haptics';
-import { colors, radius, space } from '@/shared/theme';
+import { colors, radius, space, themed } from '@/shared/theme';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
 import { shortDate } from '@/shared/utils/timeAgo';
 import type { Expense } from '../../domain/entities/Expense';
@@ -64,7 +64,7 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
   const [remind, setRemind] = useState<ReminderTarget | null>(null);
   const [billOpen, setBillOpen] = useState(false);
   const load = useAsyncAction();
-  const act = useAsyncAction();
+  const act = useAsyncAction({ toast: true });
 
   const refresh = useCallback(
     () =>
@@ -124,6 +124,16 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
   const due = role.kind === 'debtor' && role.remaining > 0;
   const title =
     role.kind === 'payer' ? 'Khoản chi của bạn' : due ? 'Khoản chi cần trả' : 'Chi tiết khoản chi';
+  /** Chỉ còn lần báo đang chờ chặn việc sửa: những người này huỷ báo là sửa được. */
+  const waitingNames = expense.settlements.some((x) => x.status === 'CONFIRMED')
+    ? []
+    : [
+        ...new Set(
+          expense.settlements
+            .filter((x) => x.status === 'PENDING')
+            .map((x) => nameOf(x.fromUserId)),
+        ),
+      ];
   const paidAtOf = (userId: string) =>
     expense.settlements
       .filter((x) => x.fromUserId === userId && x.status === 'CONFIRMED')
@@ -143,18 +153,10 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
     if (ok) {
       hapticSuccess();
       setReportOpen(false);
+      showToast(`Đã báo ${payerName}, chờ xác nhận`);
+      markPushUseful();
       void refresh();
     }
-  };
-  const respond = async (settlementId: string, action: 'confirm' | 'reject') => {
-    const done = await act.run(() =>
-      container.settlement.respond.execute(groupId, settlementId, action),
-    );
-    if (!done) return;
-    if (action === 'confirm') {
-      hapticSuccess();
-      router.push(receivedRoute(groupId, done));
-    } else void refresh();
   };
 
   const remove = async () => {
@@ -249,7 +251,7 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
         ) : qr ? (
           <>
             <PayByBank qr={qr} onTransferred={() => void report(qr.amount)} />
-            <BankInfoCard recipient={qr.recipient} title={`Chuyển khoản cho ${payerName}`} />
+            <BankInfoCard qr={qr} title={`Chuyển khoản cho ${payerName}`} />
           </>
         ) : null
       ) : null}
@@ -263,7 +265,7 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
                 trailing={
                   <Button
                     compact
-                    variant="danger"
+                    variant="ghost"
                     title="Huỷ"
                     onPress={() =>
                       setCancelling({
@@ -294,8 +296,8 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
               toConfirm={
                 role.kind === 'payer' ? role.toConfirm.filter((x) => x.fromUserId === s.userId) : []
               }
-              busy={act.loading}
-              onRespond={(id, action) => void respond(id, action)}
+              groupId={groupId}
+              onResponded={() => void refresh()}
               onRemind={
                 role.kind === 'payer' && s.status === 'unpaid'
                   ? () =>
@@ -312,15 +314,33 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
       </View>
       {role.kind === 'payer' ? (
         <AppText variant="caption" color={colors.textSecondary}>
-          {isEvenSplit(expense) ? 'Chia đều' : 'Chia riêng từng người'} · {expense.splits.length}{' '}
-          người · {shortDate(expense.createdAt)}
+          {isEvenSplit(expense) ? 'Chia đều' : 'Chia riêng'} {expense.splits.length} người, ngày{' '}
+          {shortDate(expense.createdAt)}
         </AppText>
       ) : null}
 
       {role.kind !== 'payer' || archived ? null : isExpenseLocked(expense.settlements) ? (
-        <AppText variant="caption" color={colors.textSecondary}>
-          Đã có người báo chuyển hoặc đã trả nên không sửa, xoá khoản này được nữa.
-        </AppText>
+        <Card tone="accent">
+          <AppText variant="body">
+            {waitingNames.length > 0
+              ? `Muốn sửa hoặc xoá, nhờ ${waitingNames.join(', ')} huỷ lần báo đã chuyển trước.`
+              : 'Đã có người trả nên không sửa, xoá được nữa.'}
+          </AppText>
+          {waitingNames.length === 0 ? (
+            <Button
+              compact
+              variant="secondary"
+              icon="plus"
+              title="Ghi khoản điều chỉnh"
+              onPress={() =>
+                router.push({
+                  pathname: '/group/[id]/create-expense',
+                  params: { id: groupId, description: `Điều chỉnh: ${expense.description}` },
+                })
+              }
+            />
+          ) : null}
+        </Card>
       ) : expense.splits.some((s) => formerIds.includes(s.userId)) ? (
         <AppText variant="caption" color={colors.textSecondary}>
           Có người trong khoản này đã rời nhóm nên không sửa, xoá được nữa.
@@ -401,12 +421,14 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  billRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  billThumb: { width: 48, height: 48, borderRadius: radius.sm, backgroundColor: colors.subtle },
-  list: { gap: space.sm },
-  manage: { gap: space.xs },
-  viewer: { flex: 1, backgroundColor: colors.ink, justifyContent: 'center' },
-  full: { width: '100%', height: '80%' },
-});
+const styles = themed(() =>
+  StyleSheet.create({
+    flex: { flex: 1 },
+    billRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+    billThumb: { width: 48, height: 48, borderRadius: radius.sm, backgroundColor: colors.subtle },
+    list: { gap: space.sm },
+    manage: { gap: space.xs },
+    viewer: { flex: 1, backgroundColor: colors.night, justifyContent: 'center' },
+    full: { width: '100%', height: '80%' },
+  }),
+);

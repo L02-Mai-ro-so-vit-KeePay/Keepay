@@ -14,24 +14,24 @@ export function PayerSummaryCard({ expense }: { expense: Expense }) {
   return (
     <Card tone="brand" style={styles.card}>
       <View style={styles.row}>
-        <Feather name="file-text" size={18} color={colors.positiveSoft} />
+        <Feather name="file-text" size={18} color={colors.onBrandSoft} />
         <AppText
           variant="captionStrong"
-          color={colors.positiveSoft}
+          color={colors.onBrandSoft}
           numberOfLines={1}
           style={styles.flex}
         >
-          {expense.description} · bạn ứng {formatCurrency(expense.amount)}
+          {expense.description}, bạn ứng {formatCurrency(expense.amount)}
         </AppText>
       </View>
-      <AppText variant="caption" color={colors.positiveSoft}>
+      <AppText variant="caption" color={colors.onBrandSoft}>
         Đã nhận
       </AppText>
       <View style={styles.amounts}>
         <AppText variant="amountL" fit color={colors.onBrand}>
-          {formatCurrency(received)}
+          {formatCurrency(received + offset)}
         </AppText>
-        <AppText variant="captionStrong" color={colors.positiveSoft}>
+        <AppText variant="captionStrong" color={colors.onBrandSoft}>
           / {formatCurrency(expected)}
         </AppText>
       </View>
@@ -39,10 +39,14 @@ export function PayerSummaryCard({ expense }: { expense: Expense }) {
         <ProgressBar onBrand value={expected > 0 ? (received + offset) / expected : 1} />
       </View>
       <AppText variant="captionStrong" color={colors.onBrand}>
-        {expense.progress.paid}/{expense.progress.total} người đã trả · phần của bạn{' '}
+        {expense.progress.paid}/{expense.progress.total} người đã trả, phần của bạn{' '}
         {formatCurrency(ownShare)}
-        {offset > 0 ? ` · bù trừ ${formatCurrency(offset)}` : ''}
       </AppText>
+      {offset > 0 ? (
+        <AppText variant="caption" color={colors.onBrandSoft}>
+          Gồm {formatCurrency(offset)} đã bù trừ
+        </AppText>
+      ) : null}
     </Card>
   );
 }

@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { colors, radius, space } from '../theme';
+import { colors, radius, space, themed } from '../theme';
 import { AppText } from './AppText';
 
 export type BadgeTone = 'pending' | 'done' | 'rejected' | 'neutral';
@@ -9,12 +9,12 @@ export type BadgeTone = 'pending' | 'done' | 'rejected' | 'neutral';
 const tones: Record<
   BadgeTone,
   { bg: string; fg: string; icon: ComponentProps<typeof Feather>['name'] }
-> = {
+> = themed(() => ({
   pending: { bg: colors.accentSoft, fg: colors.ink, icon: 'clock' },
-  done: { bg: colors.positiveSoft, fg: colors.brand, icon: 'check' },
+  done: { bg: colors.positiveSoft, fg: colors.positive, icon: 'check' },
   rejected: { bg: colors.negativeSoft, fg: colors.negative, icon: 'x' },
   neutral: { bg: colors.subtle, fg: colors.textSecondary, icon: 'bell' },
-};
+}));
 
 interface Props {
   label: string;

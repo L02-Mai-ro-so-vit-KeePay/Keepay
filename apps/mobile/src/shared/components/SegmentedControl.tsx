@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { hapticLight } from '../motion/haptics';
 import { duration, easeOut, useReduceMotion } from '../motion/motion';
-import { colors, radius, size, space } from '../theme';
+import { colors, radius, size, space, themed } from '../theme';
 import { AppText } from './AppText';
 
 interface Props<T extends string> {
@@ -62,7 +62,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
             }}
             style={styles.item}
           >
-            <AppText variant="labelSmall" color={on ? colors.onBrand : colors.ink}>
+            <AppText variant="labelSmall" color={on ? colors.onInverse : colors.ink}>
               {o.label}
             </AppText>
           </Pressable>
@@ -72,26 +72,28 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
   );
 }
 
-const styles = StyleSheet.create({
-  track: {
-    flexDirection: 'row',
-    backgroundColor: colors.subtle,
-    borderRadius: radius.full,
-    padding: PADDING,
-  },
-  thumb: {
-    position: 'absolute',
-    top: PADDING,
-    bottom: PADDING,
-    left: PADDING,
-    borderRadius: radius.full,
-    backgroundColor: colors.ink,
-  },
-  item: {
-    flex: 1,
-    minHeight: size.touch,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+const styles = themed(() =>
+  StyleSheet.create({
+    track: {
+      flexDirection: 'row',
+      backgroundColor: colors.subtle,
+      borderRadius: radius.full,
+      padding: PADDING,
+    },
+    thumb: {
+      position: 'absolute',
+      top: PADDING,
+      bottom: PADDING,
+      left: PADDING,
+      borderRadius: radius.full,
+      backgroundColor: colors.inverse,
+    },
+    item: {
+      flex: 1,
+      minHeight: size.touch,
+      borderRadius: radius.full,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+  }),
+);
