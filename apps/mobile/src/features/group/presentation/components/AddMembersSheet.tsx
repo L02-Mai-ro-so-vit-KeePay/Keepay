@@ -46,7 +46,7 @@ export function AddMembersSheet({
       <ErrorText message={error} />
       {!friends && loading ? <SkeletonList count={2} /> : null}
       {friends && candidates.length === 0 ? (
-        <EmptyState icon="user-plus" title="Mọi người bạn đều đã trong nhóm" />
+        <EmptyState mood="idle" title="Mọi người bạn đều đã trong nhóm" />
       ) : null}
       {candidates.map((f) => (
         <ListRow

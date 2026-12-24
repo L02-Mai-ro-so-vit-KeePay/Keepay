@@ -14,6 +14,7 @@ export function RegisterScreen() {
   const [displayName, setDisplayName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [hidingPassword, setHidingPassword] = useState(false);
 
   return (
     <Screen
@@ -32,7 +33,11 @@ export function RegisterScreen() {
         </>
       }
     >
-      <AuthHeader title="Tạo tài khoản" subtitle="Bạn bè tìm bạn bằng số điện thoại." />
+      <AuthHeader
+        mood={hidingPassword ? 'shy' : 'register'}
+        title="Tạo tài khoản"
+        subtitle="Bạn bè tìm bạn bằng số điện thoại."
+      />
       <TextField
         label="Tên hiển thị"
         value={displayName}
@@ -54,6 +59,8 @@ export function RegisterScreen() {
         value={password}
         onChangeText={setPassword}
         secureTextEntry
+        onFocus={() => setHidingPassword(true)}
+        onBlur={() => setHidingPassword(false)}
         autoComplete="new-password"
       />
       <ErrorText message={error} />

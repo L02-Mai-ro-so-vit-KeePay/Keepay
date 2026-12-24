@@ -112,12 +112,12 @@ export function DebtsTab({ groupId, groupName, meId, balances, nameOf, onChanged
       {balances.payable.length === 0 ? (
         balances.pending.length > 0 ? (
           <EmptyState
-            icon="clock"
+            mood="wait"
             title="Không còn khoản cần chuyển"
             message="Chỉ còn chờ người nhận xác nhận."
           />
         ) : (
-          <EmptyState icon="check-circle" title="Mọi người đã huề" message="Không còn ai nợ ai." />
+          <EmptyState mood="settled" title="Mọi người đã huề" message="Không còn ai nợ ai." />
         )
       ) : (
         <Card>

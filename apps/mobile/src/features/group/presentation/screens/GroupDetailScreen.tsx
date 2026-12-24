@@ -114,7 +114,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
       {detail && tab === 'expenses' ? (
         expenses.length === 0 ? (
           <EmptyState
-            icon="file-text"
+            mood="noexpense"
             title="Chưa có khoản chi"
             message="Ai trả tiền thì ghi lại, KeePay tự chia và nhắc mọi người."
           />

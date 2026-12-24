@@ -55,7 +55,7 @@ export function HistoryTab({ groupId, meId, nameOf, onOpenExpense }: Props) {
     );
   if (items.length === 0)
     return (
-      <EmptyState icon="clock" title="Chưa có hoạt động" message="Ghi khoản chi đầu tiên nhé." />
+      <EmptyState mood="history" title="Chưa có hoạt động" message="Ghi khoản chi đầu tiên nhé." />
     );
 
   return (

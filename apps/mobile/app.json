@@ -5,10 +5,19 @@
     "scheme": "keepay",
     "version": "0.1.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "plugins": [
       "expo-router",
       "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 180,
+          "backgroundColor": "#F7F6EF"
+        }
+      ],
       [
         "expo-image-picker",
         {
@@ -29,9 +38,16 @@
       ],
       "expo-notifications",
       "expo-sharing",
-      "expo-font"
+      "expo-font",
+      "expo-image"
     ],
     "ios": { "bundleIdentifier": "dev.keepay.app", "supportsTablet": false },
-    "android": { "package": "dev.keepay.app" }
+    "android": {
+      "package": "dev.keepay.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#24624F"
+      }
+    }
   }
 }

@@ -13,6 +13,7 @@ export function LoginScreen() {
   const { status, error } = useAppSelector((s) => s.auth);
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [hidingPassword, setHidingPassword] = useState(false);
   const submit = () => void dispatch(login({ phone, password }));
 
   return (
@@ -28,7 +29,11 @@ export function LoginScreen() {
         </>
       }
     >
-      <AuthHeader title="Chào mừng trở lại" subtitle="Đăng nhập để xem ai nợ ai trong nhóm." />
+      <AuthHeader
+        mood={hidingPassword ? 'shy' : 'login'}
+        title="Chào mừng trở lại"
+        subtitle="Đăng nhập để xem ai nợ ai trong nhóm."
+      />
       <TextField
         label="Số điện thoại"
         value={phone}
@@ -43,6 +48,8 @@ export function LoginScreen() {
         value={password}
         onChangeText={setPassword}
         secureTextEntry
+        onFocus={() => setHidingPassword(true)}
+        onBlur={() => setHidingPassword(false)}
         autoComplete="password"
         returnKeyType="done"
         onSubmitEditing={submit}
