@@ -43,6 +43,7 @@ import {
   GetPaymentQrUseCase,
   RecordSettlementUseCase,
   RespondSettlementUseCase,
+  CancelSettlementUseCase,
 } from '@/features/settlement/domain/usecases/settlement.usecases';
 import { httpClient } from '../api/httpClient';
 
@@ -95,6 +96,7 @@ export const container = {
     paymentQr: new GetPaymentQrUseCase(settlementRepo),
     record: new RecordSettlementUseCase(settlementRepo),
     respond: new RespondSettlementUseCase(settlementRepo),
+    cancel: new CancelSettlementUseCase(settlementRepo),
   },
   profile: {
     get: new GetProfileUseCase(profileRepo),

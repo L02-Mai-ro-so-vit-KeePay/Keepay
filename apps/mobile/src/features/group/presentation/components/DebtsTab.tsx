@@ -3,6 +3,10 @@ import { useState } from 'react';
 import { container } from '@/core/di/container';
 import { receivedRoute } from '@/features/settlement/domain/receivedRoute';
 import {
+  CancelReportSheet,
+  type CancelTarget,
+} from '@/features/settlement/presentation/components/CancelReportSheet';
+import {
   ReminderSheet,
   type ReminderTarget,
 } from '@/features/settlement/presentation/components/ReminderSheet';
@@ -35,6 +39,7 @@ interface Props {
 /** Công nợ đã rút gọn + các lần trả đang chờ người nhận xác nhận. */
 export function DebtsTab({ groupId, groupName, meId, balances, nameOf, onChanged }: Props) {
   const router = useRouter();
+  const [cancelling, setCancelling] = useState<CancelTarget | null>(null);
   const [remind, setRemind] = useState<ReminderTarget | null>(null);
   const { loading, error, run } = useAsyncAction();
   const who = (id: string) => (id === meId ? 'Bạn' : nameOf(id));
@@ -66,7 +71,22 @@ export function DebtsTab({ groupId, groupName, meId, balances, nameOf, onChanged
                 title={`${who(p.fromUserId)} báo đã chuyển cho ${p.toUserId === meId ? 'bạn' : nameOf(p.toUserId)}`}
                 subtitle={`${formatCurrency(p.amount)} · ${timeAgo(p.createdAt)}`}
                 trailing={
-                  p.toUserId === meId ? undefined : <StatusBadge tone="pending" label="Đang chờ" />
+                  p.toUserId === meId ? undefined : p.fromUserId === meId ? (
+                    <Button
+                      compact
+                      variant="danger"
+                      title="Huỷ"
+                      onPress={() =>
+                        setCancelling({
+                          settlementId: p.id,
+                          amount: p.amount,
+                          recipientName: nameOf(p.toUserId),
+                        })
+                      }
+                    />
+                  ) : (
+                    <StatusBadge tone="pending" label="Đang chờ" />
+                  )
                 }
               />
               {p.toUserId === meId ? (
@@ -154,6 +174,12 @@ export function DebtsTab({ groupId, groupName, meId, balances, nameOf, onChanged
           onPress={() => router.push(`/group/${groupId}/share`)}
         />
       ) : null}
+      <CancelReportSheet
+        groupId={groupId}
+        target={cancelling}
+        onClose={() => setCancelling(null)}
+        onCancelled={onChanged}
+      />
       <ReminderSheet target={remind} onClose={() => setRemind(null)} />
     </>
   );

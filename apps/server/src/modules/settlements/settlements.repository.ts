@@ -30,4 +30,9 @@ export abstract class SettlementsRepository {
     status: Exclude<SettlementStatus, 'PENDING'>,
     at: Date,
   ): Promise<SettlementRecord | null>;
+  /**
+   * Xoá lần trả nếu còn PENDING, cũng bằng một câu lệnh có điều kiện để không huỷ mất lần vừa được
+   * xác nhận. Trả về false nếu bản ghi không còn PENDING.
+   */
+  abstract removePending(id: string): Promise<boolean>;
 }

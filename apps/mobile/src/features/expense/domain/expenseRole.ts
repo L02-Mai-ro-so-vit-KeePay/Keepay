@@ -3,8 +3,17 @@ import type { Expense, ExpenseSettlement } from './entities/Expense';
 
 export type ExpenseRole =
   | { kind: 'payer'; toConfirm: ExpenseSettlement[] }
-  /** remaining: phần còn phải báo chuyển (đã trừ khoản đã xác nhận và đang chờ). */
-  | { kind: 'debtor'; share: number; remaining: number; pending: number }
+  /**
+   * remaining: phần còn phải báo chuyển (đã trừ khoản đã xác nhận và đang chờ).
+   * waiting: các lần tôi báo chuyển còn chờ xác nhận, tôi huỷ được.
+   */
+  | {
+      kind: 'debtor';
+      share: number;
+      remaining: number;
+      pending: number;
+      waiting: ExpenseSettlement[];
+    }
   | { kind: 'viewer' };
 
 /**
@@ -20,15 +29,18 @@ export function roleIn(e: Expense, meId: string, owed: number): ExpenseRole {
   const mine = e.splits.find((s) => s.userId === meId);
   if (!mine || mine.amount === 0) return { kind: 'viewer' };
   const sent = (status: ExpenseSettlement['status']) =>
-    e.settlements
-      .filter((s) => s.fromUserId === meId && s.toUserId === e.paidById && s.status === status)
-      .reduce((sum, s) => sum + s.amount, 0);
-  const pending = sent('PENDING');
+    e.settlements.filter(
+      (s) => s.fromUserId === meId && s.toUserId === e.paidById && s.status === status,
+    );
+  const total = (list: ExpenseSettlement[]) => list.reduce((sum, s) => sum + s.amount, 0);
+  const waiting = sent('PENDING');
+  const pending = total(waiting);
   return {
     kind: 'debtor',
     share: mine.amount,
     pending,
-    remaining: Math.max(0, Math.min(owed, mine.amount - sent('CONFIRMED') - pending)),
+    waiting,
+    remaining: Math.max(0, Math.min(owed, mine.amount - total(sent('CONFIRMED')) - pending)),
   };
 }
 

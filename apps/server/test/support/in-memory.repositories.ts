@@ -226,6 +226,12 @@ export class InMemorySettlementsRepository extends SettlementsRepository {
     s.respondedAt = at;
     return { ...s };
   }
+  async removePending(id: string) {
+    const i = this.items.findIndex((x) => x.id === id && x.status === 'PENDING');
+    if (i < 0) return false;
+    this.items.splice(i, 1);
+    return true;
+  }
 }
 
 /** Cần danh sách user để trả tên/số; Nest inject cùng instance UsersRepository. */

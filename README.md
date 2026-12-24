@@ -252,6 +252,7 @@ Tất cả endpoint có prefix `/api/v1`. Route có 🔒 yêu cầu header `Auth
 | 🔒 POST   | `/groups/:groupId/payment-qr`                          | Sinh payload VietQR (`{ toUserId, amount }`)                                                    |
 | 🔒 POST   | `/groups/:groupId/settlements`                         | Ghi nhận đã thanh toán (`{ fromUserId, toUserId, amount, expenseId? }`)                         |
 | 🔒 POST   | `/groups/:groupId/settlements/:id/confirm` (`/reject`) | Người nhận xác nhận / báo chưa nhận                                                             |
+| 🔒 DELETE | `/groups/:groupId/settlements/:id`                     | Người báo chuyển huỷ lần báo nhầm khi còn chờ xác nhận                                          |
 
 Body request được validate bằng đúng schema trong `packages/shared/src/schemas` — xem file đó để
 biết chính xác field nào bắt buộc, giới hạn độ dài/giá trị.
