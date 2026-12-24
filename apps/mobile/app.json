@@ -22,12 +22,16 @@
         "expo-image-picker",
         {
           "photosPermission": "KeePay cần truy cập ảnh để đính kèm hóa đơn.",
-          "cameraPermission": "KeePay cần camera để chụp hóa đơn."
+          "cameraPermission": "KeePay cần camera để chụp hóa đơn.",
+          "microphonePermission": false
         }
       ],
       [
         "expo-camera",
-        { "cameraPermission": "KeePay cần camera để quét mã QR kết bạn và chụp hóa đơn." }
+        {
+          "cameraPermission": "KeePay cần camera để quét mã QR kết bạn và chụp hóa đơn.",
+          "recordAudioAndroid": false
+        }
       ],
       [
         "expo-media-library",
@@ -48,6 +52,8 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#24624F"
       }
-    }
+    },
+    "owner": "dnhatlinh",
+    "extra": { "eas": { "projectId": "c27fc0bd-d0a4-420d-adaf-0142b680da40" } }
   }
 }
