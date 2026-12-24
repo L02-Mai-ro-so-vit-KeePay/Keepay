@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
 import { useAppSelector } from '@/core/store/hooks';
@@ -76,25 +76,30 @@ export function CreateExpenseScreen({ groupId, expenseId }: Props) {
   const save = useAsyncAction();
   const [localError, setLocalError] = useState<string | null>(null);
 
+  const reload = useCallback(
+    () =>
+      load.run(async () => {
+        const [g, profile, editing] = await Promise.all([
+          container.group.detail.execute(groupId),
+          container.profile.get.execute(),
+          expenseId ? container.expense.get.execute(groupId, expenseId) : null,
+        ]);
+        setGroup(g);
+        setHasBank(!!profile.bankAccount);
+        if (editing) {
+          setAmount(editing.amount);
+          setDescription(editing.description);
+          setPaidById(editing.paidById);
+          setDraft(draftFrom(editing));
+          setBillUri(editing.billImageUrl);
+          setSavedBill(editing.billImageUrl);
+        } else setDraft((d) => ({ ...d, selected: g.memberIds }));
+      }),
+    [groupId, expenseId, load.run],
+  );
   useEffect(() => {
-    void load.run(async () => {
-      const [g, profile, editing] = await Promise.all([
-        container.group.detail.execute(groupId),
-        container.profile.get.execute(),
-        expenseId ? container.expense.get.execute(groupId, expenseId) : null,
-      ]);
-      setGroup(g);
-      setHasBank(!!profile.bankAccount);
-      if (editing) {
-        setAmount(editing.amount);
-        setDescription(editing.description);
-        setPaidById(editing.paidById);
-        setDraft(draftFrom(editing));
-        setBillUri(editing.billImageUrl);
-        setSavedBill(editing.billImageUrl);
-      } else setDraft((d) => ({ ...d, selected: g.memberIds }));
-    });
-  }, [groupId, expenseId, load.run]);
+    void reload();
+  }, [reload]);
 
   const preview = useMemo(() => previewSplit(amount, draft), [amount, draft]);
   const members = group?.members ?? [];
@@ -141,7 +146,11 @@ export function CreateExpenseScreen({ groupId, expenseId }: Props) {
   if (expenseId && !group)
     return (
       <Screen header={<TopBar title={title} />}>
-        {load.error ? <ErrorText message={load.error} /> : <SkeletonList />}
+        {load.error ? (
+          <ErrorText message={load.error} onRetry={() => void reload()} />
+        ) : (
+          <SkeletonList />
+        )}
       </Screen>
     );
 
@@ -181,7 +190,10 @@ export function CreateExpenseScreen({ groupId, expenseId }: Props) {
 
   return (
     <Screen header={<TopBar title={title} onBack={back} />} footer={footer}>
-      <ErrorText message={load.error ?? save.error ?? localError} />
+      <ErrorText
+        message={load.error ?? save.error ?? localError}
+        onRetry={load.error ? () => void reload() : undefined}
+      />
       {step === 'amount' ? (
         <>
           <View style={styles.amount}>

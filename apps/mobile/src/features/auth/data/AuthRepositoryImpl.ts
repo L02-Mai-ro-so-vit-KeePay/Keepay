@@ -1,4 +1,4 @@
-import type { AxiosInstance } from 'axios';
+import { isAxiosError, type AxiosInstance } from 'axios';
 import type { LoginInput, RegisterInput } from '@keepay/shared';
 import { tokenStorage } from '@/core/storage/tokenStorage';
 import type { Session, User } from '../domain/entities/Session';
@@ -12,10 +12,15 @@ export class AuthRepositoryImpl implements AuthRepository {
   register(input: RegisterInput) {
     return this.http.post<Session>('/auth/register', input).then((r) => r.data);
   }
-  me(): Promise<User> {
-    return this.http
-      .get<User>('/users/me')
-      .then((r) => ({ id: r.data.id, displayName: r.data.displayName }));
+  async me(): Promise<User | null> {
+    try {
+      const { data } = await this.http.get<User>('/users/me');
+      return { id: data.id, displayName: data.displayName };
+    } catch (e) {
+      const status = isAxiosError(e) ? e.response?.status : undefined;
+      if (status === 401 || status === 404) return null;
+      throw e;
+    }
   }
 }
 

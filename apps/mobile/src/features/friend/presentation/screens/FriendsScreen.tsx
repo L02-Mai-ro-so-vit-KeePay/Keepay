@@ -94,7 +94,7 @@ export function FriendsScreen() {
         </IconButton>
       </View>
 
-      <ErrorText message={load.error} />
+      <ErrorText message={load.error} onRetry={() => void reload()} />
       {!friends && load.loading ? <SkeletonList /> : null}
       {friends && friends.length === 0 ? (
         <EmptyState

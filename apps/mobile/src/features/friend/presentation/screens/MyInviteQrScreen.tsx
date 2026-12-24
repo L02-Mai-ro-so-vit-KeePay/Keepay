@@ -1,6 +1,6 @@
 import { buildInviteLink } from '@keepay/shared';
 import * as Clipboard from 'expo-clipboard';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Share, StyleSheet, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { container } from '@/core/di/container';
@@ -19,12 +19,17 @@ export function MyInviteQrScreen() {
   const [me, setMe] = useState<{ name: string; code: string } | null>(null);
   const { error, run } = useAsyncAction();
 
+  const reload = useCallback(
+    () =>
+      run(async () => {
+        const p = await container.profile.get.execute();
+        setMe({ name: p.displayName, code: p.inviteCode });
+      }),
+    [run],
+  );
   useEffect(() => {
-    void run(async () => {
-      const p = await container.profile.get.execute();
-      setMe({ name: p.displayName, code: p.inviteCode });
-    });
-  }, [run]);
+    void reload();
+  }, [reload]);
 
   const link = me ? buildInviteLink(me.code) : '';
 
@@ -56,30 +61,34 @@ export function MyInviteQrScreen() {
         ) : null
       }
     >
-      <ErrorText message={error} />
-      <Card>
-        <View style={styles.center}>
-          {me ? (
-            <>
-              <AppText variant="title">{me.name}</AppText>
-              <View style={styles.qr}>
-                <QRCode value={link} size={220} ecl="M" color={colors.ink} />
-              </View>
-              <AppText variant="caption" color={colors.textSecondary}>
-                Mã mời
-              </AppText>
-              <AppText variant="h2" selectable>
-                {me.code}
-              </AppText>
-            </>
-          ) : (
-            <Skeleton height={300} />
-          )}
-        </View>
-      </Card>
-      <AppText variant="body" color={colors.textSecondary} align="center">
-        Nhờ bạn bè mở KeePay › Bạn bè › dấu cộng › Quét mã QR.
-      </AppText>
+      <ErrorText message={error} onRetry={() => void reload()} />
+      {me || !error ? (
+        <Card>
+          <View style={styles.center}>
+            {me ? (
+              <>
+                <AppText variant="title">{me.name}</AppText>
+                <View style={styles.qr}>
+                  <QRCode value={link} size={220} ecl="M" color={colors.ink} />
+                </View>
+                <AppText variant="caption" color={colors.textSecondary}>
+                  Mã mời
+                </AppText>
+                <AppText variant="h2" selectable>
+                  {me.code}
+                </AppText>
+              </>
+            ) : (
+              <Skeleton height={300} />
+            )}
+          </View>
+        </Card>
+      ) : null}
+      {me ? (
+        <AppText variant="body" color={colors.textSecondary} align="center">
+          Nhờ bạn bè mở KeePay › Bạn bè › dấu cộng › Quét mã QR.
+        </AppText>
+      ) : null}
     </Screen>
   );
 }

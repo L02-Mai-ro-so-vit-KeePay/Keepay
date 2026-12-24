@@ -71,7 +71,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
         />
       }
     >
-      <ErrorText message={error} />
+      <ErrorText message={error} onRetry={() => void reload()} />
       {detail ? (
         <View style={styles.titleBlock}>
           <AppText variant="h1">{detail.name}</AppText>
@@ -79,8 +79,8 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
             {detail.members.length} người · {expenses.length} khoản · {formatCurrency(total)}
           </AppText>
         </View>
-      ) : (
-        <SkeletonList count={1} />
+      ) : error ? null : (
+        <SkeletonList />
       )}
 
       {balances ? (
@@ -99,10 +99,10 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
         </Card>
       ) : null}
 
-      <SegmentedControl options={tabs} value={tab} onChange={setTab} />
+      {detail ? <SegmentedControl options={tabs} value={tab} onChange={setTab} /> : null}
 
-      {tab === 'expenses' ? (
-        expenses.length === 0 && !loading ? (
+      {detail && tab === 'expenses' ? (
+        expenses.length === 0 ? (
           <EmptyState
             icon="file-text"
             title="Chưa có khoản chi"
@@ -130,7 +130,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
           onChanged={() => void reload()}
         />
       ) : null}
-      {tab === 'history' ? (
+      {detail && tab === 'history' ? (
         <HistoryTab groupId={groupId} meId={meId} nameOf={nameOf} onOpenExpense={openExpense} />
       ) : null}
 

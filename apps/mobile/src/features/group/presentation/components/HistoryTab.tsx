@@ -47,7 +47,12 @@ export function HistoryTab({ groupId, meId, nameOf, onOpenExpense }: Props) {
     void loadPage(null);
   }, [loadPage]);
 
-  if (!items) return loading ? <SkeletonList /> : <ErrorText message={error} />;
+  if (!items)
+    return error ? (
+      <ErrorText message={error} onRetry={() => void loadPage(null)} />
+    ) : (
+      <SkeletonList />
+    );
   if (items.length === 0)
     return (
       <EmptyState icon="clock" title="Chưa có hoạt động" message="Ghi khoản chi đầu tiên nhé." />

@@ -3,6 +3,7 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { OFFLINE_MESSAGE } from '@/core/error/errorMessage';
 import { colors, space } from '../theme';
 import { Banner } from './Banner';
 
@@ -63,8 +64,15 @@ export function Screen({
 }
 
 /** Lỗi nhỏ ngay dưới form; lỗi cả màn hình dùng Banner. */
-export function ErrorText({ message }: { message?: string | null }) {
-  return message ? <Banner tone="error" message={message} /> : null;
+export function ErrorText({ message, onRetry }: { message?: string | null; onRetry?: () => void }) {
+  return message ? (
+    <Banner
+      tone={message === OFFLINE_MESSAGE ? 'offline' : 'error'}
+      message={message}
+      actionLabel="Thử lại"
+      onAction={onRetry}
+    />
+  ) : null;
 }
 
 const styles = StyleSheet.create({

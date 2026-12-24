@@ -36,7 +36,10 @@ export class LogoutUseCase {
   }
 }
 
-/** Khôi phục phiên khi mở app: có token và token còn hợp lệ -> trả về user, ngược lại null. */
+/**
+ * Khôi phục phiên khi mở app: token còn hợp lệ -> user; không có hoặc bị từ chối -> null.
+ * Mất mạng thì ném lỗi và giữ token, để người dùng không bị đăng xuất oan.
+ */
 export class RestoreSessionUseCase {
   constructor(
     private readonly repo: AuthRepository,
@@ -44,11 +47,8 @@ export class RestoreSessionUseCase {
   ) {}
   async execute(): Promise<User | null> {
     if (!(await this.store.hasSession())) return null;
-    try {
-      return await this.repo.me();
-    } catch {
-      await this.store.clear();
-      return null;
-    }
+    const user = await this.repo.me();
+    if (!user) await this.store.clear();
+    return user;
   }
 }

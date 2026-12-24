@@ -30,10 +30,14 @@ export function ProfileScreen() {
   const runLoad = load.run;
 
   // Tải lại mỗi lần quay về, để thấy ngay tài khoản ngân hàng vừa sửa.
+  const reload = useCallback(
+    () => runLoad(async () => setProfile(await container.profile.get.execute())),
+    [runLoad],
+  );
   useFocusEffect(
     useCallback(() => {
-      void runLoad(async () => setProfile(await container.profile.get.execute()));
-    }, [runLoad]),
+      void reload();
+    }, [reload]),
   );
 
   const toggleNotifications = async (enabled: boolean) => {
@@ -49,7 +53,9 @@ export function ProfileScreen() {
     ? `${bankNameOf(bank.bankBin)} ••• ${bank.accountNumber.slice(-3)}`
     : profile
       ? 'Chưa thêm tài khoản ngân hàng'
-      : 'Đang tải…';
+      : load.error
+        ? 'Chưa tải được'
+        : 'Đang tải…';
 
   return (
     <Screen tabBarSpace bleed brandTop>
@@ -65,7 +71,10 @@ export function ProfileScreen() {
       </View>
 
       <View style={styles.body}>
-        <ErrorText message={load.error ?? settings.error} />
+        <ErrorText
+          message={load.error ?? settings.error}
+          onRetry={load.error ? () => void reload() : undefined}
+        />
         <Card
           style={styles.item}
           onPress={() => router.push('/bank-account')}

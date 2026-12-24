@@ -1,6 +1,6 @@
 import { buildVietQrPayload } from '@keepay/shared';
 import * as Sharing from 'expo-sharing';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { container } from '@/core/di/container';
@@ -34,36 +34,41 @@ export function ShareSummaryScreen({ groupId }: { groupId: string }) {
   const load = useAsyncAction();
   const share = useAsyncAction();
 
+  const reload = useCallback(
+    () =>
+      load.run(async () => {
+        const [g, balances, expenses, profile] = await Promise.all([
+          container.group.detail.execute(groupId),
+          container.group.balances.execute(groupId),
+          container.expense.list.execute(groupId),
+          container.profile.get.execute(),
+        ]);
+        const summary = shareSummary(balances.payable, meId);
+        const bank = profile.bankAccount;
+        setData({
+          groupName: g.name,
+          total: expenses.reduce((s, e) => s + e.amount, 0),
+          names: Object.fromEntries(g.members.map((m) => [m.id, m.displayName])),
+          summary,
+          hasPending: balances.pending.length > 0,
+          myQr:
+            bank && summary.owedToMe > 0
+              ? {
+                  payload: buildVietQrPayload({
+                    bankBin: bank.bankBin,
+                    accountNumber: bank.accountNumber,
+                    message: `KeePay ${g.name}`,
+                  }),
+                  holder: bank.accountHolder,
+                }
+              : null,
+        });
+      }),
+    [groupId, meId, load.run],
+  );
   useEffect(() => {
-    void load.run(async () => {
-      const [g, balances, expenses, profile] = await Promise.all([
-        container.group.detail.execute(groupId),
-        container.group.balances.execute(groupId),
-        container.expense.list.execute(groupId),
-        container.profile.get.execute(),
-      ]);
-      const summary = shareSummary(balances.payable, meId);
-      const bank = profile.bankAccount;
-      setData({
-        groupName: g.name,
-        total: expenses.reduce((s, e) => s + e.amount, 0),
-        names: Object.fromEntries(g.members.map((m) => [m.id, m.displayName])),
-        summary,
-        hasPending: balances.pending.length > 0,
-        myQr:
-          bank && summary.owedToMe > 0
-            ? {
-                payload: buildVietQrPayload({
-                  bankBin: bank.bankBin,
-                  accountNumber: bank.accountNumber,
-                  message: `KeePay ${g.name}`,
-                }),
-                holder: bank.accountHolder,
-              }
-            : null,
-      });
-    });
-  }, [groupId, meId, load.run]);
+    void reload();
+  }, [reload]);
 
   const shareImage = () =>
     share.run(async () => {
@@ -88,7 +93,10 @@ export function ShareSummaryScreen({ groupId }: { groupId: string }) {
         ) : undefined
       }
     >
-      <ErrorText message={load.error ?? share.error} />
+      <ErrorText
+        message={load.error ?? share.error}
+        onRetry={load.error ? () => void reload() : undefined}
+      />
       {!data ? load.loading ? <SkeletonList /> : null : null}
       {data ? (
         <View ref={card} collapsable={false} style={styles.card}>

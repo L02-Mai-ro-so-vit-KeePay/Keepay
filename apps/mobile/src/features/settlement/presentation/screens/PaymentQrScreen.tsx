@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
 import { useAppSelector } from '@/core/store/hooks';
@@ -33,11 +33,16 @@ export function PaymentQrScreen({ groupId, toUserId, amount, expenseId }: Props)
   const load = useAsyncAction();
   const confirm = useAsyncAction();
 
+  const reload = useCallback(
+    () =>
+      load.run(async () =>
+        setQr(await container.settlement.paymentQr.execute(groupId, { toUserId, amount })),
+      ),
+    [groupId, toUserId, amount, load.run],
+  );
   useEffect(() => {
-    void load.run(async () =>
-      setQr(await container.settlement.paymentQr.execute(groupId, { toUserId, amount })),
-    );
-  }, [groupId, toUserId, amount, load.run]);
+    void reload();
+  }, [reload]);
 
   const markPaid = async () => {
     if (!meId) return;
@@ -74,7 +79,10 @@ export function PaymentQrScreen({ groupId, toUserId, amount, expenseId }: Props)
         </AppText>
         <AppText variant="amountL">{formatCurrency(amount)}</AppText>
       </View>
-      <ErrorText message={load.error ?? confirm.error} />
+      <ErrorText
+        message={load.error ?? confirm.error}
+        onRetry={load.error ? () => void reload() : undefined}
+      />
       {!qr && load.loading ? <SkeletonList /> : null}
       {qr ? (
         <>
