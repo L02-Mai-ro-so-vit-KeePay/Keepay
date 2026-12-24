@@ -47,8 +47,10 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 
 ## Trỏ app tới server
 
-Khi build APK, đặt `EXPO_PUBLIC_API_URL=https://<domain>/api/v1`. Biến này được ghi cứng vào APK lúc build, nên đổi
-domain thì phải build lại.
+Server đang chạy: https://keepay-production.up.railway.app/api/v1/health
+
+Địa chỉ API của APK nằm ở `EXPO_PUBLIC_API_URL`, profile `preview` trong `apps/mobile/eas.json`. Địa chỉ này được ghi
+cứng vào APK lúc build, nên đổi domain thì phải build lại.
 
 ## Kiểm tra giới hạn đăng nhập sau khi deploy
 
