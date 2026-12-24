@@ -90,7 +90,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
               <AppText variant="caption" color={colors.textSecondary}>
                 {myNet > 0 ? 'Bạn sẽ nhận' : myNet < 0 ? 'Bạn cần trả' : 'Bạn đã huề'}
               </AppText>
-              <AppText variant="amountL" color={myNet >= 0 ? colors.brand : colors.negative}>
+              <AppText variant="amountL" fit color={myNet >= 0 ? colors.brand : colors.negative}>
                 {formatSignedCurrency(myNet)}
               </AppText>
             </View>

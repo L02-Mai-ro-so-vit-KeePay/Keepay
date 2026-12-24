@@ -40,7 +40,7 @@ export function DebtorSummaryCard({ expense, payerName, caption, amount, due, ba
       <AppText variant="caption" color={due ? colors.negative : colors.textSecondary}>
         {caption}
       </AppText>
-      <AppText variant="amountL" color={due ? colors.negative : colors.ink}>
+      <AppText variant="amountL" fit color={due ? colors.negative : colors.ink}>
         {formatCurrency(amount)}
       </AppText>
       <View style={styles.badges}>

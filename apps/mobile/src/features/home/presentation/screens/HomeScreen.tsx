@@ -93,7 +93,7 @@ export function HomeScreen() {
             <AppText variant="caption" color={colors.positiveSoft}>
               Bạn sẽ nhận
             </AppText>
-            <AppText variant="h2" color={colors.onBrand}>
+            <AppText variant="h2" fit color={colors.onBrand}>
               {summary ? formatSignedCurrency(summary.toReceive) : '—'}
             </AppText>
           </View>
@@ -101,7 +101,7 @@ export function HomeScreen() {
             <AppText variant="caption" color={colors.positiveSoft}>
               Bạn cần trả
             </AppText>
-            <AppText variant="h2" color={colors.accent}>
+            <AppText variant="h2" fit color={colors.accent}>
               {summary ? formatSignedCurrency(-summary.toPay) : '—'}
             </AppText>
           </View>

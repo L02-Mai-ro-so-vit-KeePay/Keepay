@@ -13,11 +13,10 @@ import type { PaymentQr } from '../../domain/entities/PaymentQr';
 interface Props {
   recipient: PaymentQr['recipient'];
   title?: string;
-  hint?: string;
 }
 
 /** Thông tin chuyển khoản tay, cho người không quét được QR (thiết kế 49). */
-export function BankInfoCard({ recipient, title, hint }: Props) {
+export function BankInfoCard({ recipient, title }: Props) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     await Clipboard.setStringAsync(recipient.accountNumber);
@@ -51,11 +50,6 @@ export function BankInfoCard({ recipient, title, hint }: Props) {
           <Feather name={copied ? 'check' : 'copy'} size={20} color={colors.brand} />
         </IconButton>
       </View>
-      {hint ? (
-        <AppText variant="caption" color={colors.textSecondary}>
-          {hint}
-        </AppText>
-      ) : null}
       {copied ? (
         <AppText variant="captionStrong" color={colors.brand}>
           Đã sao chép số tài khoản

@@ -5,7 +5,6 @@ import { container } from '@/core/di/container';
 import { useAppSelector } from '@/core/store/hooks';
 import { AppText } from '@/shared/components/AppText';
 import { Button } from '@/shared/components/Button';
-import { Card } from '@/shared/components/Card';
 import { ErrorText, Screen } from '@/shared/components/Screen';
 import { SkeletonList } from '@/shared/components/Skeleton';
 import { TopBar } from '@/shared/components/TopBar';
@@ -13,9 +12,9 @@ import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { hapticSuccess } from '@/shared/motion/haptics';
 import { colors, space } from '@/shared/theme';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
-import { VietQRViewer } from '@/shared/vietqr/VietQRViewer';
 import type { PaymentQr } from '../../domain/entities/PaymentQr';
 import { BankInfoCard } from '../components/BankInfoCard';
+import { PaymentQrCard } from '../components/PaymentQrCard';
 
 interface Props {
   groupId: string;
@@ -77,7 +76,9 @@ export function PaymentQrScreen({ groupId, toUserId, amount, expenseId }: Props)
         <AppText variant="caption" color={colors.textSecondary}>
           {qr ? `Chuyển cho ${qr.recipient.accountHolder}` : 'Số tiền'}
         </AppText>
-        <AppText variant="amountL">{formatCurrency(amount)}</AppText>
+        <AppText variant="amountL" fit>
+          {formatCurrency(amount)}
+        </AppText>
       </View>
       <ErrorText
         message={load.error ?? confirm.error}
@@ -86,12 +87,7 @@ export function PaymentQrScreen({ groupId, toUserId, amount, expenseId }: Props)
       {!qr && load.loading ? <SkeletonList /> : null}
       {qr ? (
         <>
-          <Card>
-            <VietQRViewer value={qr.payload} />
-            <AppText variant="caption" color={colors.textSecondary} align="center">
-              Mở app ngân hàng, chọn quét QR. Số tiền và nội dung đã được điền sẵn.
-            </AppText>
-          </Card>
+          <PaymentQrCard payload={qr.payload} />
           <BankInfoCard recipient={qr.recipient} />
           <AppText variant="caption" color={colors.textSecondary} align="center">
             Chuyển xong, bấm “Tôi đã chuyển tiền” để người nhận xác nhận.
