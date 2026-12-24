@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
 import type { Expense } from '@/features/expense/domain/entities/Expense';
@@ -36,16 +36,21 @@ export function ReceivedScreen({ groupId, fromUserId, amount, expenseId }: Props
   } | null>(null);
   const load = useAsyncAction();
 
+  const reload = useCallback(
+    () =>
+      load.run(async () => {
+        const [group, balances, expense] = await Promise.all([
+          container.group.detail.execute(groupId),
+          container.group.balances.execute(groupId),
+          expenseId ? container.expense.get.execute(groupId, expenseId) : null,
+        ]);
+        setData({ group, balances, expense: expense && applyGroupOffset(expense, balances) });
+      }),
+    [groupId, expenseId, load.run],
+  );
   useEffect(() => {
-    void load.run(async () => {
-      const [group, balances, expense] = await Promise.all([
-        container.group.detail.execute(groupId),
-        container.group.balances.execute(groupId),
-        expenseId ? container.expense.get.execute(groupId, expenseId) : null,
-      ]);
-      setData({ group, balances, expense: expense && applyGroupOffset(expense, balances) });
-    });
-  }, [groupId, expenseId, load.run]);
+    void reload();
+  }, [reload]);
 
   const receipt = data ? receiptOf(fromUserId, data.balances, data.expense) : null;
   const name = data?.group.members.find((m) => m.id === fromUserId)?.displayName ?? '…';
@@ -80,7 +85,7 @@ export function ReceivedScreen({ groupId, fromUserId, amount, expenseId }: Props
           </AppText>
         ) : null}
       </View>
-      <ErrorText message={load.error} />
+      <ErrorText message={load.error} onRetry={() => void reload()} />
       {data && receipt ? (
         <Card style={styles.card}>
           <View style={styles.row}>

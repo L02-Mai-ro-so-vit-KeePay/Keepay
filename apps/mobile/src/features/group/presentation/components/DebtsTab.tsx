@@ -18,7 +18,6 @@ import { EmptyState } from '@/shared/components/EmptyState';
 import { ListRow } from '@/shared/components/ListRow';
 import { ErrorText } from '@/shared/components/Screen';
 import { SectionHeader } from '@/shared/components/SectionHeader';
-import { StatusBadge } from '@/shared/components/StatusBadge';
 import { showToast } from '@/shared/components/Toast';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { hapticSuccess } from '@/shared/motion/haptics';
@@ -71,7 +70,7 @@ export function DebtsTab({ groupId, groupName, meId, balances, nameOf, onChanged
                 title={`${who(p.fromUserId)} báo đã chuyển cho ${p.toUserId === meId ? 'bạn' : nameOf(p.toUserId)}`}
                 subtitle={`${formatCurrency(p.amount)} · ${timeAgo(p.createdAt)}`}
                 trailing={
-                  p.toUserId === meId ? undefined : p.fromUserId === meId ? (
+                  p.fromUserId === meId ? (
                     <Button
                       compact
                       variant="danger"
@@ -84,9 +83,7 @@ export function DebtsTab({ groupId, groupName, meId, balances, nameOf, onChanged
                         })
                       }
                     />
-                  ) : (
-                    <StatusBadge tone="pending" label="Đang chờ" />
-                  )
+                  ) : undefined
                 }
               />
               {p.toUserId === meId ? (

@@ -1,6 +1,9 @@
 import { StyleSheet, View } from 'react-native';
+import { SvgXml } from 'react-native-svg';
+import { mascots } from '../mascot/mascots';
 import { colors, radius } from '../theme';
 import { initialsOf } from '../utils/initials';
+import { pickById } from '../utils/pickById';
 import { AppText } from './AppText';
 
 const backgrounds = [
@@ -11,27 +14,31 @@ const backgrounds = [
   colors.negativeSoft,
 ];
 
-/** Cùng một id luôn ra cùng một màu nền, để mỗi người dễ nhận ra trong mọi màn hình. */
-function backgroundFor(id: string): string {
-  let h = 0;
-  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return backgrounds[h % backgrounds.length]!;
-}
+/** Ghép linh vật với màu nền để hai người trùng linh vật vẫn thường khác màu. */
+const looks = mascots.flatMap((svg) => backgrounds.map((background) => ({ svg, background })));
 
 interface Props {
   id: string;
   name: string;
   size?: number;
+  /** Nhóm dùng chữ cái đầu của tên; người dùng linh vật. */
+  kind?: 'person' | 'group';
 }
 
-/** Avatar chữ cái đầu; màu nền cố định theo id. */
-export function Avatar({ id, name, size = 44 }: Props) {
+/** Avatar cố định theo id: linh vật cho người, chữ cái đầu trên nền màu cho nhóm. */
+export function Avatar({ id, name, size = 44, kind = 'person' }: Props) {
+  const look = kind === 'person' ? pickById(id, looks) : null;
+  const backgroundColor = look ? look.background : pickById(id, backgrounds);
   return (
     <View
       accessibilityLabel={name}
-      style={[styles.base, { width: size, height: size, backgroundColor: backgroundFor(id) }]}
+      style={[styles.base, { width: size, height: size, backgroundColor }]}
     >
-      <AppText variant={size >= 44 ? 'captionStrong' : 'microAvatar'}>{initialsOf(name)}</AppText>
+      {look ? (
+        <SvgXml xml={look.svg} width={size} height={size} />
+      ) : (
+        <AppText variant={size >= 44 ? 'captionStrong' : 'microAvatar'}>{initialsOf(name)}</AppText>
+      )}
     </View>
   );
 }

@@ -21,7 +21,6 @@ import { hapticSuccess } from '@/shared/motion/haptics';
 import { animateNextLayout } from '@/shared/motion/motion';
 import { colors, radius, space } from '@/shared/theme';
 import { formatCurrency, formatSignedCurrency } from '@/shared/utils/formatCurrency';
-import { timeAgo } from '@/shared/utils/timeAgo';
 import type { Summary } from '../../domain/entities/Summary';
 import { greetingFor, pendingCount } from '../../domain/usecases/summary.usecases';
 
@@ -95,7 +94,7 @@ export function HomeScreen() {
               Bạn sẽ nhận
             </AppText>
             <AppText variant="h2" color={colors.onBrand}>
-              {formatSignedCurrency(summary?.toReceive ?? 0)}
+              {summary ? formatSignedCurrency(summary.toReceive) : '—'}
             </AppText>
           </View>
           <View style={styles.totalCard}>
@@ -103,7 +102,7 @@ export function HomeScreen() {
               Bạn cần trả
             </AppText>
             <AppText variant="h2" color={colors.accent}>
-              {formatSignedCurrency(-(summary?.toPay ?? 0))}
+              {summary ? formatSignedCurrency(-summary.toPay) : '—'}
             </AppText>
           </View>
         </View>
@@ -120,7 +119,10 @@ export function HomeScreen() {
       </View>
 
       <View style={styles.body}>
-        <ErrorText message={load.error ?? confirm.error} />
+        <ErrorText
+          message={load.error ?? confirm.error}
+          onRetry={load.error ? () => void reload() : undefined}
+        />
         {!summary && load.loading ? <SkeletonList /> : null}
 
         {summary && count > 0 ? (
@@ -141,8 +143,8 @@ export function HomeScreen() {
               >
                 <ListRow
                   leading={<Avatar id={a.fromUserId} name={a.fromName} />}
-                  title={`${a.fromName} báo đã chuyển ${formatCurrency(a.amount)}`}
-                  subtitle={`${a.groupName} · ${timeAgo(a.createdAt)}`}
+                  title={`${a.fromName} báo đã chuyển`}
+                  subtitle={`${formatCurrency(a.amount)} · ${a.groupName}`}
                   trailing={
                     <Button
                       compact
@@ -159,8 +161,8 @@ export function HomeScreen() {
               <Card key={`${a.groupId}-${a.toUserId}`}>
                 <ListRow
                   leading={<Avatar id={a.toUserId} name={a.toName} />}
-                  title={`Bạn cần trả ${a.toName} ${formatCurrency(a.amount)}`}
-                  subtitle={a.groupName}
+                  title={`Bạn cần trả ${a.toName}`}
+                  subtitle={`${formatCurrency(a.amount)} · ${a.groupName}`}
                   trailing={
                     <Button
                       compact
@@ -195,7 +197,7 @@ export function HomeScreen() {
         {summary?.groups.map((g) => (
           <Card key={g.id} onPress={() => router.push(`/group/${g.id}`)}>
             <ListRow
-              leading={<Avatar id={g.id} name={g.name} />}
+              leading={<Avatar kind="group" id={g.id} name={g.name} />}
               title={g.name}
               subtitle={`${g.memberCount} người · ${g.expenseCount} khoản`}
               amount={g.net}

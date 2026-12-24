@@ -7,6 +7,7 @@ import { EmptyState } from '@/shared/components/EmptyState';
 import { ListRow } from '@/shared/components/ListRow';
 import { ErrorText } from '@/shared/components/Screen';
 import { Sheet } from '@/shared/components/Sheet';
+import { SkeletonList } from '@/shared/components/Skeleton';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 
 interface Props {
@@ -27,14 +28,14 @@ export function AddMembersSheet({
   onAdded,
   onInviteFriends,
 }: Props) {
-  const [friends, setFriends] = useState<Friend[]>([]);
+  const [friends, setFriends] = useState<Friend[] | null>(null);
   const { loading, error, run } = useAsyncAction();
 
   useEffect(() => {
     if (visible) void run(async () => setFriends(await container.friend.list.execute()));
   }, [visible, run]);
 
-  const candidates = friends.filter((f) => !memberIds.includes(f.id));
+  const candidates = (friends ?? []).filter((f) => !memberIds.includes(f.id));
   const add = async (id: string) => {
     const ok = await run(() => container.group.addMember.execute(groupId, id));
     if (ok) onAdded();
@@ -43,7 +44,8 @@ export function AddMembersSheet({
   return (
     <Sheet visible={visible} onClose={onClose} title="Thêm bạn vào nhóm">
       <ErrorText message={error} />
-      {!loading && candidates.length === 0 ? (
+      {!friends && loading ? <SkeletonList count={2} /> : null}
+      {friends && candidates.length === 0 ? (
         <EmptyState icon="user-plus" title="Mọi người bạn đều đã trong nhóm" />
       ) : null}
       {candidates.map((f) => (

@@ -9,13 +9,14 @@ import { Stack, usePathname, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 import { store } from '@/core/store';
 import { useAppDispatch, useAppSelector } from '@/core/store/hooks';
 import { restoreSession } from '@/features/auth/store/authSlice';
+import { ErrorText } from '@/shared/components/Screen';
 import { ToastHost } from '@/shared/components/Toast';
-import { colors } from '@/shared/theme';
+import { colors, space } from '@/shared/theme';
 
 function Loading() {
   return (
@@ -38,7 +39,7 @@ function AuthGate() {
   const router = useRouter();
   const segments = useSegments();
   const pathname = usePathname();
-  const { user, status } = useAppSelector((s) => s.auth);
+  const { user, status, error } = useAppSelector((s) => s.auth);
   /** Link mời mở khi chưa đăng nhập: giữ lại để mở tiếp sau khi đăng nhập xong. */
   const pendingInvite = useRef<string | null>(null);
   const wasSignedIn = useRef(false);
@@ -48,7 +49,7 @@ function AuthGate() {
   }, [dispatch]);
 
   useEffect(() => {
-    if (status === 'idle' || status === 'restoring') return;
+    if (status === 'idle' || status === 'restoring' || status === 'unreachable') return;
     if (user) wasSignedIn.current = true;
     const inAuthGroup = segments[0] === '(auth)';
     if (!user && pathname.startsWith('/invite/')) pendingInvite.current = pathname;
@@ -60,6 +61,12 @@ function AuthGate() {
   }, [user, status, segments, pathname, router]);
 
   if (status === 'idle' || status === 'restoring') return <Loading />;
+  if (status === 'unreachable')
+    return (
+      <SafeAreaView style={{ flex: 1, padding: space.screen, backgroundColor: colors.canvas }}>
+        <ErrorText message={error} onRetry={() => void dispatch(restoreSession())} />
+      </SafeAreaView>
+    );
   return (
     <Stack
       screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}

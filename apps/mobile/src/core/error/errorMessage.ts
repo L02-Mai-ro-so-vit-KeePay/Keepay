@@ -1,11 +1,14 @@
 import axios from 'axios';
 import { AppError } from './AppError';
 
+/** Mất mạng hoặc máy chủ không trả lời; màn hình dùng chuỗi này để hiện banner ngoại tuyến. */
+export const OFFLINE_MESSAGE = 'Không kết nối được máy chủ. Vui lòng kiểm tra mạng.';
+
 /** Chuyển mọi loại lỗi (domain, axios, khác) thành thông báo thân thiện. */
 export function toErrorMessage(error: unknown): string {
   if (error instanceof AppError) return error.message;
   if (axios.isAxiosError(error)) {
-    if (!error.response) return 'Không kết nối được máy chủ. Vui lòng kiểm tra mạng.';
+    if (!error.response) return OFFLINE_MESSAGE;
     const data = error.response.data as { message?: unknown } | undefined;
     if (typeof data?.message === 'string') return data.message;
     return `Có lỗi xảy ra (${error.response.status}).`;

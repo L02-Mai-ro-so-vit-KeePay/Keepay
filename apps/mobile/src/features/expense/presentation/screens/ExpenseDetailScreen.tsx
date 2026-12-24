@@ -103,7 +103,11 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
   if (!expense || !balances)
     return (
       <Screen header={<TopBar title="Khoản chi" />}>
-        {load.loading ? <SkeletonList /> : <ErrorText message={load.error} />}
+        {load.error ? (
+          <ErrorText message={load.error} onRetry={() => void refresh()} />
+        ) : (
+          <SkeletonList />
+        )}
       </Screen>
     );
 
@@ -217,7 +221,10 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
         />
       )}
 
-      <ErrorText message={load.error ?? act.error} />
+      <ErrorText
+        message={load.error ?? act.error}
+        onRetry={load.error ? () => void refresh() : undefined}
+      />
 
       {expense.billImageUrl ? (
         <Card

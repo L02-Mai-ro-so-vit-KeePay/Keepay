@@ -62,13 +62,18 @@ describe('RestoreSessionUseCase', () => {
     const { repo, store } = fakes();
     await expect(new RestoreSessionUseCase(repo, store).execute()).resolves.toEqual(user);
   });
-  it('token hết hạn (me() lỗi) -> xoá token và trả null', async () => {
-    const { repo, store } = fakes({
-      me: vi.fn(async () => {
-        throw new Error('401');
-      }),
-    });
+  it('token bị từ chối -> xoá token và trả null', async () => {
+    const { repo, store } = fakes({ me: vi.fn(async () => null) });
     await expect(new RestoreSessionUseCase(repo, store).execute()).resolves.toBeNull();
     expect(store.clear).toHaveBeenCalled();
+  });
+  it('mất mạng -> báo lỗi nhưng giữ token', async () => {
+    const { repo, store } = fakes({
+      me: vi.fn(async () => {
+        throw new Error('Network Error');
+      }),
+    });
+    await expect(new RestoreSessionUseCase(repo, store).execute()).rejects.toThrow('Network Error');
+    expect(store.clear).not.toHaveBeenCalled();
   });
 });

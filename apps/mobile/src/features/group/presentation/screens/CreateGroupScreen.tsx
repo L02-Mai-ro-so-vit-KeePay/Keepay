@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { container } from '@/core/di/container';
 import type { Friend } from '@/features/friend/domain/entities/Friend';
 import { AppText } from '@/shared/components/AppText';
@@ -27,9 +27,13 @@ export function CreateGroupScreen() {
   const create = useAsyncAction();
   const runLoad = load.run;
 
+  const reload = useCallback(
+    () => runLoad(async () => setFriends(await container.friend.list.execute())),
+    [runLoad],
+  );
   useEffect(() => {
-    void runLoad(async () => setFriends(await container.friend.list.execute()));
-  }, [runLoad]);
+    void reload();
+  }, [reload]);
 
   const toggle = (id: string) =>
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
@@ -58,7 +62,10 @@ export function CreateGroupScreen() {
         onChangeText={setName}
         placeholder="VD: Đà Lạt cuối tuần"
       />
-      <ErrorText message={load.error ?? create.error} />
+      <ErrorText
+        message={load.error ?? create.error}
+        onRetry={load.error ? () => void reload() : undefined}
+      />
       <SectionHeader title="Chọn bạn bè" />
       {!friends && load.loading ? <SkeletonList /> : null}
       {friends && friends.length === 0 ? (

@@ -1,6 +1,6 @@
 import { BANK_BINS } from '@keepay/shared';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { container } from '@/core/di/container';
 import { AppText } from '@/shared/components/AppText';
 import { Button } from '@/shared/components/Button';
@@ -24,15 +24,20 @@ export function BankAccountScreen() {
   const save = useAsyncAction();
   const runLoad = load.run;
 
+  const reload = useCallback(
+    () =>
+      runLoad(async () => {
+        const { bankAccount } = await container.profile.get.execute();
+        if (!bankAccount) return;
+        setBankBin(bankAccount.bankBin);
+        setAccountNumber(bankAccount.accountNumber);
+        setAccountHolder(bankAccount.accountHolder);
+      }),
+    [runLoad],
+  );
   useEffect(() => {
-    void runLoad(async () => {
-      const { bankAccount } = await container.profile.get.execute();
-      if (!bankAccount) return;
-      setBankBin(bankAccount.bankBin);
-      setAccountNumber(bankAccount.accountNumber);
-      setAccountHolder(bankAccount.accountHolder);
-    });
-  }, [runLoad]);
+    void reload();
+  }, [reload]);
 
   const submit = async () => {
     const ok = await save.run(async () => {
@@ -83,7 +88,10 @@ export function BankAccountScreen() {
         onChangeText={setAccountHolder}
         autoCapitalize="characters"
       />
-      <ErrorText message={load.error ?? save.error} />
+      <ErrorText
+        message={load.error ?? save.error}
+        onRetry={load.error ? () => void reload() : undefined}
+      />
     </Screen>
   );
 }

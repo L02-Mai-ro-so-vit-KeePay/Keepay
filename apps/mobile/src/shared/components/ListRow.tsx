@@ -32,7 +32,7 @@ export function ListRow({
     <View style={styles.row}>
       {leading}
       <View style={styles.main}>
-        <AppText variant="title" numberOfLines={1}>
+        <AppText variant="title" numberOfLines={2}>
           {title}
         </AppText>
         {subtitle ? (

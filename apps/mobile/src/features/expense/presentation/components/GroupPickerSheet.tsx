@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { container } from '@/core/di/container';
 import type { Group } from '@/features/group/domain/entities/Group';
 import { Avatar } from '@/shared/components/Avatar';
@@ -22,13 +22,17 @@ export function GroupPickerSheet({ visible, onClose, onPick, onCreateGroup }: Pr
   const [groups, setGroups] = useState<Group[] | null>(null);
   const { loading, error, run } = useAsyncAction();
 
+  const reload = useCallback(
+    () => run(async () => setGroups(await container.group.list.execute())),
+    [run],
+  );
   useEffect(() => {
-    if (visible) void run(async () => setGroups(await container.group.list.execute()));
-  }, [visible, run]);
+    if (visible) void reload();
+  }, [visible, reload]);
 
   return (
     <Sheet visible={visible} onClose={onClose} title="Ghi khoản chi cho nhóm nào?">
-      <ErrorText message={error} />
+      <ErrorText message={error} onRetry={() => void reload()} />
       {loading && !groups ? <SkeletonList count={2} /> : null}
       {groups && groups.length === 0 ? (
         <EmptyState icon="users" title="Bạn chưa có nhóm nào" />
@@ -36,7 +40,7 @@ export function GroupPickerSheet({ visible, onClose, onPick, onCreateGroup }: Pr
       {groups?.map((g) => (
         <ListRow
           key={g.id}
-          leading={<Avatar id={g.id} name={g.name} />}
+          leading={<Avatar kind="group" id={g.id} name={g.name} />}
           title={g.name}
           subtitle={`${g.memberIds.length} người`}
           onPress={() => onPick(g.id)}
