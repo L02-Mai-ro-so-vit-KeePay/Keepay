@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SettlementRepository } from '../repositories/SettlementRepository';
-import { GetPaymentQrUseCase, RecordSettlementUseCase } from './settlement.usecases';
+import {
+  CancelSettlementUseCase,
+  GetPaymentQrUseCase,
+  RecordSettlementUseCase,
+  RespondSettlementUseCase,
+} from './settlement.usecases';
 
 const repo = () =>
   ({
@@ -29,4 +34,17 @@ describe('settlement use cases', () => {
     expect(r.requestPaymentQr).not.toHaveBeenCalled();
     expect(r.record).not.toHaveBeenCalled();
   });
+});
+
+it('xác nhận, báo chưa nhận, huỷ: đúng nhóm và đúng lần trả', async () => {
+  const fns = { respond: vi.fn(async () => {}), cancel: vi.fn(async () => {}) };
+  const r = fns as unknown as SettlementRepository;
+  await new RespondSettlementUseCase(r).execute('g1', 's1', 'confirm');
+  await new RespondSettlementUseCase(r).execute('g1', 's2', 'reject');
+  expect(fns.respond.mock.calls).toEqual([
+    ['g1', 's1', 'confirm'],
+    ['g1', 's2', 'reject'],
+  ]);
+  expect(await new CancelSettlementUseCase(r).execute('g1', 's3')).toBe(true);
+  expect(fns.cancel).toHaveBeenCalledWith('g1', 's3');
 });

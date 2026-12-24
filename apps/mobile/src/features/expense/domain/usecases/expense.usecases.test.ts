@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AppError } from '@/core/error/AppError';
 import type { ExpenseRepository } from '../repositories/ExpenseRepository';
-import { CreateExpenseUseCase, UpdateExpenseUseCase } from './expense.usecases';
+import {
+  CreateExpenseUseCase,
+  DeleteExpenseUseCase,
+  GetExpenseUseCase,
+  ListExpensesUseCase,
+  UpdateExpenseUseCase,
+  UploadBillUseCase,
+} from './expense.usecases';
 
 function fakeRepo() {
   const create = vi.fn(async (groupId: string, input: unknown) => ({
@@ -157,4 +164,22 @@ describe('UpdateExpenseUseCase', () => {
     expect(() => uc.execute('e1', { ...cmd, amount: 0 })).toThrow(AppError);
     expect(update).not.toHaveBeenCalled();
   });
+});
+
+it('xem, xoá, tải ảnh: đúng nhóm, đúng khoản chi', async () => {
+  const fns = {
+    get: vi.fn(async () => 'khoản chi'),
+    list: vi.fn(async () => ['khoản chi']),
+    remove: vi.fn(async () => {}),
+    uploadBill: vi.fn(async () => 'https://anh'),
+  };
+  const repo = fns as unknown as ExpenseRepository;
+  expect(await new GetExpenseUseCase(repo).execute('g1', 'e1')).toBe('khoản chi');
+  expect(fns.get).toHaveBeenCalledWith('g1', 'e1');
+  expect(await new ListExpensesUseCase(repo).execute('g1')).toEqual(['khoản chi']);
+  expect(fns.list).toHaveBeenCalledWith('g1');
+  expect(await new DeleteExpenseUseCase(repo).execute('g1', 'e1')).toBe(true);
+  expect(fns.remove).toHaveBeenCalledWith('g1', 'e1');
+  expect(await new UploadBillUseCase(repo).execute('file:///bill.jpg')).toBe('https://anh');
+  expect(fns.uploadBill).toHaveBeenCalledWith('file:///bill.jpg');
 });
