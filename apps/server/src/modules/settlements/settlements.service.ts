@@ -108,6 +108,40 @@ export class SettlementsService {
     return updated;
   }
 
+  /** Người trả bấm nhầm: xoá hẳn lần báo, vì chưa ai xác nhận nên không cần giữ trong lịch sử. */
+  async cancel(groupId: string, settlementId: string, actorId: string): Promise<void> {
+    await this.groups.requireMember(groupId, actorId);
+    const settlement = await this.settlements.findById(settlementId);
+    if (!settlement || settlement.groupId !== groupId)
+      throw new NotFoundException('Không tìm thấy lần thanh toán');
+    if (settlement.fromUserId !== actorId)
+      throw new ForbiddenException('Chỉ người báo chuyển mới được huỷ');
+    if (!(await this.settlements.removePending(settlementId)))
+      throw new ConflictException(
+        'Người nhận đã trả lời lần báo chuyển này nên không huỷ được nữa',
+      );
+    void this.notifyCancelled(settlement);
+  }
+
+  /** Không kèm settlementId vì lần trả đã bị xoá. */
+  private async notifyCancelled(s: SettlementRecord) {
+    const [sender] = await this.users.findManyByIds([s.fromUserId]);
+    await this.notifications.notifyEach([
+      {
+        userId: s.toUserId,
+        notice: {
+          title: 'Đã huỷ báo chuyển',
+          body: `${sender?.displayName ?? 'Ai đó'} báo nhầm, chưa chuyển ${formatCurrency(s.amount)} cho bạn`,
+          data: {
+            type: 'settlement',
+            groupId: s.groupId,
+            ...(s.expenseId ? { expenseId: s.expenseId } : {}),
+          },
+        },
+      },
+    ]);
+  }
+
   /** Báo cho bên còn lại: người nhận khi có lần trả chờ xác nhận, người trả khi có kết quả. */
   private async notifyOther(s: SettlementRecord, actorId: string) {
     const otherId = actorId === s.toUserId ? s.fromUserId : s.toUserId;

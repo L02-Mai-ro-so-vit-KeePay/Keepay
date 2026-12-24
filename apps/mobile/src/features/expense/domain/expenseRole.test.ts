@@ -48,7 +48,19 @@ describe('roleIn', () => {
       'b',
       1000,
     );
-    expect(r).toEqual({ kind: 'debtor', share: 300, pending: 50, remaining: 150 });
+    expect(r).toMatchObject({ kind: 'debtor', share: 300, pending: 50, remaining: 150 });
+  });
+  it('người nợ: chỉ lần của mình còn chờ mới huỷ được', () => {
+    const r = roleIn(
+      expense([
+        settlement({ id: 'cho' }),
+        settlement({ id: 'xong', status: 'CONFIRMED' }),
+        settlement({ id: 'nguoi-khac', fromUserId: 'c' }),
+      ]),
+      'b',
+      1000,
+    );
+    expect(r.kind === 'debtor' && r.waiting.map((s) => s.id)).toEqual(['cho']);
   });
   it('không bao giờ âm khi chuyển dư', () => {
     const r = roleIn(expense([settlement({ amount: 500, status: 'CONFIRMED' })]), 'b', 1000);

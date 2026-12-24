@@ -723,5 +723,43 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
       await del(id, an.token).expect(204);
       await pay(id).expect(400);
     });
+
+    it('huỷ báo chuyển: chỉ người báo, khi còn chờ; huỷ xong nợ và quyền sửa trở lại', async () => {
+      const id = await newExpense();
+      const drop = (sid: string, token: string) =>
+        http().delete(`/groups/${groupId}/settlements/${sid}`).set(auth(token));
+      const payable = async () =>
+        (
+          await http().get(`/groups/${groupId}/balances`).set(auth(an.token)).expect(200)
+        ).body.payable.find((d: { fromUserId: string }) => d.fromUserId === ben.id)?.amount ?? 0;
+      await http()
+        .post('/users/me/push-tokens')
+        .set(auth(an.token))
+        .send({ token: tokenOf('an') })
+        .expect(204);
+
+      const owed = await payable();
+      const paid = await pay(id).expect(201);
+      expect(await payable()).toBe(owed - 100);
+      await drop(paid.body.id, an.token).expect(403);
+      push.sent = [];
+      await drop(paid.body.id, ben.token).expect(204);
+      const [msg] = await sentTo(tokenOf('an'));
+      expect(msg).toMatchObject({
+        body: 'ben báo nhầm, chưa chuyển 100đ cho bạn',
+        data: { type: 'settlement', groupId, expenseId: id },
+      });
+      expect(await payable()).toBe(owed);
+      await drop(paid.body.id, ben.token).expect(404);
+      await put(id, an.token, body({ [an.id]: 200, [ben.id]: 100 })).expect(200);
+
+      // Người nhận đã xác nhận thì không rút lại được.
+      const again = await pay(id).expect(201);
+      await http()
+        .post(`/groups/${groupId}/settlements/${again.body.id}/confirm`)
+        .set(auth(an.token))
+        .expect(200);
+      await drop(again.body.id, ben.token).expect(409);
+    });
   });
 });

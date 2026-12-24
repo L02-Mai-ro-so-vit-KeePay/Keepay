@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
 import {
   createSettlementSchema,
   paymentQrSchema,
@@ -42,6 +42,16 @@ export class SettlementsController {
     @Param('settlementId') settlementId: string,
   ) {
     return this.settlements.reject(groupId, settlementId, user.id);
+  }
+
+  @Delete('settlements/:settlementId')
+  @HttpCode(204)
+  cancel(
+    @CurrentUser() user: AuthUser,
+    @Param('groupId') groupId: string,
+    @Param('settlementId') settlementId: string,
+  ) {
+    return this.settlements.cancel(groupId, settlementId, user.id);
   }
 
   @Post('payment-qr')

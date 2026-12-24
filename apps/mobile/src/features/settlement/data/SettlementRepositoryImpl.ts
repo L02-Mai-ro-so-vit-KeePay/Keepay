@@ -17,4 +17,7 @@ export class SettlementRepositoryImpl implements SettlementRepository {
       .post<Settlement>(`/groups/${groupId}/settlements/${settlementId}/${action}`)
       .then((r) => r.data);
   }
+  async cancel(groupId: string, settlementId: string) {
+    await this.http.delete(`/groups/${groupId}/settlements/${settlementId}`);
+  }
 }

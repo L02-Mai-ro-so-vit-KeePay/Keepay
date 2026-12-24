@@ -25,3 +25,12 @@ export class RespondSettlementUseCase {
     return this.repo.respond(groupId, settlementId, action);
   }
 }
+
+/** Người trả rút lại lần báo chuyển bấm nhầm, khi người nhận chưa trả lời. */
+export class CancelSettlementUseCase {
+  constructor(private readonly repo: SettlementRepository) {}
+  async execute(groupId: string, settlementId: string) {
+    await this.repo.cancel(groupId, settlementId);
+    return true;
+  }
+}

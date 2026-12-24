@@ -10,6 +10,10 @@ import type { PaymentQr } from '@/features/settlement/domain/entities/PaymentQr'
 import { BankInfoCard } from '@/features/settlement/presentation/components/BankInfoCard';
 import { receivedRoute } from '@/features/settlement/domain/receivedRoute';
 import {
+  CancelReportSheet,
+  type CancelTarget,
+} from '@/features/settlement/presentation/components/CancelReportSheet';
+import {
   ReminderSheet,
   type ReminderTarget,
 } from '@/features/settlement/presentation/components/ReminderSheet';
@@ -17,6 +21,7 @@ import { ReportPaidSheet } from '@/features/settlement/presentation/components/R
 import { AppText } from '@/shared/components/AppText';
 import { Button } from '@/shared/components/Button';
 import { Card } from '@/shared/components/Card';
+import { ListRow } from '@/shared/components/ListRow';
 import { ErrorText, Screen } from '@/shared/components/Screen';
 import { Sheet } from '@/shared/components/Sheet';
 import { SkeletonList } from '@/shared/components/Skeleton';
@@ -49,6 +54,7 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
   const [members, setMembers] = useState<GroupMember[]>([]);
   const [recipient, setRecipient] = useState<PaymentQr['recipient'] | null>(null);
   const [bankMissing, setBankMissing] = useState(false);
+  const [cancelling, setCancelling] = useState<CancelTarget | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [remind, setRemind] = useState<ReminderTarget | null>(null);
@@ -248,6 +254,31 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
         ) : null
       ) : null}
 
+      {role.kind === 'debtor'
+        ? role.waiting.map((s) => (
+            <Card key={s.id}>
+              <ListRow
+                title={`Bạn báo đã chuyển ${formatCurrency(s.amount)}`}
+                subtitle={shortDate(s.createdAt)}
+                trailing={
+                  <Button
+                    compact
+                    variant="danger"
+                    title="Huỷ"
+                    onPress={() =>
+                      setCancelling({
+                        settlementId: s.id,
+                        amount: s.amount,
+                        recipientName: payerName,
+                      })
+                    }
+                  />
+                }
+              />
+            </Card>
+          ))
+        : null}
+
       <AppText variant="h3">{role.kind === 'payer' ? 'Ai đã trả' : 'Phần của từng người'}</AppText>
       <View style={styles.list}>
         {expense.splits
@@ -327,6 +358,13 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
           ) : null}
         </Pressable>
       </Modal>
+
+      <CancelReportSheet
+        groupId={groupId}
+        target={cancelling}
+        onClose={() => setCancelling(null)}
+        onCancelled={() => void refresh()}
+      />
 
       <ReminderSheet target={remind} onClose={() => setRemind(null)} />
 

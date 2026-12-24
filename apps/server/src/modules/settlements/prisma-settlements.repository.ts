@@ -77,4 +77,8 @@ export class PrismaSettlementsRepository extends SettlementsRepository {
     });
     return count === 1 ? this.findById(id) : null;
   }
+  async removePending(id: string): Promise<boolean> {
+    const { count } = await this.prisma.settlement.deleteMany({ where: { id, status: 'PENDING' } });
+    return count === 1;
+  }
 }
