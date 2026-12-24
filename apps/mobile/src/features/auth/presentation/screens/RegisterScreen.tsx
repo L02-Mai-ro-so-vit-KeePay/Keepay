@@ -1,10 +1,10 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAppDispatch, useAppSelector } from '@/core/store/hooks';
 import { Button } from '@/shared/components/Button';
 import { ErrorText, Screen } from '@/shared/components/Screen';
 import { TextField } from '@/shared/components/TextField';
-import { register } from '../../store/authSlice';
+import { clearAuthError, register } from '../../store/authSlice';
 import { AuthHeader } from '../components/AuthHeader';
 
 export function RegisterScreen() {
@@ -15,6 +15,11 @@ export function RegisterScreen() {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [hidingPassword, setHidingPassword] = useState(false);
+
+  // Lỗi nằm trong store dùng chung với màn kia nên phải xoá khi mở màn này.
+  useEffect(() => {
+    dispatch(clearAuthError());
+  }, [dispatch]);
 
   return (
     <Screen
