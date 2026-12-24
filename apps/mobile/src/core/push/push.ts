@@ -30,14 +30,15 @@ export async function pushPermission(): Promise<PushPermission> {
  */
 export async function obtainPushToken(ask: boolean): Promise<string | null> {
   if (!Device.isDevice) return null;
-  let { granted } = await Notifications.getPermissionsAsync();
-  if (!granted && ask) granted = (await Notifications.requestPermissionsAsync()).granted;
-  if (!granted) return null;
+  // Android 13 chỉ hiện hộp thoại xin quyền khi app đã có ít nhất một kênh thông báo.
   if (Platform.OS === 'android')
     await Notifications.setNotificationChannelAsync('default', {
       name: 'Mặc định',
       importance: Notifications.AndroidImportance.DEFAULT,
     });
+  let { granted } = await Notifications.getPermissionsAsync();
+  if (!granted && ask) granted = (await Notifications.requestPermissionsAsync()).granted;
+  if (!granted) return null;
   const projectId =
     Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId ?? undefined;
   try {

@@ -8,6 +8,7 @@ import { useAppSelector } from '@/core/store/hooks';
 import type { Balances, GroupMember } from '@/features/group/domain/entities/Group';
 import type { PaymentQr } from '@/features/settlement/domain/entities/PaymentQr';
 import { BankInfoCard } from '@/features/settlement/presentation/components/BankInfoCard';
+import { PaymentQrCard } from '@/features/settlement/presentation/components/PaymentQrCard';
 import { receivedRoute } from '@/features/settlement/domain/receivedRoute';
 import {
   CancelReportSheet,
@@ -52,7 +53,7 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
   const [expense, setExpense] = useState<Expense | null>(null);
   const [balances, setBalances] = useState<Balances | null>(null);
   const [members, setMembers] = useState<GroupMember[]>([]);
-  const [recipient, setRecipient] = useState<PaymentQr['recipient'] | null>(null);
+  const [qr, setQr] = useState<PaymentQr | null>(null);
   const [bankMissing, setBankMissing] = useState(false);
   const [cancelling, setCancelling] = useState<CancelTarget | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -76,13 +77,14 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
         setMembers(g.members);
         const role = roleIn(e, meId, owedInGroup(b, meId));
         if (role.kind !== 'debtor' || role.remaining === 0) return;
-        // Lấy thông tin ngân hàng của người trả hộ qua API QR; lỗi = họ chưa thêm tài khoản.
+        // API QR lỗi = người trả hộ chưa thêm tài khoản ngân hàng.
         try {
-          const qr = await container.settlement.paymentQr.execute(groupId, {
-            toUserId: e.paidById,
-            amount: role.remaining,
-          });
-          setRecipient(qr.recipient);
+          setQr(
+            await container.settlement.paymentQr.execute(groupId, {
+              toUserId: e.paidById,
+              amount: role.remaining,
+            }),
+          );
           setBankMissing(false);
         } catch {
           setBankMissing(true);
@@ -160,25 +162,7 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
 
   const footer =
     role.kind === 'debtor' && role.remaining > 0 ? (
-      <>
-        <Button
-          variant="action"
-          icon="arrow-right"
-          title={`Trả ${formatCurrency(role.remaining)} ngay`}
-          disabled={bankMissing}
-          onPress={() =>
-            router.push(
-              `/group/${groupId}/settle?toUserId=${expense.paidById}&amount=${role.remaining}&expenseId=${expenseId}`,
-            )
-          }
-        />
-        <Button
-          variant="secondary"
-          icon="check"
-          title="Tôi đã chuyển"
-          onPress={() => setReportOpen(true)}
-        />
-      </>
+      <Button icon="check" title="Tôi đã chuyển" onPress={() => setReportOpen(true)} />
     ) : undefined;
 
   return (
@@ -252,12 +236,11 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
               “Tôi đã chuyển”.
             </AppText>
           </Card>
-        ) : recipient ? (
-          <BankInfoCard
-            recipient={recipient}
-            title={`Chuyển khoản cho ${payerName}`}
-            hint="Bấm nút trả bên dưới để mở mã VietQR đã điền sẵn số tiền."
-          />
+        ) : qr ? (
+          <>
+            <PaymentQrCard payload={qr.payload} />
+            <BankInfoCard recipient={qr.recipient} title={`Chuyển khoản cho ${payerName}`} />
+          </>
         ) : null
       ) : null}
 

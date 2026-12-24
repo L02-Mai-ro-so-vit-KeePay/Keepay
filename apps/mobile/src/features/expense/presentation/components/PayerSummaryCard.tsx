@@ -28,7 +28,7 @@ export function PayerSummaryCard({ expense }: { expense: Expense }) {
         Đã nhận
       </AppText>
       <View style={styles.amounts}>
-        <AppText variant="amountL" color={colors.onBrand}>
+        <AppText variant="amountL" fit color={colors.onBrand}>
           {formatCurrency(received)}
         </AppText>
         <AppText variant="captionStrong" color={colors.positiveSoft}>

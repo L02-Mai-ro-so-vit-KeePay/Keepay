@@ -200,7 +200,7 @@ export function CreateExpenseScreen({ groupId, expenseId }: Props) {
             <AppText variant="caption" color={colors.textSecondary}>
               Tổng số tiền
             </AppText>
-            <AppText variant="amountL" accessibilityLiveRegion="polite">
+            <AppText variant="amountL" fit accessibilityLiveRegion="polite">
               {formatCurrency(amount)}
             </AppText>
           </View>
