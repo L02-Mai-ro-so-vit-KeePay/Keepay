@@ -4,13 +4,14 @@ import {
   Post,
   Req,
   UploadedFile,
-  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { memoryStorage } from 'multer';
-import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { uploadResult } from '../../common/openapi/responses';
+import { ApiResult, RequireAuth } from '../../common/openapi/zod-openapi';
 import { loadEnv } from '../../config/env';
 import { FileStorage } from './file-storage';
 import { detectImageType } from './image-type';
@@ -18,12 +19,22 @@ import { detectImageType } from './image-type';
 /** App đã nén ảnh trước khi gửi; giới hạn này chỉ chặn file bất thường. */
 export const MAX_BILL_BYTES = 5 * 1024 * 1024;
 
+@ApiTags('Khoản chi')
 @Controller('uploads')
-@UseGuards(JwtAuthGuard)
+@RequireAuth()
 export class UploadsController {
   constructor(private readonly storage: FileStorage) {}
 
   @Post('bills')
+  @ApiResult('Tải ảnh hoá đơn lên (JPEG, PNG, WebP, tối đa 5 MB)', 201, uploadResult)
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
   @UseInterceptors(
     FileInterceptor('file', {
       storage: memoryStorage(),

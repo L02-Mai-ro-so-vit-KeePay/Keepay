@@ -58,7 +58,11 @@ const initialState: AuthState = { user: null, status: 'idle', error: null };
 const authSlice = createSlice({
   name: 'auth',
   initialState,
-  reducers: {},
+  reducers: {
+    clearAuthError: (s) => {
+      s.error = null;
+    },
+  },
   extraReducers: (b) => {
     b.addCase(restoreSession.pending, (s) => {
       s.status = 'restoring';
@@ -92,4 +96,5 @@ const authSlice = createSlice({
     }
   },
 });
+export const { clearAuthError } = authSlice.actions;
 export default authSlice.reducer;
