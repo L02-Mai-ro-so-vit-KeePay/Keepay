@@ -223,6 +223,10 @@ Toàn bộ số tiền lưu dạng **số nguyên VND** (không dùng float) đ�
 
 ### API reference
 
+Tài liệu đầy đủ, gọi thử được ngay trên trang: `/docs` (local: http://localhost:3000/docs), bản JSON ở `/docs/json`.
+Body lấy từ schema trong `packages/shared`; kết quả trả về khai báo ở `apps/server/src/common/openapi/responses.ts`, lệch
+kiểu với service thì `typecheck` báo lỗi.
+
 Tất cả endpoint có prefix `/api/v1`. Route có 🔒 yêu cầu header `Authorization: Bearer <token>`.
 
 | Method    | Path                                                   | Mô tả                                                                                           |

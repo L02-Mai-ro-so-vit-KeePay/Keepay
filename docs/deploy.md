@@ -76,3 +76,9 @@ docker run --rm -p 3000:3000 -e DATABASE_URL=postgresql://keepay:keepay@host.doc
 ```
 
 Lệnh cuối chạy migration trên database local.
+
+## Xem log
+
+Mỗi request có một dòng trong **Deploy Logs**: `GET /api/v1/groups 200 12ms user=<id> id=<mã request>`. Lỗi 500 có thêm một
+dòng `[Error] id=<mã request> ...` kèm vị trí lỗi trong code; client nhận mã này ở header `X-Request-Id`, nên tìm theo mã là
+ra đúng lỗi. Log không chứa body, token hay IP; message lỗi của Prisma bị bỏ vì có thể chứa số điện thoại, số tài khoản.
