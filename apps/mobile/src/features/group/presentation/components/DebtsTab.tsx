@@ -92,11 +92,19 @@ export function DebtsTab({ groupId, groupName, meId, balances, nameOf, onChanged
       ) : null}
 
       <SectionHeader title="Ai nợ ai" />
-      {balances.debts.length === 0 ? (
-        <EmptyState icon="check-circle" title="Mọi người đã huề" message="Không còn ai nợ ai." />
+      {balances.payable.length === 0 ? (
+        balances.pending.length > 0 ? (
+          <EmptyState
+            icon="clock"
+            title="Không còn khoản cần chuyển"
+            message="Chỉ còn chờ người nhận xác nhận."
+          />
+        ) : (
+          <EmptyState icon="check-circle" title="Mọi người đã huề" message="Không còn ai nợ ai." />
+        )
       ) : (
         <Card>
-          {balances.debts.map((d) => (
+          {balances.payable.map((d) => (
             <ListRow
               key={`${d.fromUserId}-${d.toUserId}`}
               leading={<Avatar id={d.fromUserId} name={nameOf(d.fromUserId)} />}
@@ -114,10 +122,7 @@ export function DebtsTab({ groupId, groupName, meId, balances, nameOf, onChanged
                       )
                     }
                   />
-                ) : d.toUserId === meId &&
-                  !balances.pending.some(
-                    (p) => p.fromUserId === d.fromUserId && p.toUserId === meId,
-                  ) ? (
+                ) : d.toUserId === meId ? (
                   <Button
                     compact
                     variant="accent"
@@ -138,10 +143,10 @@ export function DebtsTab({ groupId, groupName, meId, balances, nameOf, onChanged
         </Card>
       )}
       <AppText variant="caption" color={colors.textSecondary}>
-        Công nợ đã được bù trừ để mỗi người chuyển ít lần nhất. Lần trả chỉ được trừ khi người nhận
-        xác nhận.
+        Công nợ đã được bù trừ để mỗi người chuyển ít lần nhất. Danh sách này đã trừ các lần chuyển
+        đang chờ; nếu người nhận báo chưa nhận, khoản nợ sẽ hiện lại.
       </AppText>
-      {balances.debts.length > 0 ? (
+      {balances.payable.length > 0 ? (
         <Button
           variant="secondary"
           icon="share-2"

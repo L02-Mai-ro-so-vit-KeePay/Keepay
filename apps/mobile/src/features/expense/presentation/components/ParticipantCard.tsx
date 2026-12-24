@@ -1,4 +1,3 @@
-import type { SplitPaymentStatus } from '@keepay/shared';
 import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/shared/components/AppText';
 import { Avatar } from '@/shared/components/Avatar';
@@ -8,11 +7,12 @@ import { StatusBadge } from '@/shared/components/StatusBadge';
 import { colors, space } from '@/shared/theme';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
 import { shortDate } from '@/shared/utils/timeAgo';
-import type { ExpenseSettlement } from '../../domain/entities/Expense';
+import type { ExpenseSettlement, ExpenseSplit } from '../../domain/entities/Expense';
 
 const splitBadge = {
   payer: { label: 'Người trả', tone: 'neutral', icon: 'user' },
   paid: { label: 'Đã trả', tone: 'done' },
+  offset: { label: 'Đã bù trừ', tone: 'done' },
   pending: { label: 'Chờ xác nhận', tone: 'pending' },
   unpaid: { label: 'Chưa trả', tone: 'rejected' },
 } as const;
@@ -21,7 +21,7 @@ interface Props {
   userId: string;
   name: string;
   amount: number;
-  status: SplitPaymentStatus;
+  status: ExpenseSplit['status'];
   /** Ngày lần trả gần nhất được xác nhận. */
   paidAt?: string;
   /** Các lần chuyển đang chờ TÔI xác nhận; rỗng nếu tôi không phải người nhận. */

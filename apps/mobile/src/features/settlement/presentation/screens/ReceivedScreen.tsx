@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
 import type { Expense } from '@/features/expense/domain/entities/Expense';
+import { applyGroupOffset } from '@/features/expense/domain/groupOffset';
 import type { Balances, GroupDetail } from '@/features/group/domain/entities/Group';
 import { AppText } from '@/shared/components/AppText';
 import { Avatar } from '@/shared/components/Avatar';
@@ -42,7 +43,7 @@ export function ReceivedScreen({ groupId, fromUserId, amount, expenseId }: Props
         container.group.balances.execute(groupId),
         expenseId ? container.expense.get.execute(groupId, expenseId) : null,
       ]);
-      setData({ group, balances, expense });
+      setData({ group, balances, expense: expense && applyGroupOffset(expense, balances) });
     });
   }, [groupId, expenseId, load.run]);
 

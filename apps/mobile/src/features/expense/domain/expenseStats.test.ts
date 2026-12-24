@@ -25,12 +25,22 @@ describe('collectedOf', () => {
           { userId: 'c', amount: 300, paidAmount: 100, status: 'unpaid' },
         ]),
       ),
-    ).toEqual({ received: 400, expected: 600, ownShare: 300 });
+    ).toEqual({ received: 400, offset: 0, expected: 600, ownShare: 300 });
   });
   it('người trả hộ không tham gia khoản chi', () => {
     expect(
       collectedOf(expense([{ userId: 'b', amount: 300, paidAmount: 0, status: 'unpaid' }])),
-    ).toEqual({ received: 0, expected: 300, ownShare: 0 });
+    ).toEqual({ received: 0, offset: 0, expected: 300, ownShare: 0 });
+  });
+  it('phần đã bù trừ tách riêng khỏi tiền đã nhận', () => {
+    expect(
+      collectedOf(
+        expense([
+          { userId: 'b', amount: 300, paidAmount: 100, status: 'offset' },
+          { userId: 'c', amount: 300, paidAmount: 300, status: 'paid' },
+        ]),
+      ),
+    ).toMatchObject({ received: 400, offset: 200, expected: 600 });
   });
 });
 

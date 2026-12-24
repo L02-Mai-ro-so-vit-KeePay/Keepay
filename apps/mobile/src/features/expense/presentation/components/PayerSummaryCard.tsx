@@ -10,7 +10,7 @@ import { collectedOf } from '../../domain/expenseStats';
 
 /** Đầu màn "Khoản chi của bạn" (thiết kế 48): đã thu lại được bao nhiêu. */
 export function PayerSummaryCard({ expense }: { expense: Expense }) {
-  const { received, expected, ownShare } = collectedOf(expense);
+  const { received, offset, expected, ownShare } = collectedOf(expense);
   return (
     <Card tone="brand" style={styles.card}>
       <View style={styles.row}>
@@ -36,11 +36,12 @@ export function PayerSummaryCard({ expense }: { expense: Expense }) {
         </AppText>
       </View>
       <View style={styles.row}>
-        <ProgressBar onBrand value={expected > 0 ? received / expected : 1} />
+        <ProgressBar onBrand value={expected > 0 ? (received + offset) / expected : 1} />
       </View>
       <AppText variant="captionStrong" color={colors.onBrand}>
         {expense.progress.paid}/{expense.progress.total} người đã trả · phần của bạn{' '}
         {formatCurrency(ownShare)}
+        {offset > 0 ? ` · bù trừ ${formatCurrency(offset)}` : ''}
       </AppText>
     </Card>
   );

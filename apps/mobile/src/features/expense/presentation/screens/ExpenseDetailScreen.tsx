@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import { Image, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
 import { useAppSelector } from '@/core/store/hooks';
-import type { GroupMember } from '@/features/group/domain/entities/Group';
+import type { Balances, GroupMember } from '@/features/group/domain/entities/Group';
 import type { PaymentQr } from '@/features/settlement/domain/entities/PaymentQr';
 import { BankInfoCard } from '@/features/settlement/presentation/components/BankInfoCard';
 import { receivedRoute } from '@/features/settlement/domain/receivedRoute';
@@ -27,6 +27,7 @@ import { shortDate } from '@/shared/utils/timeAgo';
 import type { Expense } from '../../domain/entities/Expense';
 import { roleIn } from '../../domain/expenseRole';
 import { isEvenSplit } from '../../domain/expenseStats';
+import { applyGroupOffset, owedInGroup } from '../../domain/groupOffset';
 import { DebtorSummaryCard } from '../components/DebtorSummaryCard';
 import { ParticipantCard } from '../components/ParticipantCard';
 import { PayerSummaryCard } from '../components/PayerSummaryCard';
@@ -41,6 +42,7 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
   const router = useRouter();
   const meId = useAppSelector((s) => s.auth.user?.id) ?? '';
   const [expense, setExpense] = useState<Expense | null>(null);
+  const [balances, setBalances] = useState<Balances | null>(null);
   const [members, setMembers] = useState<GroupMember[]>([]);
   const [recipient, setRecipient] = useState<PaymentQr['recipient'] | null>(null);
   const [bankMissing, setBankMissing] = useState(false);
@@ -53,13 +55,16 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
   const refresh = useCallback(
     () =>
       load.run(async () => {
-        const [e, g] = await Promise.all([
+        const [raw, g, b] = await Promise.all([
           container.expense.get.execute(groupId, expenseId),
           container.group.detail.execute(groupId),
+          container.group.balances.execute(groupId),
         ]);
+        const e = applyGroupOffset(raw, b);
         setExpense(e);
+        setBalances(b);
         setMembers(g.members);
-        const role = roleIn(e, meId);
+        const role = roleIn(e, meId, owedInGroup(b, meId));
         if (role.kind !== 'debtor' || role.remaining === 0) return;
         // Lấy thông tin ngân hàng của người trả hộ qua API QR; lỗi = họ chưa thêm tài khoản.
         try {
@@ -85,15 +90,16 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
   const nameOf = (id: string) =>
     id === meId ? 'Bạn' : (members.find((m) => m.id === id)?.displayName ?? '…');
 
-  if (!expense)
+  if (!expense || !balances)
     return (
       <Screen header={<TopBar title="Khoản chi" />}>
         {load.loading ? <SkeletonList /> : <ErrorText message={load.error} />}
       </Screen>
     );
 
-  const role = roleIn(expense, meId);
+  const role = roleIn(expense, meId, owedInGroup(balances, meId));
   const payerName = nameOf(expense.paidById);
+  const myStatus = expense.splits.find((s) => s.userId === meId)?.status;
   const due = role.kind === 'debtor' && role.remaining > 0;
   const title =
     role.kind === 'payer' ? 'Khoản chi của bạn' : due ? 'Khoản chi cần trả' : 'Chi tiết khoản chi';
@@ -174,7 +180,11 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
                 ? 'Bạn cần trả'
                 : role.pending > 0
                   ? `Đang chờ ${payerName} xác nhận`
-                  : 'Bạn đã trả xong'
+                  : myStatus === 'pending'
+                    ? 'Đang chờ xác nhận trong công nợ nhóm'
+                    : myStatus === 'offset'
+                      ? 'Đã bù trừ trong công nợ nhóm'
+                      : 'Bạn đã trả xong'
           }
           amount={role.kind === 'debtor' ? role.remaining || role.share : expense.amount}
           badge={
@@ -182,9 +192,9 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
               ? undefined
               : due
                 ? { label: 'Chưa trả', tone: 'rejected' }
-                : role.pending > 0
+                : role.pending > 0 || myStatus === 'pending'
                   ? { label: 'Chờ xác nhận', tone: 'pending' }
-                  : { label: 'Đã trả', tone: 'done' }
+                  : { label: myStatus === 'offset' ? 'Đã bù trừ' : 'Đã trả', tone: 'done' }
           }
         />
       )}
@@ -249,7 +259,7 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
                       setRemind({
                         userId: s.userId,
                         name: nameOf(s.userId),
-                        amount: s.amount - s.paidAmount,
+                        amount: Math.min(s.amount - s.paidAmount, owedInGroup(balances, s.userId)),
                         about: expense.description,
                       })
                   : undefined

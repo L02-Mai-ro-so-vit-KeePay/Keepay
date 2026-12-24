@@ -45,8 +45,10 @@ export function viewExpense(e: Expense, meId: string): ExpenseView {
   const badge =
     mine.status === 'paid'
       ? ({ label: 'Bạn đã trả', tone: 'done' } as const)
-      : mine.status === 'pending'
-        ? ({ label: 'Chờ xác nhận', tone: 'pending' } as const)
-        : ({ label: 'Bạn chưa trả', tone: 'rejected' } as const);
+      : mine.status === 'offset'
+        ? ({ label: 'Đã bù trừ', tone: 'done' } as const)
+        : mine.status === 'pending'
+          ? ({ label: 'Chờ xác nhận', tone: 'pending' } as const)
+          : ({ label: 'Bạn chưa trả', tone: 'rejected' } as const);
   return { myDelta: -mine.amount, badge, ratio, needsMyPayment: mine.status === 'unpaid' };
 }

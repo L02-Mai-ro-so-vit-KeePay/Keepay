@@ -535,7 +535,7 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
       const b = await http().get('/users/me/summary').set(auth(bob.token)).expect(200);
       expect(b.body).toMatchObject({ toReceive: 0, toPay: 10000 });
       expect(b.body.actions.toPay).toEqual([
-        { groupId, toUserId: alice.id, amount: 10000, toName: 'alice', groupName: 'Đà Lạt' },
+        { groupId, toUserId: alice.id, amount: 5000, toName: 'alice', groupName: 'Đà Lạt' },
       ]);
 
       const d = await http().get('/users/me/summary').set(auth(dave.token)).expect(200);
@@ -545,6 +545,50 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
         groups: [],
         actions: { toConfirm: [], toPay: [] },
       });
+    });
+
+    it('chặn trả trùng: lần chuyển đang chờ được trừ khỏi số còn phải trả', async () => {
+      const pay = (amount: number, extra = {}) =>
+        http()
+          .post(`/groups/${groupId}/settlements`)
+          .set(auth(bob.token))
+          .send({ fromUserId: bob.id, toUserId: alice.id, amount, ...extra });
+      const qr = (amount: number) =>
+        http()
+          .post(`/groups/${groupId}/payment-qr`)
+          .set(auth(bob.token))
+          .send({ toUserId: alice.id, amount });
+
+      // Bob nợ 10.000, đã báo chuyển 5.000 ở test trước.
+      const before = await balances();
+      expect(before.body.net[bob.id]).toBe(-10000);
+      expect(before.body.payable).toEqual([
+        { fromUserId: bob.id, toUserId: alice.id, amount: 5000 },
+      ]);
+      await qr(10000).expect(409);
+      await pay(10000, { expenseId: hotelId }).expect(409);
+
+      // Bấm hai lần cùng lúc: chỉ một lần được ghi.
+      const results = await Promise.all([pay(5000), pay(5000)]);
+      expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+      expect((await balances()).body.payable).toEqual([]);
+      await qr(1000).expect(409);
+      await http()
+        .post(`/groups/${groupId}/settlements`)
+        .set(auth(alice.token))
+        .send({ fromUserId: bob.id, toUserId: alice.id, amount: 5000 })
+        .expect(409);
+      const home = await http().get('/users/me/summary').set(auth(bob.token)).expect(200);
+      expect(home.body.toPay).toBe(10000);
+      expect(home.body.actions.toPay).toEqual([]);
+
+      // Bị từ chối thì được trả lại.
+      const created = results.find((r) => r.status === 201)!;
+      await http()
+        .post(`/groups/${groupId}/settlements/${created.body.id}/reject`)
+        .set(auth(alice.token))
+        .expect(200);
+      await qr(5000).expect(201);
     });
 
     it('settlement: khoản chi không thuộc người nhận -> 400', async () => {

@@ -24,6 +24,8 @@ export interface PendingSettlement {
 export interface Balances {
   net: Record<string, number>;
   debts: DebtEdge[];
+  /** Nợ còn phải chuyển sau khi trừ cả lần trả đang chờ: dùng cho mọi nút trả tiền. */
+  payable: DebtEdge[];
   /** Lần trả đang chờ người nhận xác nhận (chưa trừ vào net). */
   pending: PendingSettlement[];
 }

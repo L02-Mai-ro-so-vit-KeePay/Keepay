@@ -155,7 +155,12 @@ export class InMemoryExpensesRepository extends ExpensesRepository {
 @Injectable()
 export class InMemorySettlementsRepository extends SettlementsRepository {
   items = settlementStore;
-  async create(groupId: string, data: NewSettlement) {
+  async create(
+    groupId: string,
+    data: NewSettlement,
+    assertAllowed: (existing: SettlementRecord[]) => void,
+  ) {
+    assertAllowed(settlementStore.filter((s) => s.groupId === groupId));
     const s: SettlementRecord = {
       id: nextId('settlement'),
       groupId,

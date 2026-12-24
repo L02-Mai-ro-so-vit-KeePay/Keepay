@@ -1,4 +1,4 @@
-import type { SettlementStatus, SplitWithStatus } from '@keepay/shared';
+import type { SettlementStatus, SplitPaymentStatus, SplitWithStatus } from '@keepay/shared';
 
 export interface ExpenseSettlement {
   id: string;
@@ -9,6 +9,11 @@ export interface ExpenseSettlement {
   createdAt: string;
 }
 
+/** offset: chưa trả riêng khoản này nhưng người đó không còn nợ trong nhóm. */
+export type ExpenseSplit = Omit<SplitWithStatus, 'status'> & {
+  status: SplitPaymentStatus | 'offset';
+};
+
 export interface Expense {
   id: string;
   groupId: string;
@@ -17,7 +22,7 @@ export interface Expense {
   amount: number;
   billImageUrl: string | null;
   /** Kèm trạng thái trả của từng người, server đã tính sẵn. */
-  splits: SplitWithStatus[];
+  splits: ExpenseSplit[];
   progress: { paid: number; total: number };
   settlements: ExpenseSettlement[];
   createdAt: string;

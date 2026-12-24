@@ -10,8 +10,17 @@ export class PrismaSettlementsRepository extends SettlementsRepository {
   constructor(private readonly prisma: PrismaService) {
     super();
   }
-  create(groupId: string, data: NewSettlement): Promise<SettlementRecord> {
-    return this.prisma.settlement.create({ data: { groupId, ...data } });
+  create(
+    groupId: string,
+    data: NewSettlement,
+    assertAllowed: (existing: SettlementRecord[]) => void,
+  ): Promise<SettlementRecord> {
+    return this.prisma.$transaction(async (tx) => {
+      // Khoá dòng nhóm: lần báo chuyển thứ hai phải chờ và sẽ thấy lần thứ nhất.
+      await tx.$queryRaw`SELECT id FROM "Group" WHERE id = ${groupId} FOR UPDATE`;
+      assertAllowed(await tx.settlement.findMany({ where: { groupId } }));
+      return tx.settlement.create({ data: { groupId, ...data } });
+    });
   }
   findById(id: string): Promise<SettlementRecord | null> {
     return this.prisma.settlement.findUnique({ where: { id } });

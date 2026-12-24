@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ExpensesService } from '../expenses/expenses.service';
 import { GroupsService } from '../groups/groups.service';
 import { SettlementsService } from '../settlements/settlements.service';
-import { computeNetBalances, simplifyDebts } from './debt-simplifier';
+import { computeNetAfterPending, computeNetBalances, simplifyDebts } from './debt-simplifier';
 
 @Injectable()
 export class BalancesService {
@@ -32,6 +32,7 @@ export class BalancesService {
         expenseId,
         createdAt,
       }));
-    return { net, debts: simplifyDebts(net), pending };
+    const payable = simplifyDebts(computeNetAfterPending(expenses, settlements));
+    return { net, debts: simplifyDebts(net), payable, pending };
   }
 }

@@ -7,8 +7,11 @@ export type ExpenseRole =
   | { kind: 'debtor'; share: number; remaining: number; pending: number }
   | { kind: 'viewer' };
 
-/** Góc nhìn của người đang đăng nhập với một khoản chi: quyết định màn chi tiết hiện gì. */
-export function roleIn(e: Expense, meId: string): ExpenseRole {
+/**
+ * Góc nhìn của người đang đăng nhập với một khoản chi: quyết định màn chi tiết hiện gì.
+ * `owed`: số tôi còn phải chuyển trong cả nhóm; không mời trả quá số này.
+ */
+export function roleIn(e: Expense, meId: string, owed: number): ExpenseRole {
   if (e.paidById === meId)
     return {
       kind: 'payer',
@@ -25,7 +28,7 @@ export function roleIn(e: Expense, meId: string): ExpenseRole {
     kind: 'debtor',
     share: mine.amount,
     pending,
-    remaining: Math.max(0, mine.amount - sent('CONFIRMED') - pending),
+    remaining: Math.max(0, Math.min(owed, mine.amount - sent('CONFIRMED') - pending)),
   };
 }
 

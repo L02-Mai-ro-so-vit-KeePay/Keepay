@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { Balances } from '@/features/group/domain/entities/Group';
 import { filterFriends, friendDebtsOf } from './friendDebts';
 
-const balances = (p: Partial<Balances>): Balances => ({ net: {}, debts: [], pending: [], ...p });
+const balances = (p: Partial<Balances>): Balances => ({
+  net: {},
+  debts: [],
+  payable: [],
+  pending: [],
+  ...p,
+});
 const group = (groupId: string, p: Partial<Balances>) => ({
   groupId,
   groupName: `Nhóm ${groupId}`,
