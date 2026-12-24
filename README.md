@@ -182,7 +182,7 @@ apps/server/
 │       ├── auth/         register/login bằng số điện thoại, phát JWT (7 ngày), hash bằng bcrypt;
 │       │                    quên mật khẩu bằng mã 6 số gửi qua email
 │       ├── account/       đổi tên, ảnh đại diện, mật khẩu, email khôi phục; xoá tài khoản
-│       ├── mail/          gửi email qua HTTP API của Brevo
+│       ├── mail/          gửi email qua HTTP API của Mailjet
 │       ├── users/         hồ sơ cá nhân + tài khoản ngân hàng nhận tiền (dùng để sinh VietQR)
 │       ├── friends/        mời kết bạn bằng SĐT hoặc mã mời (QR / link keepay://invite/<mã>), chờ đồng ý
 │       ├── groups/         tạo nhóm từ bạn bè, thêm bạn, đổi tên, rời nhóm; phân quyền
@@ -376,10 +376,10 @@ Copy cấu trúc của `features/expense` (feature vừa đủ phức tạp đ�
 ## Chạy test
 
 ```bash
-npm test -w @keepay/shared    # 16 test — không cần env/Docker
-npm test -w @keepay/server    # 18 test — cần DATABASE_URL/JWT_SECRET nhưng dùng repository
-                               # in-memory nên KHÔNG cần Postgres thật đang chạy
-npm test -w @keepay/mobile    # 14 test — chỉ test tầng domain, không cần simulator
+npm test -w @keepay/shared    # không cần env/Docker
+npm test -w @keepay/server    # dùng repository in-memory, không cần Postgres
+npm test -w @keepay/mobile    # chỉ test logic .ts, không cần simulator
+npm run test:coverage         # đo coverage cả 3 package; kết quả và phân tích: docs/test-coverage.md
 npm run check                 # lint + format + typecheck + test + build, tất cả 3 package
 ```
 

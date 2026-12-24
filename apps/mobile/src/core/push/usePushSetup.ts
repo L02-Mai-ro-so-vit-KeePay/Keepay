@@ -2,7 +2,9 @@ import * as Notifications from 'expo-notifications';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { container } from '@/core/di/container';
+import { setUnread, unreadCount } from '@/features/notification/domain/unread';
 import { obtainPushToken, pushPermission, rememberPushToken } from './push';
+import { usePushUseful } from './pushPrompt';
 import { routeForPush } from './pushRoute';
 
 /**
@@ -13,6 +15,7 @@ import { routeForPush } from './pushRoute';
 export function usePushSetup() {
   const router = useRouter();
   const [askVisible, setAskVisible] = useState(false);
+  const useful = usePushUseful();
   const handled = useRef<string | null>(null);
 
   const register = useCallback(async (ask: boolean) => {
@@ -42,12 +45,18 @@ export function usePushSetup() {
       if (route) router.push(route);
     };
     void Notifications.getLastNotificationResponseAsync().then(open);
-    const sub = Notifications.addNotificationResponseReceivedListener(open);
-    return () => sub.remove();
+    const opened = Notifications.addNotificationResponseReceivedListener(open);
+    const received = Notifications.addNotificationReceivedListener(() =>
+      setUnread(unreadCount() + 1),
+    );
+    return () => {
+      opened.remove();
+      received.remove();
+    };
   }, [router]);
 
   return {
-    askVisible,
+    askVisible: askVisible && useful,
     accept: () => {
       setAskVisible(false);
       void register(true);

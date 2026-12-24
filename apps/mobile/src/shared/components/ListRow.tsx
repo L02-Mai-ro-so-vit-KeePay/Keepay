@@ -6,7 +6,7 @@ import { AppText } from './AppText';
 
 interface Props {
   leading?: ReactNode;
-  title: string;
+  title: ReactNode;
   subtitle?: string;
   /** Số tiền có dấu: dương = nhận về (xanh), âm = cần trả (cam đậm). */
   amount?: number;
@@ -27,14 +27,22 @@ export function ListRow({
   onPress,
 }: Props) {
   const amountColor =
-    amount === undefined || amount === 0 ? colors.ink : amount > 0 ? colors.brand : colors.negative;
+    amount === undefined || amount === 0
+      ? colors.ink
+      : amount > 0
+        ? colors.positive
+        : colors.negative;
   const body = (
     <View style={styles.row}>
       {leading}
       <View style={styles.main}>
-        <AppText variant="title" numberOfLines={2}>
-          {title}
-        </AppText>
+        {typeof title === 'string' ? (
+          <AppText variant="title" numberOfLines={2}>
+            {title}
+          </AppText>
+        ) : (
+          title
+        )}
         {subtitle ? (
           <AppText variant="caption" color={colors.textSecondary} numberOfLines={1}>
             {subtitle}
@@ -43,7 +51,7 @@ export function ListRow({
       </View>
       {amount !== undefined ? (
         <View style={styles.amount}>
-          <AppText variant="title" color={amountColor}>
+          <AppText variant="title" color={amountColor} maxFontSizeMultiplier={1.3}>
             {formatSignedCurrency(amount)}
           </AppText>
           {amountCaption ? (

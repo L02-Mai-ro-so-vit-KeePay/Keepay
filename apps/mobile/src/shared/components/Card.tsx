@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { usePressScale } from '../motion/motion';
-import { colors, radius, shadow, space } from '../theme';
+import { colors, radius, shadow, space, themed } from '../theme';
 
 interface Props {
   children: ReactNode;
@@ -11,13 +11,13 @@ interface Props {
   accessibilityLabel?: string;
 }
 
-const bg = {
+const bg = themed(() => ({
   surface: colors.surface,
   positive: colors.positiveSoft,
   accent: colors.accentSoft,
   negative: colors.negativeSoft,
   brand: colors.brand,
-};
+}));
 
 /** Thẻ nội dung bo 24. Có onPress thì cả thẻ là một vùng chạm. */
 export function Card({ children, onPress, tone = 'surface', style, accessibilityLabel }: Props) {

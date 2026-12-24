@@ -9,6 +9,7 @@ import { AppText } from '@/shared/components/AppText';
 import { Avatar } from '@/shared/components/Avatar';
 import { Button } from '@/shared/components/Button';
 import { Card } from '@/shared/components/Card';
+import { Chevron } from '@/shared/components/Chevron';
 import { IconTile } from '@/shared/components/IconTile';
 import { ListRow } from '@/shared/components/ListRow';
 import { ErrorText, Screen } from '@/shared/components/Screen';
@@ -18,12 +19,11 @@ import { TextField } from '@/shared/components/TextField';
 import { showToast } from '@/shared/components/Toast';
 import { TopBar } from '@/shared/components/TopBar';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
-import { colors, radius, space } from '@/shared/theme';
+import { colors, radius, space, themed } from '@/shared/theme';
 import { pickPhoto, type PhotoSource } from '@/shared/utils/pickPhoto';
 import type { Profile } from '../../domain/entities/Profile';
 
 const AVATAR_WIDTH = 512;
-const chevron = <Feather name="chevron-right" size={20} color={colors.textSecondary} />;
 
 /** Ảnh, tên, email khôi phục, mật khẩu và xoá tài khoản. */
 export function AccountScreen() {
@@ -121,7 +121,7 @@ export function AccountScreen() {
               }
               title="Email khôi phục"
               subtitle={profile.email ?? 'Để lấy lại mật khẩu khi quên'}
-              trailing={chevron}
+              trailing={<Chevron />}
               onPress={() => router.push('/account/email')}
             />
             <ListRow
@@ -131,7 +131,7 @@ export function AccountScreen() {
                 </IconTile>
               }
               title="Đổi mật khẩu"
-              trailing={chevron}
+              trailing={<Chevron />}
               onPress={() => router.push('/account/password')}
             />
           </Card>
@@ -144,7 +144,20 @@ export function AccountScreen() {
       ) : null}
 
       <Sheet visible={photoOpen} onClose={() => setPhotoOpen(false)} title="Ảnh đại diện">
-        <Button icon="image" title="Chọn ảnh có sẵn" onPress={() => void changePhoto('library')} />
+        <Button
+          icon="smile"
+          title="Chọn avatar của KeePay"
+          onPress={() => {
+            setPhotoOpen(false);
+            router.push('/account/avatar');
+          }}
+        />
+        <Button
+          variant="secondary"
+          icon="image"
+          title="Chọn ảnh trong máy"
+          onPress={() => void changePhoto('library')}
+        />
         <Button
           variant="secondary"
           icon="camera"
@@ -176,20 +189,22 @@ export function AccountScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  photo: { alignItems: 'center', gap: space.sm },
-  busy: { opacity: 0.5 },
-  camera: {
-    position: 'absolute',
-    right: 0,
-    bottom: 0,
-    width: 36,
-    height: 36,
-    borderRadius: radius.full,
-    borderWidth: 3,
-    borderColor: colors.canvas,
-    backgroundColor: colors.brand,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+const styles = themed(() =>
+  StyleSheet.create({
+    photo: { alignItems: 'center', gap: space.sm },
+    busy: { opacity: 0.5 },
+    camera: {
+      position: 'absolute',
+      right: 0,
+      bottom: 0,
+      width: 36,
+      height: 36,
+      borderRadius: radius.full,
+      borderWidth: 3,
+      borderColor: colors.canvas,
+      backgroundColor: colors.brand,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+  }),
+);

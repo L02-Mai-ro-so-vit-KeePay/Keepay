@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
-import { BrevoMailSender } from './brevo-mail-sender';
+import { MailjetMailSender } from './mailjet-mail-sender';
 import { MailSender } from './mail-sender';
 
 @Module({
-  providers: [{ provide: MailSender, useClass: BrevoMailSender }],
+  providers: [{ provide: MailSender, useClass: MailjetMailSender }],
   exports: [MailSender],
 })
 export class MailModule {}

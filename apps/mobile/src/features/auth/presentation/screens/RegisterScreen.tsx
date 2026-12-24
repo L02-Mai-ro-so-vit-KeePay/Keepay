@@ -1,25 +1,36 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { useAppDispatch, useAppSelector } from '@/core/store/hooks';
+import { useState } from 'react';
+import { useAppDispatch } from '@/core/store/hooks';
+import { AppText } from '@/shared/components/AppText';
 import { Button } from '@/shared/components/Button';
 import { ErrorText, Screen } from '@/shared/components/Screen';
 import { TextField } from '@/shared/components/TextField';
-import { clearAuthError, register } from '../../store/authSlice';
+import { colors } from '@/shared/theme';
+import { register } from '../../store/authSlice';
+import { useAuthForm } from '../useAuthForm';
 import { AuthHeader } from '../components/AuthHeader';
+
+function LegalLink({ title, onPress }: { title: string; onPress: () => void }) {
+  return (
+    <AppText
+      variant="captionStrong"
+      color={colors.brandText}
+      accessibilityRole="link"
+      onPress={onPress}
+    >
+      {title}
+    </AppText>
+  );
+}
 
 export function RegisterScreen() {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const { status, error } = useAppSelector((s) => s.auth);
+  const form = useAuthForm(['displayName', 'phone', 'password']);
   const [displayName, setDisplayName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [hidingPassword, setHidingPassword] = useState(false);
-
-  // Lỗi nằm trong store dùng chung với màn kia nên phải xoá khi mở màn này.
-  useEffect(() => {
-    dispatch(clearAuthError());
-  }, [dispatch]);
 
   return (
     <Screen
@@ -27,7 +38,7 @@ export function RegisterScreen() {
         <>
           <Button
             title="Tạo tài khoản"
-            loading={status === 'submitting'}
+            loading={form.submitting}
             onPress={() => void dispatch(register({ phone, password, displayName }))}
           />
           <Button
@@ -46,14 +57,16 @@ export function RegisterScreen() {
       <TextField
         label="Tên hiển thị"
         value={displayName}
-        onChangeText={setDisplayName}
+        onChangeText={form.edit(setDisplayName)}
+        error={form.errorOf('displayName')}
         autoComplete="name"
         placeholder="Ví dụ: Minh Anh"
       />
       <TextField
         label="Số điện thoại"
         value={phone}
-        onChangeText={setPhone}
+        onChangeText={form.edit(setPhone)}
+        error={form.errorOf('phone')}
         keyboardType="phone-pad"
         autoComplete="tel"
         textContentType="telephoneNumber"
@@ -62,13 +75,23 @@ export function RegisterScreen() {
       <TextField
         label="Mật khẩu (tối thiểu 8 ký tự)"
         value={password}
-        onChangeText={setPassword}
+        onChangeText={form.edit(setPassword)}
+        error={form.errorOf('password')}
         secureTextEntry
         onFocus={() => setHidingPassword(true)}
         onBlur={() => setHidingPassword(false)}
         autoComplete="new-password"
       />
-      <ErrorText message={error} />
+      <ErrorText message={form.formError} />
+      <AppText variant="caption" color={colors.textSecondary} align="center">
+        Khi tạo tài khoản, bạn đồng ý với{' '}
+        <LegalLink title="Điều khoản sử dụng" onPress={() => router.push('/legal/terms')} /> và{' '}
+        <LegalLink
+          title="Chính sách quyền riêng tư"
+          onPress={() => router.push('/legal/privacy')}
+        />
+        .
+      </AppText>
     </Screen>
   );
 }

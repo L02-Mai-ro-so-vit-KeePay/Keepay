@@ -1,5 +1,4 @@
 import { buildVietQrPayload } from '@keepay/shared';
-import * as Sharing from 'expo-sharing';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
@@ -7,11 +6,13 @@ import { container } from '@/core/di/container';
 import { useAppSelector } from '@/core/store/hooks';
 import { AppText } from '@/shared/components/AppText';
 import { Button } from '@/shared/components/Button';
+import { FromTo } from '@/shared/components/FromTo';
 import { ErrorText, Screen } from '@/shared/components/Screen';
 import { SkeletonList } from '@/shared/components/Skeleton';
 import { TopBar } from '@/shared/components/TopBar';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
-import { colors, radius, space } from '@/shared/theme';
+import { colors, radius, space, themed } from '@/shared/theme';
+import { sharePng } from '@/shared/utils/sharePng';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
 import { VietQRViewer } from '@/shared/vietqr/VietQRViewer';
 import { shareSummary, type ShareSummary } from '../../domain/shareSummary';
@@ -72,9 +73,7 @@ export function ShareSummaryScreen({ groupId }: { groupId: string }) {
 
   const shareImage = () =>
     share.run(async () => {
-      if (!(await Sharing.isAvailableAsync())) throw new Error('Máy này không hỗ trợ chia sẻ ảnh');
-      const uri = await captureRef(card, { format: 'png', quality: 1 });
-      await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: 'Gửi tổng kết nhóm' });
+      await sharePng(await captureRef(card, { format: 'png', quality: 1 }), 'Gửi tổng kết nhóm');
     });
 
   const name = (id: string) => data?.names[id] ?? '?';
@@ -106,7 +105,7 @@ export function ShareSummaryScreen({ groupId }: { groupId: string }) {
           <AppText variant="h2" color={colors.onBrand}>
             {data.groupName}
           </AppText>
-          <AppText variant="caption" color={colors.positiveSoft}>
+          <AppText variant="caption" color={colors.onBrandSoft}>
             Tổng chi {formatCurrency(data.total)}
           </AppText>
           <View style={styles.sheet}>
@@ -119,9 +118,9 @@ export function ShareSummaryScreen({ groupId }: { groupId: string }) {
             ) : (
               data.summary.lines.map((l) => (
                 <View key={`${l.fromUserId}-${l.toUserId}`} style={styles.line}>
-                  <AppText variant="body" style={styles.flex} numberOfLines={1}>
-                    {name(l.fromUserId)} → {name(l.toUserId)}
-                  </AppText>
+                  <View style={styles.flex}>
+                    <FromTo variant="body" from={name(l.fromUserId)} to={name(l.toUserId)} />
+                  </View>
                   <AppText variant="bodyStrong">{formatCurrency(l.amount)}</AppText>
                 </View>
               ))
@@ -149,21 +148,23 @@ export function ShareSummaryScreen({ groupId }: { groupId: string }) {
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.brand,
-    borderRadius: radius.xl,
-    padding: space.xl,
-    gap: space.xs,
-  },
-  sheet: {
-    marginTop: space.lg,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: space.lg,
-    gap: space.sm,
-  },
-  line: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  flex: { flex: 1 },
-  qr: { marginTop: space.md, gap: space.xs },
-});
+const styles = themed(() =>
+  StyleSheet.create({
+    card: {
+      backgroundColor: colors.brand,
+      borderRadius: radius.xl,
+      padding: space.xl,
+      gap: space.xs,
+    },
+    sheet: {
+      marginTop: space.lg,
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      padding: space.lg,
+      gap: space.sm,
+    },
+    line: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+    flex: { flex: 1 },
+    qr: { marginTop: space.md, gap: space.xs },
+  }),
+);

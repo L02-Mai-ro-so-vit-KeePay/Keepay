@@ -24,20 +24,21 @@ Cần 2 volume (PostgreSQL và ảnh bill) nên gói Free không đủ, vì gói
    - **Wait for CI**: bật, để bản lỗi CI không được deploy
 6. Deploy rồi mở `https://<domain>/api/v1/health`, phải thấy `{"status":"ok"}`.
 
-| Biến                      | Giá trị                        | Ghi chú                                                                                 |
-| ------------------------- | ------------------------------ | --------------------------------------------------------------------------------------- |
-| `RAILWAY_DOCKERFILE_PATH` | `apps/server/Dockerfile`       | Dockerfile không nằm ở thư mục gốc                                                      |
-| `RAILWAY_RUN_UID`         | `0`                            | Volume của Railway thuộc root; thiếu thì server không lên                               |
-| `DATABASE_URL`            | `${{Postgres.DATABASE_URL}}`   | `Postgres` là tên service database                                                      |
-| `JWT_SECRET`              | chuỗi ngẫu nhiên, xem bên dưới | Không dùng giá trị mẫu trong `.env.example`                                             |
-| `CLIENT_IP_HEADER`        | `x-real-ip`                    | Thiếu thì mọi người dùng có thể bị tính chung một IP                                    |
-| `BREVO_API_KEY`           | khoá API của Brevo             | Thiếu thì quên mật khẩu và thêm email không dùng được; tắt "Authorized IPs" trong Brevo |
-| `MAIL_FROM`               | email đã xác nhận trong Brevo  | Địa chỉ người gửi của email mã 6 số                                                     |
-| `EXPO_ACCESS_TOKEN`       | bỏ trống                       | Chỉ cần khi bật "Enhanced push security" trên Expo                                      |
+| Biến                      | Giá trị                         | Ghi chú                                                   |
+| ------------------------- | ------------------------------- | --------------------------------------------------------- |
+| `RAILWAY_DOCKERFILE_PATH` | `apps/server/Dockerfile`        | Dockerfile không nằm ở thư mục gốc                        |
+| `RAILWAY_RUN_UID`         | `0`                             | Volume của Railway thuộc root; thiếu thì server không lên |
+| `DATABASE_URL`            | `${{Postgres.DATABASE_URL}}`    | `Postgres` là tên service database                        |
+| `JWT_SECRET`              | chuỗi ngẫu nhiên, xem bên dưới  | Không dùng giá trị mẫu trong `.env.example`               |
+| `CLIENT_IP_HEADER`        | `x-real-ip`                     | Thiếu thì mọi người dùng có thể bị tính chung một IP      |
+| `MAILJET_API_KEY`         | API Key của Mailjet             | Xem mục "Gửi email bằng Mailjet"                          |
+| `MAILJET_SECRET_KEY`      | Secret Key của Mailjet          | Bí mật, chỉ dán vào Railway                               |
+| `MAIL_FROM`               | email đã xác nhận trong Mailjet | Địa chỉ người gửi của email mã 6 số                       |
+| `EXPO_ACCESS_TOKEN`       | bỏ trống                        | Chỉ cần khi bật "Enhanced push security" trên Expo        |
 
 `PORT` do Railway tự đặt. `UPLOAD_DIR` đã đặt sẵn là `/data/uploads` trong image.
 
-Khoá Brevo là bí mật: dán thẳng vào Railway. Tạo `JWT_SECRET`, cũng dán thẳng vào Railway, không gửi qua chat hay commit:
+Tạo `JWT_SECRET`, dán thẳng vào Railway, không gửi qua chat hay commit:
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
@@ -47,12 +48,39 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 
 **Không chạy seed trên server thật**: tài khoản demo có mật khẩu công khai trong README.
 
+## Gửi email bằng Mailjet
+
+Dùng cho quên mật khẩu và xác nhận email. Thiếu một trong ba biến thì server vẫn chạy, chỉ hai chức năng này báo
+"KeePay chưa bật gửi email".
+
+1. Tạo tài khoản ở https://www.mailjet.com, gói Free (200 email/ngày).
+2. Trong **Account Settings**, mục **Senders & Domains**: thêm địa chỉ email sẽ dùng để gửi, rồi bấm link xác nhận
+   Mailjet gửi về hộp thư đó. Người nhận thấy địa chỉ này, nên dùng email riêng của nhóm.
+3. Cũng trong **Account Settings**, mở phần quản lý API key, lấy **API Key** và **Secret Key**.
+4. Trên Railway, đặt `MAILJET_API_KEY`, `MAILJET_SECRET_KEY`, `MAIL_FROM` (đúng địa chỉ ở bước 2) rồi deploy lại.
+5. Thử: trong app, vào Tôi, thêm email và chờ mã. Không thấy thì xem cả thư mục Spam.
+
+Gửi lỗi thì Deploy Logs có dòng `Không gửi được email: HTTP <số> <mã lỗi>`:
+
+- `HTTP 401`: sai API Key hoặc Secret Key, hoặc khoá đang bị Mailjet tạm khoá (`mj-0001`, cần liên hệ hỗ trợ của họ).
+- `send-0008`: `MAIL_FROM` chưa được xác nhận.
+
 ## Trỏ app tới server
 
 Server đang chạy: https://keepay-production.up.railway.app/api/v1/health
 
 Địa chỉ API của APK nằm ở `EXPO_PUBLIC_API_URL`, profile `preview` trong `apps/mobile/eas.json`. Địa chỉ này được ghi
 cứng vào APK lúc build, nên đổi domain thì phải build lại.
+
+## Thông báo đẩy trên Android
+
+App gửi qua Expo, Expo gửi tiếp qua Firebase (dự án `keepay-90e02`). Cần hai file khác nhau:
+
+- `apps/mobile/google-services.json`: nằm trong APK, commit được. Đổi file này thì phải build lại APK.
+- Khoá service account (`…firebase-adminsdk….json`): **bí mật**, chỉ tải lên expo.dev → Project settings → Credentials →
+  Android → `dev.keepay.app` → FCM V1 service account key. Không commit.
+
+Máy ảo không đăng ký được push, phải thử trên điện thoại thật. Log server có dòng Expo từ chối khi khoá sai hoặc thiếu.
 
 ## Kiểm tra giới hạn đăng nhập sau khi deploy
 

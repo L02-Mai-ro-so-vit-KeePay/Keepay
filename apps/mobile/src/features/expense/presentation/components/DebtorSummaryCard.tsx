@@ -3,7 +3,7 @@ import { AppText } from '@/shared/components/AppText';
 import { Avatar } from '@/shared/components/Avatar';
 import { Card } from '@/shared/components/Card';
 import { StatusBadge, type BadgeTone } from '@/shared/components/StatusBadge';
-import { colors, radius, space } from '@/shared/theme';
+import { colors, radius, space, themed } from '@/shared/theme';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
 import { shortDate } from '@/shared/utils/timeAgo';
 import type { Expense } from '../../domain/entities/Expense';
@@ -31,8 +31,8 @@ export function DebtorSummaryCard({ expense, payerName, caption, amount, due, ba
           <Avatar id={expense.paidById} name={payerName} />
         </View>
         <View style={styles.flex}>
-          <AppText variant="captionStrong" color={due ? colors.negative : colors.brand}>
-            {payerName} trả · {shortDate(expense.createdAt)}
+          <AppText variant="captionStrong" color={due ? colors.negative : colors.positive}>
+            {payerName} trả ngày {shortDate(expense.createdAt)}
           </AppText>
           <AppText variant="title">{expense.description}</AppText>
         </View>
@@ -60,12 +60,14 @@ export function DebtorSummaryCard({ expense, payerName, caption, amount, due, ba
   );
 }
 
-const styles = StyleSheet.create({
-  card: { padding: space.screen },
-  due: { borderWidth: 2, borderColor: colors.action },
-  top: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  // Màu avatar theo id có thể trùng màu nền thẻ, viền trắng giữ nó tách ra.
-  avatarRing: { borderWidth: 2, borderColor: colors.surface, borderRadius: radius.full },
-  flex: { flex: 1 },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-});
+const styles = themed(() =>
+  StyleSheet.create({
+    card: { padding: space.screen },
+    due: { borderWidth: 2, borderColor: colors.action },
+    top: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+    // Màu avatar theo id có thể trùng màu nền thẻ, viền trắng giữ nó tách ra.
+    avatarRing: { borderWidth: 2, borderColor: colors.surface, borderRadius: radius.full },
+    flex: { flex: 1 },
+    badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  }),
+);

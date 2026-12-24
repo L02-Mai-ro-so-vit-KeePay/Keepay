@@ -1,12 +1,15 @@
-import { Controller, Delete, HttpCode, Patch, Post, Req, UploadedFile } from '@nestjs/common';
+import { Controller, Delete, HttpCode, Patch, Post, Put, Req, UploadedFile } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
+  avatarPresetSchema,
   changeEmailSchema,
   changePasswordSchema,
   confirmEmailSchema,
   deleteAccountSchema,
+  presetAvatarUrl,
   updateProfileSchema,
+  type AvatarPresetInput,
   type ChangeEmailInput,
   type ChangePasswordInput,
   type ConfirmEmailInput,
@@ -56,6 +59,15 @@ export class AccountController {
     const { data, ext } = requireImage(file);
     const url = publicFileUrl(req, await this.storage.save('avatars', data, ext));
     return this.account.setAvatar(user.id, url);
+  }
+
+  @Put('avatar/preset')
+  @ApiResult('Dùng avatar có sẵn trong app', 200, profileResult)
+  setAvatarPreset(
+    @CurrentUser() user: AuthUser,
+    @ZodBody(avatarPresetSchema, { preset: 'tam-01' }) body: AvatarPresetInput,
+  ) {
+    return this.account.setAvatar(user.id, presetAvatarUrl(body.preset));
   }
 
   @Delete('avatar')

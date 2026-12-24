@@ -73,6 +73,7 @@ export function Tam({ mood, size, pop = false }: Props) {
         source={poses[mood]}
         autoplay={!reduce}
         contentFit="contain"
+        transition={150}
         style={{ width: size, height: size }}
       />
     </Animated.View>

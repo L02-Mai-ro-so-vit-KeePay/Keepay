@@ -9,7 +9,7 @@ import { Card } from '@/shared/components/Card';
 import { ErrorText, Screen } from '@/shared/components/Screen';
 import { TextField } from '@/shared/components/TextField';
 import { TopBar } from '@/shared/components/TopBar';
-import { colors, radius, space } from '@/shared/theme';
+import { colors, radius, space, themed } from '@/shared/theme';
 import { readInviteCode } from '../../domain/usecases/friend.usecases';
 
 /**
@@ -89,12 +89,14 @@ export function ScanInviteScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  camera: {
-    height: 320,
-    borderRadius: radius.lg,
-    overflow: 'hidden',
-    backgroundColor: colors.ink,
-  },
-  explain: { gap: space.sm },
-});
+const styles = themed(() =>
+  StyleSheet.create({
+    camera: {
+      height: 320,
+      borderRadius: radius.lg,
+      overflow: 'hidden',
+      backgroundColor: colors.night,
+    },
+    explain: { gap: space.sm },
+  }),
+);

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { duration, easeOut, useReduceMotion } from '../motion/motion';
-import { colors, radius } from '../theme';
+import { colors, radius, themed } from '../theme';
 
 /** Tiến độ thanh toán của một khoản chi; `value` từ 0 đến 1, chạy mượt khi giá trị đổi. */
 export function ProgressBar({ value, onBrand }: { value: number; onBrand?: boolean }) {
@@ -36,9 +36,11 @@ export function ProgressBar({ value, onBrand }: { value: number; onBrand?: boole
   );
 }
 
-const styles = StyleSheet.create({
-  track: { flex: 1, height: 8, borderRadius: radius.full, backgroundColor: colors.subtle },
-  fill: { height: 8, borderRadius: radius.full, backgroundColor: colors.brand },
-  trackOnBrand: { backgroundColor: colors.brandStrong },
-  fillOnBrand: { backgroundColor: colors.accent },
-});
+const styles = themed(() =>
+  StyleSheet.create({
+    track: { flex: 1, height: 8, borderRadius: radius.full, backgroundColor: colors.subtle },
+    fill: { height: 8, borderRadius: radius.full, backgroundColor: colors.brand },
+    trackOnBrand: { backgroundColor: colors.brandStrong },
+    fillOnBrand: { backgroundColor: colors.accent },
+  }),
+);

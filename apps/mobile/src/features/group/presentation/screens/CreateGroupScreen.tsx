@@ -1,4 +1,3 @@
-import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { container } from '@/core/di/container';
@@ -11,15 +10,19 @@ import { EmptyState } from '@/shared/components/EmptyState';
 import { ListRow } from '@/shared/components/ListRow';
 import { ErrorText, Screen } from '@/shared/components/Screen';
 import { SectionHeader } from '@/shared/components/SectionHeader';
+import { SelectMark } from '@/shared/components/SelectMark';
+import { Sheet } from '@/shared/components/Sheet';
 import { SkeletonList } from '@/shared/components/Skeleton';
 import { TextField } from '@/shared/components/TextField';
 import { TopBar } from '@/shared/components/TopBar';
+import { useBackHandler } from '@/shared/hooks/useBackHandler';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { colors } from '@/shared/theme';
 
 /** Nhóm chỉ gồm bạn bè (người lạ cần kết bạn trước), như thiết kế 47. */
 export function CreateGroupScreen() {
   const router = useRouter();
+  const [discarding, setDiscarding] = useState(false);
   const [name, setName] = useState('');
   const [friends, setFriends] = useState<Friend[] | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
@@ -45,12 +48,16 @@ export function CreateGroupScreen() {
     if (group) router.replace(`/group/${group.id}`);
   };
 
+  const back = () => (name.trim() ? setDiscarding(true) : router.back());
+  useBackHandler(back);
+
   return (
     <Screen
-      header={<TopBar title="Tạo nhóm" />}
+      header={<TopBar title="Tạo nhóm" onBack={back} />}
       footer={
         <Button
           title={selected.length ? `Tạo nhóm với ${selected.length} bạn` : 'Tạo nhóm'}
+          disabled={!name.trim()}
           loading={create.loading}
           onPress={() => void submit()}
         />
@@ -60,6 +67,7 @@ export function CreateGroupScreen() {
         label="Tên nhóm"
         value={name}
         onChangeText={setName}
+        maxLength={80}
         placeholder="VD: Đà Lạt cuối tuần"
       />
       <ErrorText
@@ -93,14 +101,7 @@ export function CreateGroupScreen() {
                 title={f.displayName}
                 subtitle={f.phone}
                 onPress={() => toggle(f.id)}
-                trailing={
-                  <Feather
-                    accessibilityLabel={on ? 'Đã chọn' : 'Chưa chọn'}
-                    name={on ? 'check-circle' : 'circle'}
-                    size={24}
-                    color={on ? colors.brand : colors.disabled}
-                  />
-                }
+                trailing={<SelectMark on={on} />}
               />
             );
           })}
@@ -109,6 +110,17 @@ export function CreateGroupScreen() {
       <AppText variant="caption" color={colors.textSecondary}>
         Bạn luôn là thành viên của nhóm mình tạo.
       </AppText>
+      <Sheet visible={discarding} onClose={() => setDiscarding(false)} title="Bỏ nhóm đang tạo?">
+        <Button title="Tạo tiếp" onPress={() => setDiscarding(false)} />
+        <Button
+          variant="danger"
+          title="Bỏ"
+          onPress={() => {
+            setDiscarding(false);
+            router.back();
+          }}
+        />
+      </Sheet>
     </Screen>
   );
 }

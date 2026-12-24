@@ -22,6 +22,7 @@ export function AppText({
     <Text
       numberOfLines={fit ? 1 : undefined}
       adjustsFontSizeToFit={fit}
+      maxFontSizeMultiplier={fit ? 1.3 : undefined}
       style={[type[variant], { color, textAlign: align }, style]}
       {...rest}
     />

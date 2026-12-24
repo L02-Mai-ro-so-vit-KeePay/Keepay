@@ -3,7 +3,7 @@ import { Feather } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '../components/AppText';
-import { colors, radius, size, space } from '../theme';
+import { colors, radius, size, space, themed } from '../theme';
 import { BankLogo } from './BankLogo';
 import { BankPickerSheet } from './BankPickerSheet';
 
@@ -54,18 +54,20 @@ export function BankSelect({ banks, value, onChange }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { gap: space.sm },
-  box: {
-    minHeight: size.control,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.disabled,
-    backgroundColor: colors.surface,
-    paddingHorizontal: space.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-  },
-  label: { flex: 1 },
-});
+const styles = themed(() =>
+  StyleSheet.create({
+    wrap: { gap: space.sm },
+    box: {
+      minHeight: size.control,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.disabled,
+      backgroundColor: colors.surface,
+      paddingHorizontal: space.lg,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.md,
+    },
+    label: { flex: 1 },
+  }),
+);

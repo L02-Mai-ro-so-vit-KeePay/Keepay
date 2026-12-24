@@ -8,6 +8,7 @@ import { ErrorText } from '@/shared/components/Screen';
 import { Sheet } from '@/shared/components/Sheet';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { colors } from '@/shared/theme';
+import { formatCurrency } from '@/shared/utils/formatCurrency';
 import type { Friend } from '../../domain/entities/Friend';
 import type { FriendDebt, FriendDebtGroup } from '../../domain/entities/FriendDebt';
 
@@ -15,12 +16,14 @@ interface Props {
   friend: Friend | null;
   debt?: FriendDebt;
   onClose: () => void;
-  onOpenDebt: (friendId: string, group: FriendDebtGroup, pending: boolean) => void;
+  onOpenGroup: (group: FriendDebtGroup) => void;
+  /** Trả nếu tôi nợ, nhắc nếu bạn ấy nợ. */
+  onSettle: (friend: Friend, group: FriendDebtGroup) => void;
   onUnfriended: (friend: Friend) => void;
 }
 
 /** Công nợ với một người theo từng nhóm, và huỷ kết bạn. */
-export function FriendSheet({ friend, debt, onClose, onOpenDebt, onUnfriended }: Props) {
+export function FriendSheet({ friend, debt, onClose, onOpenGroup, onSettle, onUnfriended }: Props) {
   const [confirming, setConfirming] = useState(false);
   const remove = useAsyncAction();
   useEffect(() => setConfirming(false), [friend]);
@@ -56,15 +59,24 @@ export function FriendSheet({ friend, debt, onClose, onOpenDebt, onUnfriended }:
         {friend.phone}
       </AppText>
       {debt?.groups.map((g) => (
-        <Card key={g.groupId} onPress={() => onOpenDebt(friend.id, g, debt.pending)}>
+        <Card key={g.groupId}>
           <ListRow
             title={g.groupName}
+            subtitle="Chạm để xem nhóm"
             amount={g.amount}
-            amountCaption={g.amount < 0 && !debt.pending ? 'Trả ngay' : 'Xem nhóm'}
+            amountCaption={g.amount < 0 ? 'Bạn nợ' : 'Nợ bạn'}
+            onPress={() => onOpenGroup(g)}
+          />
+          <Button
+            variant={g.amount < 0 ? 'action' : 'accent'}
+            title={
+              g.amount < 0 ? `Trả ${formatCurrency(-g.amount)}` : `Nhắc khéo ${friend.displayName}`
+            }
+            onPress={() => onSettle(friend, g)}
           />
         </Card>
       ))}
-      <Button variant="danger" title="Huỷ kết bạn" onPress={() => setConfirming(true)} />
+      <Button compact variant="danger" title="Huỷ kết bạn" onPress={() => setConfirming(true)} />
     </Sheet>
   );
 }

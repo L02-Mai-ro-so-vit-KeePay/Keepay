@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "980125378379",
+    "project_id": "keepay-90e02",
+    "storage_bucket": "keepay-90e02.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:980125378379:android:53a5a70aad02bc5ea62ace",
+        "android_client_info": {
+          "package_name": "dev.keepay.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCc0vvblS2GUAI50E8v20CSCO35g6wmWNk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

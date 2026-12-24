@@ -4,7 +4,8 @@ import { useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { OFFLINE_MESSAGE } from '@/core/error/errorMessage';
-import { colors, space } from '../theme';
+import { useRetryWhileOffline } from '../hooks/useRetryWhileOffline';
+import { colors, space, themed } from '../theme';
 import { Banner } from './Banner';
 
 interface Props {
@@ -65,6 +66,8 @@ export function Screen({
 
 /** Lỗi nhỏ ngay dưới form; lỗi cả màn hình dùng Banner. */
 export function ErrorText({ message, onRetry }: { message?: string | null; onRetry?: () => void }) {
+  const focused = useIsFocused();
+  useRetryWhileOffline(focused && message === OFFLINE_MESSAGE, onRetry);
   return message ? (
     <Banner
       tone={message === OFFLINE_MESSAGE ? 'offline' : 'error'}
@@ -75,11 +78,13 @@ export function ErrorText({ message, onRetry }: { message?: string | null; onRet
   ) : null;
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.canvas },
-  content: { padding: space.screen, gap: space.lg, paddingBottom: space.xxl },
-  brandTop: { backgroundColor: colors.brand },
-  bleed: { paddingHorizontal: 0, paddingTop: 0 },
-  tabBar: { paddingBottom: 120 },
-  footer: { paddingHorizontal: space.screen, paddingVertical: space.md, gap: space.sm },
-});
+const styles = themed(() =>
+  StyleSheet.create({
+    root: { flex: 1, backgroundColor: colors.canvas },
+    content: { padding: space.screen, gap: space.lg, paddingBottom: space.xxl },
+    brandTop: { backgroundColor: colors.brand },
+    bleed: { paddingHorizontal: 0, paddingTop: 0 },
+    tabBar: { paddingBottom: 120 },
+    footer: { paddingHorizontal: space.screen, paddingVertical: space.md, gap: space.sm },
+  }),
+);

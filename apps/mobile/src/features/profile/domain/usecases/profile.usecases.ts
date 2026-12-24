@@ -1,4 +1,5 @@
 import {
+  avatarPresetSchema,
   bankAccountSchema,
   changeEmailSchema,
   confirmEmailSchema,
@@ -29,6 +30,12 @@ export class SetAvatarUseCase {
   constructor(private readonly repo: ProfileRepository) {}
   execute(localUri: string) {
     return this.repo.setAvatar(localUri);
+  }
+}
+export class SetAvatarPresetUseCase {
+  constructor(private readonly repo: ProfileRepository) {}
+  async execute(preset: string) {
+    return this.repo.setAvatarPreset(parseOrThrow(avatarPresetSchema, { preset }).preset);
   }
 }
 export class RemoveAvatarUseCase {

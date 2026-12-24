@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { colors, radius, space } from '../theme';
+import { colors, radius, size, space, themed } from '../theme';
 import { AppText } from './AppText';
 
 type Tone = 'info' | 'warning' | 'error' | 'success' | 'offline';
@@ -9,13 +9,13 @@ type Tone = 'info' | 'warning' | 'error' | 'success' | 'offline';
 const tones: Record<
   Tone,
   { bg: string; fg: string; icon: ComponentProps<typeof Feather>['name'] }
-> = {
+> = themed(() => ({
   info: { bg: colors.accentSoft, fg: colors.ink, icon: 'info' },
   warning: { bg: colors.accentSoft, fg: colors.ink, icon: 'alert-circle' },
   error: { bg: colors.negativeSoft, fg: colors.negative, icon: 'alert-triangle' },
-  success: { bg: colors.positiveSoft, fg: colors.brand, icon: 'check-circle' },
-  offline: { bg: colors.ink, fg: colors.onBrand, icon: 'wifi-off' },
-};
+  success: { bg: colors.positiveSoft, fg: colors.positive, icon: 'check-circle' },
+  offline: { bg: colors.inverse, fg: colors.onInverse, icon: 'wifi-off' },
+}));
 
 interface Props {
   message: string;
@@ -34,7 +34,12 @@ export function Banner({ message, tone = 'info', actionLabel, onAction }: Props)
         {message}
       </AppText>
       {actionLabel && onAction ? (
-        <Pressable onPress={onAction} hitSlop={12} accessibilityRole="button">
+        <Pressable
+          onPress={onAction}
+          hitSlop={space.md}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.actionBox, pressed && { opacity: 0.6 }]}
+        >
           <AppText variant="captionStrong" color={t.fg} style={styles.action}>
             {actionLabel}
           </AppText>
@@ -49,9 +54,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
-    padding: space.md,
+    minHeight: size.touch + space.sm,
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs,
     borderRadius: radius.sm,
   },
   text: { flex: 1 },
+  actionBox: { minHeight: size.touch, justifyContent: 'center' },
   action: { textDecorationLine: 'underline' },
 });

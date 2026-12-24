@@ -7,16 +7,18 @@ import {
 } from '@expo-google-fonts/be-vietnam-pro';
 import { Stack, usePathname, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef } from 'react';
-import { ActivityIndicator, View } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, useColorScheme, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 import { store } from '@/core/store';
 import { useAppDispatch, useAppSelector } from '@/core/store/hooks';
+import { isDarkTheme, loadTheme, syncTheme, useThemeSignature } from '@/core/theme/themePreference';
 import { restoreSession } from '@/features/auth/store/authSlice';
-import { ErrorText } from '@/shared/components/Screen';
 import { ToastHost } from '@/shared/components/Toast';
-import { colors, space } from '@/shared/theme';
+import { UnreachableView } from '@/shared/components/UnreachableView';
+import { fadeTransition, pushTransition } from '@/shared/motion/screenTransition';
+import { colors } from '@/shared/theme';
 
 function Loading() {
   return (
@@ -28,7 +30,7 @@ function Loading() {
         backgroundColor: colors.canvas,
       }}
     >
-      <ActivityIndicator color={colors.brand} />
+      <ActivityIndicator color={colors.brandText} />
     </View>
   );
 }
@@ -39,6 +41,8 @@ function AuthGate() {
   const router = useRouter();
   const segments = useSegments();
   const pathname = usePathname();
+  const theme = useThemeSignature();
+  const systemScheme = useColorScheme();
   const { user, status, error } = useAppSelector((s) => s.auth);
   /** Link mời mở khi chưa đăng nhập: giữ lại để mở tiếp sau khi đăng nhập xong. */
   const pendingInvite = useRef<string | null>(null);
@@ -53,24 +57,41 @@ function AuthGate() {
     if (user) wasSignedIn.current = true;
     const inAuthGroup = segments[0] === '(auth)';
     if (!user && pathname.startsWith('/invite/')) pendingInvite.current = pathname;
-    if (!user && !inAuthGroup) router.replace(wasSignedIn.current ? '/login' : '/welcome');
+    // Điều khoản đọc được trước khi tạo tài khoản.
+    if (!user && !inAuthGroup && segments[0] !== 'legal')
+      router.replace(wasSignedIn.current ? '/login' : '/welcome');
     else if (user && inAuthGroup) {
       router.replace(pendingInvite.current ?? '/');
       pendingInvite.current = null;
     }
   }, [user, status, segments, pathname, router]);
 
-  if (status === 'idle' || status === 'restoring') return <Loading />;
-  if (status === 'unreachable')
-    return (
-      <SafeAreaView style={{ flex: 1, padding: space.screen, backgroundColor: colors.canvas }}>
-        <ErrorText message={error} onRetry={() => void dispatch(restoreSession())} />
-      </SafeAreaView>
-    );
+  const canRedraw = segments[0] === '(main)' || segments[0] === 'appearance';
+  useEffect(() => {
+    if (canRedraw) syncTheme();
+  }, [canRedraw, systemScheme]);
+
+  const [failure, setFailure] = useState<string | null>(null);
+  const nextFailure = status === 'unreachable' ? error : status === 'restoring' ? failure : null;
+  if (nextFailure !== failure) setFailure(nextFailure);
+  if (status === 'idle' || (status === 'restoring' && !failure)) return <Loading />;
+  if (failure)
+    return <UnreachableView message={failure} onRetry={() => void dispatch(restoreSession())} />;
   return (
     <Stack
-      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas } }}
-    />
+      // Style chỉ được đọc lúc vẽ, nên đổi giao diện phải dựng lại các màn; vị trí điều hướng vẫn giữ.
+      key={theme}
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.canvas },
+        ...pushTransition(),
+      }}
+    >
+      {['welcome', 'login', 'register', 'forgot-password'].map((name) => (
+        <Stack.Screen key={name} name={`(auth)/${name}`} options={fadeTransition()} />
+      ))}
+      <Stack.Screen name="(main)" options={fadeTransition()} />
+    </Stack>
   );
 }
 
@@ -81,12 +102,17 @@ export default function RootLayout() {
     BeVietnamPro_700Bold,
     BeVietnamPro_800ExtraBold,
   });
+  const [themeLoaded, setThemeLoaded] = useState(false);
+  const theme = useThemeSignature();
+  useEffect(() => {
+    void loadTheme().finally(() => setThemeLoaded(true));
+  }, []);
   return (
     <Provider store={store}>
       <SafeAreaProvider>
-        <StatusBar style="dark" />
-        {fontsLoaded ? <AuthGate /> : <Loading />}
-        <ToastHost />
+        <StatusBar style={isDarkTheme() ? 'light' : 'dark'} />
+        {fontsLoaded && themeLoaded ? <AuthGate /> : <Loading />}
+        <ToastHost key={theme} />
       </SafeAreaProvider>
     </Provider>
   );

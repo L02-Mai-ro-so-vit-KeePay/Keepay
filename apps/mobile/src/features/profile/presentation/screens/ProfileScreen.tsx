@@ -5,29 +5,33 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 import { container } from '@/core/di/container';
 import { useAppDispatch, useAppSelector } from '@/core/store/hooks';
+import { themeLabel } from '@/core/theme/themeChoice';
+import { useThemePreference } from '@/core/theme/themePreference';
 import { logout } from '@/features/auth/store/authSlice';
 import { BankLogo } from '@/shared/bank/BankLogo';
 import { AppText } from '@/shared/components/AppText';
 import { Avatar } from '@/shared/components/Avatar';
 import { Button } from '@/shared/components/Button';
 import { Card } from '@/shared/components/Card';
+import { Chevron } from '@/shared/components/Chevron';
 import { IconTile } from '@/shared/components/IconTile';
 import { ListRow } from '@/shared/components/ListRow';
 import { ErrorText, Screen } from '@/shared/components/Screen';
+import { Sheet } from '@/shared/components/Sheet';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
-import { colors, radius, space } from '@/shared/theme';
+import { colors, radius, space, themed } from '@/shared/theme';
 import type { Profile } from '../../domain/entities/Profile';
-
-const chevron = <Feather name="chevron-right" size={20} color={colors.textSecondary} />;
 
 /** Tab Tôi (thiết kế 09). */
 export function ProfileScreen() {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const user = useAppSelector((s) => s.auth.user);
+  const [leaving, setLeaving] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
   const load = useAsyncAction();
   const settings = useAsyncAction();
+  const theme = useThemePreference();
   const runLoad = load.run;
 
   // Tải lại mỗi lần quay về, để thấy ngay tài khoản ngân hàng vừa sửa.
@@ -51,7 +55,7 @@ export function ProfileScreen() {
   const name = profile?.displayName ?? user?.displayName ?? '';
   const bank = profile?.bankAccount;
   const bankLine = bank
-    ? `${bankNameOf(bank.bankBin)} ••• ${bank.accountNumber.slice(-3)}`
+    ? `${bankNameOf(bank.bankBin)} đuôi ${bank.accountNumber.slice(-3)}`
     : profile
       ? 'Chưa thêm tài khoản ngân hàng'
       : load.error
@@ -66,7 +70,7 @@ export function ProfileScreen() {
         <AppText variant="h2" color={colors.onBrand}>
           {name}
         </AppText>
-        <AppText variant="body" color={colors.positiveSoft}>
+        <AppText variant="body" color={colors.onBrandSoft}>
           {profile?.phone ?? ' '}
         </AppText>
       </View>
@@ -89,7 +93,7 @@ export function ProfileScreen() {
             }
             title="Tài khoản"
             subtitle="Ảnh, tên, email, mật khẩu"
-            trailing={chevron}
+            trailing={<Chevron />}
           />
         </Card>
         <Card
@@ -109,7 +113,7 @@ export function ProfileScreen() {
             }
             title="Nhận tiền vào"
             subtitle={bankLine}
-            trailing={chevron}
+            trailing={<Chevron />}
           />
         </Card>
         <Card
@@ -125,7 +129,7 @@ export function ProfileScreen() {
             }
             title="Mã QR của tôi"
             subtitle="Bạn bè quét để kết bạn"
-            trailing={chevron}
+            trailing={<Chevron />}
           />
         </Card>
         <Card style={styles.item}>
@@ -143,37 +147,92 @@ export function ProfileScreen() {
                 disabled={!profile || settings.loading}
                 onValueChange={(v) => void toggleNotifications(v)}
                 trackColor={{ true: colors.brand, false: colors.disabled }}
-                thumbColor={colors.surface}
+                thumbColor={colors.paper}
               />
             }
           />
         </Card>
-        <Button title="Đăng xuất" variant="danger" onPress={() => void dispatch(logout())} />
+        <Card
+          style={styles.item}
+          onPress={() => router.push('/appearance')}
+          accessibilityLabel="Giao diện"
+        >
+          <ListRow
+            leading={
+              <IconTile tone="accent">
+                <Feather name="moon" size={20} color={colors.ink} />
+              </IconTile>
+            }
+            title="Giao diện"
+            subtitle={themeLabel(theme)}
+            trailing={<Chevron />}
+          />
+        </Card>
+        <Card style={styles.item}>
+          <ListRow
+            leading={
+              <IconTile tone="subtle">
+                <Feather name="file-text" size={20} color={colors.ink} />
+              </IconTile>
+            }
+            title="Điều khoản sử dụng"
+            trailing={<Chevron />}
+            onPress={() => router.push('/legal/terms')}
+          />
+          <ListRow
+            leading={
+              <IconTile tone="subtle">
+                <Feather name="shield" size={20} color={colors.ink} />
+              </IconTile>
+            }
+            title="Quyền riêng tư"
+            trailing={<Chevron />}
+            onPress={() => router.push('/legal/privacy')}
+          />
+        </Card>
+        <Button title="Đăng xuất" variant="danger" onPress={() => setLeaving(true)} />
       </View>
+      <Sheet visible={leaving} onClose={() => setLeaving(false)} title="Đăng xuất khỏi KeePay?">
+        <AppText variant="body" color={colors.textSecondary}>
+          Máy này sẽ thôi nhận thông báo. Nhóm và công nợ vẫn được giữ trong tài khoản.
+        </AppText>
+        <Button title="Ở lại" onPress={() => setLeaving(false)} />
+        <Button
+          variant="danger"
+          icon="log-out"
+          title="Đăng xuất"
+          onPress={() => {
+            setLeaving(false);
+            void dispatch(logout());
+          }}
+        />
+      </Sheet>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  hero: {
-    alignItems: 'center',
-    gap: space.xs,
-    paddingTop: space.xl,
-    paddingBottom: space.xxl,
-    backgroundColor: colors.brand,
-    borderBottomLeftRadius: radius.xxl,
-    borderBottomRightRadius: radius.xxl,
-    overflow: 'hidden',
-  },
-  blob: {
-    position: 'absolute',
-    top: -110,
-    left: -70,
-    width: 200,
-    height: 200,
-    borderRadius: radius.full,
-    backgroundColor: colors.brandSoft,
-  },
-  item: { paddingVertical: space.xs },
-  body: { paddingHorizontal: space.screen, gap: space.sm },
-});
+const styles = themed(() =>
+  StyleSheet.create({
+    hero: {
+      alignItems: 'center',
+      gap: space.xs,
+      paddingTop: space.xl,
+      paddingBottom: space.xxl,
+      backgroundColor: colors.brand,
+      borderBottomLeftRadius: radius.xxl,
+      borderBottomRightRadius: radius.xxl,
+      overflow: 'hidden',
+    },
+    blob: {
+      position: 'absolute',
+      top: -110,
+      left: -70,
+      width: 200,
+      height: 200,
+      borderRadius: radius.full,
+      backgroundColor: colors.brandSoft,
+    },
+    item: { paddingVertical: space.xs },
+    body: { paddingHorizontal: space.screen, gap: space.sm },
+  }),
+);

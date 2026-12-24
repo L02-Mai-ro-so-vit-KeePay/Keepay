@@ -9,7 +9,10 @@ export function toErrorMessage(error: unknown): string {
   if (error instanceof AppError) return error.message;
   if (axios.isAxiosError(error)) {
     if (!error.response) return OFFLINE_MESSAGE;
-    const data = error.response.data as { message?: unknown } | undefined;
+    const data = error.response.data as { message?: unknown; issues?: unknown } | undefined;
+    // Lỗi validate chung của server chỉ có tiêu đề tiếng Anh, nội dung đọc được nằm trong issues.
+    const issue = Array.isArray(data?.issues) ? (data.issues[0] as { message?: unknown }) : null;
+    if (typeof issue?.message === 'string') return issue.message;
     if (typeof data?.message === 'string') return data.message;
     return `Có lỗi xảy ra (${error.response.status}).`;
   }

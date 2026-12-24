@@ -6,7 +6,11 @@ export function parseOrThrow<S extends ZodTypeAny>(schema: S, value: unknown): z
   const result = schema.safeParse(value);
   if (!result.success) {
     const issue = result.error.issues[0];
-    throw new AppError(issue ? issue.message : 'Dữ liệu không hợp lệ');
+    const field = issue?.path[0];
+    throw new AppError(
+      issue ? issue.message : 'Dữ liệu không hợp lệ',
+      field === undefined ? undefined : String(field),
+    );
   }
   return result.data;
 }

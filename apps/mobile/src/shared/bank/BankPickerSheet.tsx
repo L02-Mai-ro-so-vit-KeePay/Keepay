@@ -5,7 +5,7 @@ import { Pressable, SectionList, StyleSheet, useWindowDimensions, View } from 'r
 import { AppText } from '../components/AppText';
 import { SearchField } from '../components/SearchField';
 import { Sheet } from '../components/Sheet';
-import { colors, radius, space } from '../theme';
+import { colors, radius, space, themed } from '../theme';
 import { BankLogo } from './BankLogo';
 import { searchBanks } from './searchBanks';
 
@@ -88,7 +88,9 @@ function BankList({ banks, value, onPick }: Pick<Props, 'banks' | 'value' | 'onP
                 {item.fullName}
               </AppText>
             </View>
-            {item.bin === value ? <Feather name="check" size={20} color={colors.brand} /> : null}
+            {item.bin === value ? (
+              <Feather name="check" size={20} color={colors.brandText} />
+            ) : null}
           </Pressable>
         )}
       />
@@ -96,18 +98,20 @@ function BankList({ banks, value, onPick }: Pick<Props, 'banks' | 'value' | 'onP
   );
 }
 
-const styles = StyleSheet.create({
-  body: { flexShrink: 1, gap: space.md },
-  list: { paddingBottom: space.xxl },
-  sectionTitle: { paddingTop: space.md, paddingBottom: space.xs },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    padding: space.sm,
-    borderRadius: radius.sm,
-  },
-  selected: { backgroundColor: colors.positiveSoft },
-  pressed: { backgroundColor: colors.subtle },
-  text: { flex: 1 },
-});
+const styles = themed(() =>
+  StyleSheet.create({
+    body: { flexShrink: 1, gap: space.md },
+    list: { paddingBottom: space.xxl },
+    sectionTitle: { paddingTop: space.md, paddingBottom: space.xs },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.md,
+      padding: space.sm,
+      borderRadius: radius.sm,
+    },
+    selected: { backgroundColor: colors.positiveSoft },
+    pressed: { backgroundColor: colors.subtle },
+    text: { flex: 1 },
+  }),
+);

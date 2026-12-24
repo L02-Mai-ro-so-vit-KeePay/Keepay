@@ -13,18 +13,20 @@ export interface GroupBalances {
 /** Gom công nợ đã rút gọn của từng nhóm thành số nợ giữa tôi và từng người. */
 export function friendDebtsOf(meId: string, groups: GroupBalances[]): Record<string, FriendDebt> {
   const out: Record<string, FriendDebt> = {};
+  const debtWith = (friendId: string) =>
+    (out[friendId] ??= { friendId, net: 0, groups: [], pendingOut: 0, pendingIn: 0 });
   for (const { groupId, groupName, balances } of groups) {
-    for (const d of balances.debts) {
+    // payable đã trừ các lần đang chờ, nên không mời ai trả thêm lần nữa.
+    for (const d of balances.payable) {
       if (d.fromUserId !== meId && d.toUserId !== meId) continue;
-      const friendId = d.fromUserId === meId ? d.toUserId : d.fromUserId;
       const amount = d.fromUserId === meId ? -d.amount : d.amount;
-      const debt = (out[friendId] ??= { friendId, net: 0, groups: [], pending: false });
+      const debt = debtWith(d.fromUserId === meId ? d.toUserId : d.fromUserId);
       debt.net += amount;
       debt.groups.push({ groupId, groupName, amount });
     }
     for (const p of balances.pending) {
-      const other = p.fromUserId === meId ? p.toUserId : p.toUserId === meId ? p.fromUserId : null;
-      if (other && out[other]) out[other].pending = true;
+      if (p.fromUserId === meId) debtWith(p.toUserId).pendingOut += p.amount;
+      else if (p.toUserId === meId) debtWith(p.fromUserId).pendingIn += p.amount;
     }
   }
   return out;

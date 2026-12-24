@@ -55,7 +55,8 @@ export const canAutofill = (payBin: string, qr: PaymentQr): boolean =>
   !!BANK_APPS[payBin]?.autofill && !!findBank(qr.recipient.bankBin);
 
 /** Nội dung chuyển khoản nằm ở tag 08 bên trong tag 62 của mã VietQR. */
-const transferContent = (payload: string) => parseTlv(parseTlv(payload)['62'] ?? '')['08'] ?? '';
+export const transferContent = (payload: string) =>
+  parseTlv(parseTlv(payload)['62'] ?? '')['08'] ?? '';
 
 const query = (value: string) => encodeURIComponent(value).replace(/%20/g, '+');
 

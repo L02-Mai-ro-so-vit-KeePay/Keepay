@@ -7,7 +7,7 @@ import { Banner } from '@/shared/components/Banner';
 import { Card } from '@/shared/components/Card';
 import { Chip, ChipGroup } from '@/shared/components/Chip';
 import { SegmentedControl } from '@/shared/components/SegmentedControl';
-import { colors, radius, space } from '@/shared/theme';
+import { colors, radius, space, themed } from '@/shared/theme';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
 import {
   clearLocks,
@@ -117,25 +117,28 @@ export function SplitEditor({ total, members, meId, draft, preview, onChange }: 
           const name = nameOf(m);
           const on = draft.selected.includes(m.id);
           const row = (
-            <View style={styles.row}>
-              <Avatar id={m.id} name={m.displayName} size={mode === 'equal' ? 48 : 40} />
-              <View style={styles.main}>
-                <AppText variant="bodyStrong" numberOfLines={1}>
-                  {name}
-                </AppText>
-                <AppText
-                  variant="captionStrong"
-                  color={valueOf(m.id) > 0 ? colors.brand : colors.textSecondary}
-                  numberOfLines={1}
-                >
-                  {captionOf(m.id)}
-                </AppText>
-              </View>
-              {mode === 'equal' ? (
-                <View style={[styles.check, on && styles.checkOn]}>
-                  {on ? <Feather name="check" size={18} color={colors.onBrand} /> : null}
+            <>
+              <View style={styles.row}>
+                <Avatar id={m.id} name={m.displayName} size={mode === 'equal' ? 48 : 40} />
+                <View style={styles.main}>
+                  <AppText variant="bodyStrong" numberOfLines={1}>
+                    {name}
+                  </AppText>
+                  <AppText
+                    variant="captionStrong"
+                    color={valueOf(m.id) > 0 ? colors.brandText : colors.textSecondary}
+                    numberOfLines={1}
+                  >
+                    {captionOf(m.id)}
+                  </AppText>
                 </View>
-              ) : (
+                {mode === 'equal' ? (
+                  <View style={[styles.check, on && styles.checkOn]}>
+                    {on ? <Feather name="check" size={18} color={colors.onBrand} /> : null}
+                  </View>
+                ) : null}
+              </View>
+              {mode === 'equal' ? null : (
                 <ShareStepper
                   mode={mode}
                   name={name}
@@ -151,7 +154,7 @@ export function SplitEditor({ total, members, meId, draft, preview, onChange }: 
                   }
                 />
               )}
-            </View>
+            </>
           );
           return (
             <Card
@@ -176,28 +179,30 @@ export function SplitEditor({ total, members, meId, draft, preview, onChange }: 
   );
 }
 
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  list: { gap: space.sm },
-  card: { padding: space.md },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  main: { flex: 1 },
-  hint: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    padding: space.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.subtle,
-  },
-  check: {
-    width: 28,
-    height: 28,
-    borderRadius: radius.full,
-    borderWidth: 2,
-    borderColor: colors.disabled,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  checkOn: { backgroundColor: colors.brand, borderColor: colors.brand },
-});
+const styles = themed(() =>
+  StyleSheet.create({
+    flex: { flex: 1 },
+    list: { gap: space.sm },
+    card: { padding: space.md },
+    row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+    main: { flex: 1 },
+    hint: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.sm,
+      padding: space.md,
+      borderRadius: radius.md,
+      backgroundColor: colors.subtle,
+    },
+    check: {
+      width: 28,
+      height: 28,
+      borderRadius: radius.full,
+      borderWidth: 2,
+      borderColor: colors.disabled,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    checkOn: { backgroundColor: colors.brand, borderColor: colors.brand },
+  }),
+);

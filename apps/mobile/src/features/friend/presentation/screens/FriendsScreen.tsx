@@ -4,6 +4,10 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
 import { useAppSelector } from '@/core/store/hooks';
+import {
+  ReminderSheet,
+  type ReminderTarget,
+} from '@/features/settlement/presentation/components/ReminderSheet';
 import { AppText } from '@/shared/components/AppText';
 import { Avatar } from '@/shared/components/Avatar';
 import { Card } from '@/shared/components/Card';
@@ -14,9 +18,11 @@ import { ListRow } from '@/shared/components/ListRow';
 import { ErrorText, Screen } from '@/shared/components/Screen';
 import { SearchField } from '@/shared/components/SearchField';
 import { SkeletonList } from '@/shared/components/Skeleton';
+import { StatusBadge } from '@/shared/components/StatusBadge';
 import { showToast } from '@/shared/components/Toast';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { colors, space } from '@/shared/theme';
+import { formatCurrency } from '@/shared/utils/formatCurrency';
 import type { Friend } from '../../domain/entities/Friend';
 import type { FriendDebt, FriendDebtGroup } from '../../domain/entities/FriendDebt';
 import type { FriendRequests } from '../../domain/entities/FriendRequest';
@@ -27,21 +33,19 @@ import { FriendSheet } from '../components/FriendSheet';
 
 const filters: { value: FriendFilter; label: string }[] = [
   { value: 'all', label: 'Tất cả' },
-  { value: 'owesMe', label: 'Nợ bạn' },
-  { value: 'iOwe', label: 'Bạn nợ' },
+  { value: 'owesMe', label: 'Nợ tôi' },
+  { value: 'iOwe', label: 'Tôi nợ' },
 ];
 
-function debtLine(name: string, debt?: FriendDebt): string {
-  if (!debt) return 'Đã xong, không ai nợ ai';
-  if (debt.net === 0) return 'Hai bên bằng nhau';
-  return debt.net > 0 ? `${name} nợ bạn` : `Bạn nợ ${name}`;
+function debtLine(debt?: FriendDebt): string {
+  if (!debt) return 'Không ai nợ ai';
+  if (debt.groups.length === 0) return 'Không còn khoản cần chuyển';
+  return debt.groups.map((g) => g.groupName).join(', ');
 }
 
-function debtCaption(debt?: FriendDebt): string {
-  if (!debt) return 'Hết nợ';
-  if (debt.pending) return 'Chờ xác nhận';
-  if (debt.groups.length > 1) return `${debt.groups.length} nhóm`;
-  return debt.net < 0 ? 'Trả ngay' : (debt.groups[0]?.groupName ?? '');
+function debtCaption(debt: FriendDebt): string {
+  if (debt.net === 0) return 'Hai bên bằng nhau';
+  return debt.net > 0 ? 'Nợ bạn' : 'Bạn nợ';
 }
 
 /** Tab Bạn bè (thiết kế 06): ai đang nợ ai, tìm và lọc nhanh. */
@@ -55,6 +59,7 @@ export function FriendsScreen() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<FriendFilter>('all');
   const [adding, setAdding] = useState(false);
+  const [remind, setRemind] = useState<ReminderTarget | null>(null);
   const [picking, setPicking] = useState<Friend | null>(null);
   const load = useAsyncAction();
   const runLoad = load.run;
@@ -78,12 +83,22 @@ export function FriendsScreen() {
     }, [reload]),
   );
 
-  const openGroupDebt = (friendId: string, g: FriendDebtGroup, pending: boolean) => {
+  const openGroup = (g: FriendDebtGroup) => {
     setPicking(null);
-    // Đang có lần chuyển chờ xác nhận thì mở nhóm để xem, không mời trả thêm lần nữa.
-    if (g.amount < 0 && !pending)
-      router.push(`/group/${g.groupId}/settle?toUserId=${friendId}&amount=${-g.amount}`);
-    else router.push(`/group/${g.groupId}`);
+    router.push(`/group/${g.groupId}`);
+  };
+  const settle = (friend: Friend, g: FriendDebtGroup) => {
+    setPicking(null);
+    if (g.amount < 0)
+      router.push(`/group/${g.groupId}/settle?toUserId=${friend.id}&amount=${-g.amount}`);
+    else
+      setRemind({
+        userId: friend.id,
+        name: friend.displayName,
+        amount: g.amount,
+        about: g.groupName,
+        groupId: g.groupId,
+      });
   };
   const shown = friends ? filterFriends(friends, debts ?? {}, query, filter) : [];
 
@@ -103,7 +118,9 @@ export function FriendsScreen() {
         <EmptyState
           mood="nofriend"
           title="Chưa có bạn bè"
-          message="Bấm dấu cộng để thêm bằng số điện thoại hoặc mã QR."
+          message="Thêm bằng số điện thoại, mã QR hoặc gửi link mời."
+          actionLabel="Thêm bạn"
+          onAction={() => setAdding(true)}
         />
       ) : null}
       {friends && friends.length > 0 ? (
@@ -131,15 +148,37 @@ export function FriendsScreen() {
                   key={f.id}
                   style={styles.item}
                   onPress={() => setPicking(f)}
-                  accessibilityLabel={`${f.displayName}, ${debts ? debtLine(f.displayName, debt) : f.phone}`}
+                  accessibilityLabel={`${f.displayName}, ${
+                    debt?.net
+                      ? `${debtCaption(debt)} ${formatCurrency(Math.abs(debt.net))}`
+                      : debts
+                        ? debtLine(debt)
+                        : f.phone
+                  }`}
                 >
                   <ListRow
                     leading={<Avatar id={f.id} name={f.displayName} size={48} />}
                     title={f.displayName}
-                    subtitle={debts ? debtLine(f.displayName, debt) : f.phone}
-                    amount={debts ? (debt?.net ?? 0) : undefined}
-                    amountCaption={debtCaption(debt)}
+                    subtitle={debts ? debtLine(debt) : f.phone}
+                    amount={debt && debt.groups.length > 0 ? debt.net : undefined}
+                    amountCaption={debt ? debtCaption(debt) : undefined}
                   />
+                  {debt && debt.pendingIn + debt.pendingOut > 0 ? (
+                    <View style={styles.badges}>
+                      {debt.pendingIn > 0 ? (
+                        <StatusBadge
+                          tone="pending"
+                          label={`${formatCurrency(debt.pendingIn)} chờ bạn xác nhận`}
+                        />
+                      ) : null}
+                      {debt.pendingOut > 0 ? (
+                        <StatusBadge
+                          tone="pending"
+                          label={`Đã báo chuyển ${formatCurrency(debt.pendingOut)}`}
+                        />
+                      ) : null}
+                    </View>
+                  ) : null}
                 </Card>
               );
             })}
@@ -163,13 +202,15 @@ export function FriendsScreen() {
         friend={picking}
         debt={picking ? debts?.[picking.id] : undefined}
         onClose={() => setPicking(null)}
-        onOpenDebt={openGroupDebt}
+        onOpenGroup={openGroup}
+        onSettle={settle}
         onUnfriended={(friend) => {
           setPicking(null);
           showToast(`Đã huỷ kết bạn với ${friend.displayName}`);
           void reload();
         }}
       />
+      <ReminderSheet target={remind} onClose={() => setRemind(null)} />
     </Screen>
   );
 }
@@ -177,5 +218,6 @@ export function FriendsScreen() {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   item: { paddingVertical: space.xs },
+  badges: { gap: space.xs, marginBottom: space.md },
   list: { gap: space.sm },
 });
