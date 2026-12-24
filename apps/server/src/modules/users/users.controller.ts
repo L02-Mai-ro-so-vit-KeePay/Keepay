@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Patch, Put, UseGuards } from '@nestjs/common';
+import { Controller, Get, Patch, Put } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
 import {
   bankAccountSchema,
   userSettingsSchema,
@@ -6,32 +7,41 @@ import {
   type UserSettingsInput,
 } from '@keepay/shared';
 import { CurrentUser, type AuthUser } from '../../common/decorators/current-user.decorator';
-import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
-import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
+import { bankAccountResult, profileResult } from '../../common/openapi/responses';
+import { ApiResult, RequireAuth, ZodBody } from '../../common/openapi/zod-openapi';
 import { UsersService } from './users.service';
 
+@ApiTags('Tài khoản')
 @Controller('users')
-@UseGuards(JwtAuthGuard)
+@RequireAuth()
 export class UsersController {
   constructor(private readonly users: UsersService) {}
 
   @Get('me')
+  @ApiResult('Hồ sơ của tôi', 200, profileResult)
   me(@CurrentUser() user: AuthUser) {
     return this.users.getProfile(user.id);
   }
 
   @Patch('me/settings')
+  @ApiResult('Bật hoặc tắt thông báo', 200, profileResult)
   updateSettings(
     @CurrentUser() user: AuthUser,
-    @Body(new ZodValidationPipe(userSettingsSchema)) body: UserSettingsInput,
+    @ZodBody(userSettingsSchema, { notificationsEnabled: true }) body: UserSettingsInput,
   ) {
     return this.users.updateSettings(user.id, body);
   }
 
   @Put('me/bank-account')
+  @ApiResult('Lưu tài khoản ngân hàng nhận tiền', 200, bankAccountResult)
   setBankAccount(
     @CurrentUser() user: AuthUser,
-    @Body(new ZodValidationPipe(bankAccountSchema)) body: BankAccountInput,
+    @ZodBody(bankAccountSchema, {
+      bankBin: '970436',
+      accountNumber: '0123456789',
+      accountHolder: 'NGUYEN MINH ANH',
+    })
+    body: BankAccountInput,
   ) {
     return this.users.setBankAccount(user.id, body);
   }
