@@ -1,22 +1,36 @@
 import { Feather } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Animated, Pressable, StyleSheet, View } from 'react-native';
+import { usePressScale } from '../motion/motion';
 import { colors, radius, size, space } from '../theme';
 import { AppText } from './AppText';
 
 /**
  * primary: hành động chính · accent: trên nền xanh · action: tạo mới / trả tiền ·
- * secondary: phụ có viền · soft: phụ nền xanh nhạt · ghost: chỉ chữ.
+ * dark: xác nhận trong thẻ · secondary: phụ có viền · soft: phụ nền xanh nhạt ·
+ * ghost: chỉ chữ · ghostOnBrand: chỉ chữ trên nền xanh · danger: chỉ chữ, cho đăng xuất / xoá.
  */
-export type ButtonVariant = 'primary' | 'accent' | 'action' | 'secondary' | 'soft' | 'ghost';
+export type ButtonVariant =
+  | 'primary'
+  | 'accent'
+  | 'action'
+  | 'dark'
+  | 'secondary'
+  | 'soft'
+  | 'ghost'
+  | 'ghostOnBrand'
+  | 'danger';
 
 const palette: Record<ButtonVariant, { bg: string; fg: string; border?: string }> = {
   primary: { bg: colors.brand, fg: colors.onBrand },
   accent: { bg: colors.accent, fg: colors.ink },
   action: { bg: colors.action, fg: colors.ink },
+  dark: { bg: colors.ink, fg: colors.onBrand },
   secondary: { bg: colors.surface, fg: colors.ink, border: colors.disabled },
   soft: { bg: colors.positiveSoft, fg: colors.brand },
   ghost: { bg: 'transparent', fg: colors.brand },
+  ghostOnBrand: { bg: 'transparent', fg: colors.onBrand },
+  danger: { bg: 'transparent', fg: colors.negative },
 };
 
 interface Props {
@@ -40,33 +54,40 @@ export function Button({
 }: Props) {
   const p = palette[variant];
   const inactive = disabled || loading;
+  const press = usePressScale();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
       onPress={onPress}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
       disabled={inactive}
-      style={({ pressed }) => [
-        styles.base,
-        compact && styles.compact,
-        { backgroundColor: disabled ? colors.disabled : p.bg },
-        p.border ? { borderWidth: 1, borderColor: p.border } : null,
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => pressed && styles.pressed}
     >
-      <View style={styles.row}>
-        {loading ? (
-          <ActivityIndicator color={p.fg} />
-        ) : icon ? (
-          <Feather name={icon} size={20} color={disabled ? colors.textSecondary : p.fg} />
-        ) : null}
-        <AppText
-          variant={compact ? 'captionStrong' : 'button'}
-          color={disabled ? colors.textSecondary : p.fg}
-        >
-          {title}
-        </AppText>
-      </View>
+      <Animated.View
+        style={[
+          styles.base,
+          compact && styles.compact,
+          { backgroundColor: disabled ? colors.disabled : p.bg },
+          p.border ? { borderWidth: 1, borderColor: p.border } : null,
+          { transform: [{ scale: press.scale }] },
+        ]}
+      >
+        <View style={styles.row}>
+          {loading ? (
+            <ActivityIndicator color={p.fg} />
+          ) : icon ? (
+            <Feather name={icon} size={20} color={disabled ? colors.textSecondary : p.fg} />
+          ) : null}
+          <AppText
+            variant={compact ? 'captionStrong' : 'button'}
+            color={disabled ? colors.textSecondary : p.fg}
+          >
+            {title}
+          </AppText>
+        </View>
+      </Animated.View>
     </Pressable>
   );
 }

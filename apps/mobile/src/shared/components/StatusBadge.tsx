@@ -16,12 +16,19 @@ const tones: Record<
   neutral: { bg: colors.subtle, fg: colors.textSecondary, icon: 'bell' },
 };
 
+interface Props {
+  label: string;
+  tone: BadgeTone;
+  /** Thay icon mặc định của tone, cho nhãn thông tin không phải trạng thái. */
+  icon?: ComponentProps<typeof Feather>['name'];
+}
+
 /** Trạng thái giao dịch luôn có icon + chữ, không chỉ dựa vào màu. */
-export function StatusBadge({ label, tone }: { label: string; tone: BadgeTone }) {
+export function StatusBadge({ label, tone, icon }: Props) {
   const t = tones[tone];
   return (
     <View style={[styles.badge, { backgroundColor: t.bg }]}>
-      <Feather name={t.icon} size={14} color={t.fg} />
+      <Feather name={icon ?? t.icon} size={14} color={t.fg} />
       <AppText variant="captionStrong" color={t.fg}>
         {label}
       </AppText>

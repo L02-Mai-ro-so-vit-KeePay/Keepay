@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
 import { useAppSelector } from '@/core/store/hooks';
+import { receivedRoute } from '@/features/settlement/domain/receivedRoute';
 import { AppText } from '@/shared/components/AppText';
 import { Avatar } from '@/shared/components/Avatar';
 import { Button } from '@/shared/components/Button';
@@ -15,8 +16,9 @@ import { ErrorText, Screen } from '@/shared/components/Screen';
 import { SectionHeader } from '@/shared/components/SectionHeader';
 import { SkeletonList } from '@/shared/components/Skeleton';
 import { StatusBadge } from '@/shared/components/StatusBadge';
-import { showToast } from '@/shared/components/Toast';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
+import { hapticSuccess } from '@/shared/motion/haptics';
+import { animateNextLayout } from '@/shared/motion/motion';
 import { colors, radius, space } from '@/shared/theme';
 import { formatCurrency, formatSignedCurrency } from '@/shared/utils/formatCurrency';
 import { timeAgo } from '@/shared/utils/timeAgo';
@@ -42,12 +44,24 @@ export function HomeScreen() {
   );
 
   const onConfirm = async (groupId: string, settlementId: string) => {
-    const ok = await confirm.run(() =>
+    const settlement = await confirm.run(() =>
       container.settlement.respond.execute(groupId, settlementId, 'confirm'),
     );
-    if (ok) {
-      showToast('Đã xác nhận nhận tiền');
-      void reload();
+    if (settlement) {
+      hapticSuccess();
+      router.push(receivedRoute(groupId, settlement));
+      // Gỡ thẻ ngay để danh sách dồn lên mượt; số liệu được tải lại khi quay về màn này.
+      animateNextLayout();
+      setSummary(
+        (s) =>
+          s && {
+            ...s,
+            actions: {
+              ...s.actions,
+              toConfirm: s.actions.toConfirm.filter((a) => a.settlementId !== settlementId),
+            },
+          },
+      );
     }
   };
 

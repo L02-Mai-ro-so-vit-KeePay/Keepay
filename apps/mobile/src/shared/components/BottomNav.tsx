@@ -1,8 +1,9 @@
 import { Feather } from '@expo/vector-icons';
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, type ComponentProps } from 'react';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { duration, easeOut, usePressScale, useReduceMotion } from '../motion/motion';
 import { colors, radius, shadow, space } from '../theme';
 import { AppText } from './AppText';
 
@@ -14,9 +15,31 @@ interface Props extends BottomTabBarProps {
   onPlus?: () => void;
 }
 
+/** Icon tab; nền vàng của tab đang chọn hiện dần và nở ra thay vì bật tắt tức thì. */
+function TabIcon({ name, focused }: { name: IconName; focused: boolean }) {
+  const reduce = useReduceMotion();
+  const on = useRef(new Animated.Value(focused ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(on, {
+      toValue: focused ? 1 : 0,
+      duration: reduce ? 0 : duration.base,
+      easing: easeOut,
+      useNativeDriver: true,
+    }).start();
+  }, [focused, on, reduce]);
+  const scaleX = on.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] });
+  return (
+    <View style={styles.iconWrap}>
+      <Animated.View style={[styles.iconOn, { opacity: on, transform: [{ scaleX }] }]} />
+      <Feather name={name} size={20} color={focused ? colors.ink : colors.disabled} />
+    </View>
+  );
+}
+
 /** Thanh điều hướng nổi có NHÃN dưới mỗi icon; nút cam ở giữa. */
 export function BottomNav({ state, descriptors, navigation, icons, onPlus }: Props) {
   const insets = useSafeAreaInsets();
+  const plusPress = usePressScale(0.92);
   const tabs = state.routes.map((route, index) => {
     const focused = state.index === index;
     const label = descriptors[route.key]?.options.title ?? route.name;
@@ -36,13 +59,7 @@ export function BottomNav({ state, descriptors, navigation, icons, onPlus }: Pro
         }}
         style={styles.tab}
       >
-        <View style={[styles.iconWrap, focused && styles.iconOn]}>
-          <Feather
-            name={icons[route.name] ?? 'circle'}
-            size={20}
-            color={focused ? colors.ink : colors.disabled}
-          />
-        </View>
+        <TabIcon name={icons[route.name] ?? 'circle'} focused={focused} />
         <AppText variant="microLabel" color={focused ? colors.onBrand : colors.disabled}>
           {label}
         </AppText>
@@ -58,9 +75,12 @@ export function BottomNav({ state, descriptors, navigation, icons, onPlus }: Pro
           accessibilityRole="button"
           accessibilityLabel="Ghi khoản chi"
           onPress={onPlus}
-          style={({ pressed }) => [styles.plus, pressed && { opacity: 0.85 }]}
+          onPressIn={plusPress.onPressIn}
+          onPressOut={plusPress.onPressOut}
         >
-          <Feather name="plus" size={28} color={colors.ink} />
+          <Animated.View style={[styles.plus, { transform: [{ scale: plusPress.scale }] }]}>
+            <Feather name="plus" size={28} color={colors.ink} />
+          </Animated.View>
         </Pressable>
       ) : null}
       {tabs.slice(middle)}
@@ -89,7 +109,7 @@ const styles = StyleSheet.create({
     paddingVertical: space.xs,
     borderRadius: radius.full,
   },
-  iconOn: { backgroundColor: colors.accent },
+  iconOn: { ...StyleSheet.absoluteFill, borderRadius: radius.full, backgroundColor: colors.accent },
   plus: {
     width: 60,
     height: 60,

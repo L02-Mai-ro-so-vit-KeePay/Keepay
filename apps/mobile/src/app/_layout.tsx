@@ -32,7 +32,7 @@ function Loading() {
   );
 }
 
-/** Chặn truy cập: chưa đăng nhập -> /login; đã đăng nhập mà đang ở (auth) -> trang chủ. */
+/** Chặn truy cập: chưa đăng nhập -> /welcome (vừa đăng xuất -> /login); đã đăng nhập mà đang ở (auth) -> trang chủ. */
 function AuthGate() {
   const dispatch = useAppDispatch();
   const router = useRouter();
@@ -41,6 +41,7 @@ function AuthGate() {
   const { user, status } = useAppSelector((s) => s.auth);
   /** Link mời mở khi chưa đăng nhập: giữ lại để mở tiếp sau khi đăng nhập xong. */
   const pendingInvite = useRef<string | null>(null);
+  const wasSignedIn = useRef(false);
 
   useEffect(() => {
     void dispatch(restoreSession());
@@ -48,9 +49,10 @@ function AuthGate() {
 
   useEffect(() => {
     if (status === 'idle' || status === 'restoring') return;
+    if (user) wasSignedIn.current = true;
     const inAuthGroup = segments[0] === '(auth)';
     if (!user && pathname.startsWith('/invite/')) pendingInvite.current = pathname;
-    if (!user && !inAuthGroup) router.replace('/login');
+    if (!user && !inAuthGroup) router.replace(wasSignedIn.current ? '/login' : '/welcome');
     else if (user && inAuthGroup) {
       router.replace(pendingInvite.current ?? '/');
       pendingInvite.current = null;

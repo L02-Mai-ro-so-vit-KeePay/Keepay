@@ -10,6 +10,7 @@ import { ErrorText, Screen } from '@/shared/components/Screen';
 import { SkeletonList } from '@/shared/components/Skeleton';
 import { TopBar } from '@/shared/components/TopBar';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
+import { hapticSuccess } from '@/shared/motion/haptics';
 import { colors, space } from '@/shared/theme';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
 import { VietQRViewer } from '@/shared/vietqr/VietQRViewer';
@@ -48,7 +49,10 @@ export function PaymentQrScreen({ groupId, toUserId, amount, expenseId }: Props)
         expenseId,
       }),
     );
-    if (ok) router.back();
+    if (ok) {
+      hapticSuccess();
+      router.back();
+    }
   };
 
   return (
