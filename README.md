@@ -138,7 +138,7 @@ packages/shared/src/
 ├── vietqr/
 │   ├── crc16.ts           CRC-16/CCITT-FALSE — thuật toán checksum bắt buộc của chuẩn EMVCo
 │   ├── text.ts             Bỏ dấu tiếng Việt (nội dung chuyển khoản phải là ASCII)
-│   ├── bank-bins.ts        Danh sách mã BIN ngân hàng (NAPAS) — rút gọn, cần đối chiếu lại khi lên production
+│   ├── banks.ts            Ngân hàng và ví nhận được VietQR (mã BIN, tên) — theo api.vietqr.io
 │   └── vietqr.builder.ts   buildVietQrPayload() — dựng chuỗi TLV theo chuẩn VietQR/EMVCo
 │                           parseTlv() / verifyVietQrPayload() — để test và debug
 ├── money/

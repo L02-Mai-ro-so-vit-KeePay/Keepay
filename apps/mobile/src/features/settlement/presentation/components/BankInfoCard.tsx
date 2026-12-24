@@ -1,12 +1,12 @@
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { bankNameOf } from '@keepay/shared';
+import { Feather } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { bankNameOf } from '@/features/expense/domain/expenseRole';
+import { BankLogo } from '@/shared/bank/BankLogo';
 import { AppText } from '@/shared/components/AppText';
 import { Card } from '@/shared/components/Card';
 import { IconButton } from '@/shared/components/IconButton';
-import { IconTile } from '@/shared/components/IconTile';
 import { colors, space } from '@/shared/theme';
 import type { PaymentQr } from '../../domain/entities/PaymentQr';
 
@@ -30,9 +30,7 @@ export function BankInfoCard({ recipient, title }: Props) {
         </AppText>
       ) : null}
       <View style={styles.row}>
-        <IconTile tone="positive">
-          <MaterialCommunityIcons name="bank-outline" size={22} color={colors.ink} />
-        </IconTile>
+        <BankLogo bin={recipient.bankBin} size={44} />
         <View style={styles.main}>
           <AppText variant="bodyStrong">{bankNameOf(recipient.bankBin)}</AppText>
           <AppText variant="title" selectable>
