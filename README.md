@@ -10,6 +10,7 @@ keepay-monorepo/
 │   └── server/     NestJS + Prisma (PostgreSQL) — Controller → Service → Repository
 ├── packages/
 │   └── shared/     Logic & contract dùng chung 2 phía: VietQR, chia tiền, zod schema
+├── docs/deploy.md  Hướng dẫn deploy server
 ├── docs/adr/       Quyết định kiến trúc (Architecture Decision Records)
 ├── CONTRIBUTING.md Quy ước code, cách chia việc cho nhiều người/nhiều team
 └── docker-compose.yml   PostgreSQL cho local dev
