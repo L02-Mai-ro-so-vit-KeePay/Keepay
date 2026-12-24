@@ -182,7 +182,7 @@ apps/server/
 │       ├── auth/         register/login bằng số điện thoại, phát JWT (7 ngày), hash bằng bcrypt;
 │       │                    quên mật khẩu bằng mã 6 số gửi qua email
 │       ├── account/       đổi tên, ảnh đại diện, mật khẩu, email khôi phục; xoá tài khoản
-│       ├── mail/          gửi email qua HTTP API của Brevo
+│       ├── mail/          gửi email qua HTTP API của Mailjet
 │       ├── users/         hồ sơ cá nhân + tài khoản ngân hàng nhận tiền (dùng để sinh VietQR)
 │       ├── friends/        mời kết bạn bằng SĐT hoặc mã mời (QR / link keepay://invite/<mã>), chờ đồng ý
 │       ├── groups/         tạo nhóm từ bạn bè, thêm bạn, đổi tên, rời nhóm; phân quyền
