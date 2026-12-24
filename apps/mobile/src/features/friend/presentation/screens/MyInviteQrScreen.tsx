@@ -84,9 +84,11 @@ export function MyInviteQrScreen() {
           </View>
         </Card>
       ) : null}
-      <AppText variant="body" color={colors.textSecondary} align="center">
-        Nhờ bạn bè mở KeePay › Bạn bè › dấu cộng › Quét mã QR.
-      </AppText>
+      {me ? (
+        <AppText variant="body" color={colors.textSecondary} align="center">
+          Nhờ bạn bè mở KeePay › Bạn bè › dấu cộng › Quét mã QR.
+        </AppText>
+      ) : null}
     </Screen>
   );
 }
