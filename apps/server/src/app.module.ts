@@ -3,6 +3,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { RateLimitGuard } from './common/guards/rate-limit.guard';
 import { PrismaModule } from './prisma/prisma.module';
+import { AccountModule } from './modules/account/account.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { BalancesModule } from './modules/balances/balances.module';
 import { ExpensesModule } from './modules/expenses/expenses.module';
@@ -25,6 +26,7 @@ import { UsersModule } from './modules/users/users.module';
     PrismaModule,
     AuthModule,
     UsersModule,
+    AccountModule,
     FriendsModule,
     GroupsModule,
     ExpensesModule,

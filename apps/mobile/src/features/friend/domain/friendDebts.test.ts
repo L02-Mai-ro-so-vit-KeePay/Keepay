@@ -53,9 +53,9 @@ describe('friendDebtsOf', () => {
 
 describe('filterFriends', () => {
   const friends = [
-    { id: 'ngoc', displayName: 'Ngọc', phone: '0901111111' },
-    { id: 'duc', displayName: 'Đức', phone: '0902222222' },
-    { id: 'loc', displayName: 'Lộc', phone: '0903333333' },
+    { id: 'ngoc', displayName: 'Ngọc', phone: '0901111111', avatarUrl: null },
+    { id: 'duc', displayName: 'Đức', phone: '0902222222', avatarUrl: null },
+    { id: 'loc', displayName: 'Lộc', phone: '0903333333', avatarUrl: null },
   ];
   const debts = {
     ngoc: { friendId: 'ngoc', net: 500, groups: [], pending: false },

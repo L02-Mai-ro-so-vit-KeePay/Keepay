@@ -9,6 +9,7 @@ export interface Group {
 export interface GroupMember {
   id: string;
   displayName: string;
+  avatarUrl: string | null;
 }
 export interface GroupDetail extends Group {
   members: GroupMember[];

@@ -31,5 +31,7 @@ export interface Summary {
   toReceive: number;
   toPay: number;
   groups: GroupSummary[];
+  /** Những người có trong `actions`. */
+  people: { id: string; displayName: string; avatarUrl: string | null }[];
   actions: { toConfirm: ConfirmAction[]; toPay: PayAction[] };
 }

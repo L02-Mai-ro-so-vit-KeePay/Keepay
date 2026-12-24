@@ -8,5 +8,6 @@ import { UploadsController } from './uploads.controller';
   imports: [SecurityModule],
   controllers: [UploadsController],
   providers: [{ provide: FileStorage, useClass: LocalFileStorage }],
+  exports: [FileStorage],
 })
 export class UploadsModule {}

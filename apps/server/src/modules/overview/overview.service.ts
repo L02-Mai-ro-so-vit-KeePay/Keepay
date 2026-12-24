@@ -9,6 +9,7 @@ import { ExpensesService } from '../expenses/expenses.service';
 import { GroupsService } from '../groups/groups.service';
 import { SettlementsService } from '../settlements/settlements.service';
 import { UsersService } from '../users/users.service';
+import { toPublicUser } from '../users/users.types';
 import { compareDesc, decodeCursor, encodeCursor } from './activity-cursor';
 
 @Injectable()
@@ -122,6 +123,7 @@ export class OverviewService {
     return {
       toReceive,
       toPay,
+      people: people.map(toPublicUser),
       groups: groupRows,
       actions: {
         toConfirm: toConfirm.map((a) => ({

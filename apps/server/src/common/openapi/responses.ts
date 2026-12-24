@@ -4,7 +4,7 @@ import { z } from 'zod';
 const id = z.string();
 const money = z.number().int().describe('Số tiền VND');
 const status = z.enum(SETTLEMENT_STATUSES);
-const person = z.object({ id, displayName: z.string() });
+const person = z.object({ id, displayName: z.string(), avatarUrl: z.string().nullable() });
 const debt = z.object({ fromUserId: id, toUserId: id, amount: money });
 
 export const healthResult = z.object({ status: z.string() });
@@ -18,6 +18,7 @@ export const bankAccountResult = z.object({
 });
 export const profileResult = person.extend({
   phone: z.string(),
+  email: z.string().nullable().describe('Email khôi phục đã xác nhận'),
   inviteCode: z.string(),
   notificationsEnabled: z.boolean(),
   bankAccount: bankAccountResult.nullable(),
@@ -105,6 +106,7 @@ const action = z.object({ groupId: id, groupName: z.string(), amount: money });
 export const summaryResult = z.object({
   toReceive: money,
   toPay: money,
+  people: z.array(person).describe('Những người có trong actions'),
   groups: z.array(
     z.object({
       id,

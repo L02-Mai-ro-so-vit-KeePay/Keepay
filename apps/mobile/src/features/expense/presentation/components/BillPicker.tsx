@@ -1,22 +1,12 @@
-import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
-import * as ImagePicker from 'expo-image-picker';
 import { Image, StyleSheet, View } from 'react-native';
+import { toErrorMessage } from '@/core/error/errorMessage';
 import { AppText } from '@/shared/components/AppText';
 import { Button } from '@/shared/components/Button';
 import { colors, radius, space } from '@/shared/theme';
+import { pickPhoto, type PhotoSource } from '@/shared/utils/pickPhoto';
 
-/** Ảnh bill gửi lên tối đa 1280px, JPEG 0.7: đủ đọc chữ, thường dưới 500KB (server nhận tới 5MB). */
+/** Đủ đọc chữ trên bill, thường dưới 500KB (server nhận tới 5MB). */
 const BILL_MAX_WIDTH = 1280;
-const BILL_QUALITY = 0.7;
-
-async function shrink(uri: string, width: number) {
-  const out = await manipulateAsync(
-    uri,
-    width > BILL_MAX_WIDTH ? [{ resize: { width: BILL_MAX_WIDTH } }] : [],
-    { compress: BILL_QUALITY, format: SaveFormat.JPEG },
-  );
-  return out.uri;
-}
 
 interface Props {
   uri: string | null;
@@ -26,22 +16,12 @@ interface Props {
 
 /** Chụp hoặc chọn ảnh bill; chỉ giữ ảnh cục bộ, màn cha tải lên khi lưu khoản chi. */
 export function BillPicker({ uri, onChange, onError }: Props) {
-  const pick = async (source: 'camera' | 'library') => {
+  const pick = async (source: PhotoSource) => {
     try {
-      if (source === 'camera') {
-        const perm = await ImagePicker.requestCameraPermissionsAsync();
-        if (!perm.granted)
-          return onError('Cần quyền camera để chụp bill. Bạn có thể chọn ảnh có sẵn.');
-      }
-      const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1 };
-      const res =
-        source === 'camera'
-          ? await ImagePicker.launchCameraAsync(opts)
-          : await ImagePicker.launchImageLibraryAsync(opts);
-      const asset = res.canceled ? undefined : res.assets[0];
-      if (asset) onChange(await shrink(asset.uri, asset.width));
-    } catch {
-      onError('Không mở được ảnh, thử lại nhé.');
+      const picked = await pickPhoto(source, { maxWidth: BILL_MAX_WIDTH });
+      if (picked) onChange(picked);
+    } catch (e) {
+      onError(toErrorMessage(e));
     }
   };
 

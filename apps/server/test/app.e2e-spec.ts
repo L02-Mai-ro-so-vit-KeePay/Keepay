@@ -12,7 +12,7 @@ import { SettlementsRepository } from '../src/modules/settlements/settlements.re
 import { PushSender } from '../src/modules/notifications/push-sender';
 import { PushTokensRepository } from '../src/modules/notifications/push-tokens.repository';
 import { FileStorage } from '../src/modules/uploads/file-storage';
-import { MAX_BILL_BYTES } from '../src/modules/uploads/uploads.controller';
+import { MAX_IMAGE_BYTES } from '../src/modules/uploads/image-upload';
 import { UsersRepository } from '../src/modules/users/users.repository';
 import {
   FakePushSender,
@@ -150,7 +150,7 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
         .expect(400);
     });
     it('413 khi ảnh vượt giới hạn', async () => {
-      const big = Buffer.concat([png, Buffer.alloc(MAX_BILL_BYTES)]);
+      const big = Buffer.concat([png, Buffer.alloc(MAX_IMAGE_BYTES)]);
       await http()
         .post('/uploads/bills')
         .set(auth(token))
@@ -189,7 +189,12 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
       const kim = await register('kim');
       const lan = await register('lan');
       const res = await befriend(kim, 'lan');
-      expect(res.body).toEqual({ id: lan.id, displayName: 'lan', phone: phoneOf.lan });
+      expect(res.body).toEqual({
+        id: lan.id,
+        displayName: 'lan',
+        avatarUrl: null,
+        phone: phoneOf.lan,
+      });
       await befriend(kim, 'lan');
 
       const kimFriends = await http().get('/friends').set(auth(kim.token)).expect(200);
@@ -554,6 +559,7 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
       expect(d.body).toEqual({
         toReceive: 0,
         toPay: 0,
+        people: [],
         groups: [],
         actions: { toConfirm: [], toPay: [] },
       });
@@ -842,7 +848,9 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
 
       const detail = await http().get(`/groups/${groupId}`).set(auth(owner.token)).expect(200);
       expect(detail.body.members.map((m: User) => m.id)).toEqual([owner.id]);
-      expect(detail.body.formerMembers).toEqual([{ id: guest.id, displayName: 'guest' }]);
+      expect(detail.body.formerMembers).toEqual([
+        { id: guest.id, displayName: 'guest', avatarUrl: null },
+      ]);
 
       // Người đã rời không bị ghi nợ thêm, và khoản cũ có họ không sửa hay xoá được.
       await addExpense().expect(400);

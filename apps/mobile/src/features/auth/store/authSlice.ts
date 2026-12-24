@@ -1,4 +1,4 @@
-import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import type { Container } from '@/core/di/container';
 import { toErrorMessage } from '@/core/error/errorMessage';
 import { takeRegisteredPushToken } from '@/core/push/push';
@@ -37,6 +37,17 @@ export const register = createAsyncThunk<
     return rejectWithValue(toErrorMessage(e));
   }
 });
+export const resetPassword = createAsyncThunk<
+  User,
+  { phone: string; code: string; newPassword: string },
+  ThunkConfig
+>('auth/resetPassword', async (args, { extra, rejectWithValue }) => {
+  try {
+    return await extra.auth.resetPassword.execute(args);
+  } catch (e) {
+    return rejectWithValue(toErrorMessage(e));
+  }
+});
 export const logout = createAsyncThunk<void, void, ThunkConfig>(
   'auth/logout',
   async (_, { extra }) => {
@@ -62,6 +73,10 @@ const authSlice = createSlice({
     clearAuthError: (s) => {
       s.error = null;
     },
+    /** Tên vừa sửa ở màn Tài khoản, để trang chủ hiện ngay. */
+    userUpdated: (s, a: PayloadAction<User>) => {
+      s.user = a.payload;
+    },
   },
   extraReducers: (b) => {
     b.addCase(restoreSession.pending, (s) => {
@@ -80,7 +95,7 @@ const authSlice = createSlice({
         s.user = null;
         s.error = null;
       });
-    for (const thunk of [login, register]) {
+    for (const thunk of [login, register, resetPassword]) {
       b.addCase(thunk.pending, (s) => {
         s.status = 'submitting';
         s.error = null;
@@ -96,5 +111,5 @@ const authSlice = createSlice({
     }
   },
 });
-export const { clearAuthError } = authSlice.actions;
+export const { clearAuthError, userUpdated } = authSlice.actions;
 export default authSlice.reducer;

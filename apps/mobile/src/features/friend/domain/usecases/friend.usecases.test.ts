@@ -3,7 +3,7 @@ import { AppError } from '@/core/error/AppError';
 import type { FriendRepository } from '../repositories/FriendRepository';
 import { AcceptInviteUseCase, AddFriendByPhoneUseCase } from './friend.usecases';
 
-const friend = { id: 'f1', displayName: 'Mai', phone: '0901234567' };
+const friend = { id: 'f1', displayName: 'Mai', phone: '0901234567', avatarUrl: null };
 const repo = (): FriendRepository => ({
   list: vi.fn(async () => [friend]),
   addByPhone: vi.fn(async () => friend),

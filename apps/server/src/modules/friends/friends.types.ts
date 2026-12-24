@@ -3,4 +3,5 @@ export interface FriendRecord {
   id: string;
   displayName: string;
   phone: string;
+  avatarUrl: string | null;
 }

@@ -1,6 +1,12 @@
 import { isAxiosError, type AxiosInstance } from 'axios';
-import type { LoginInput, RegisterInput } from '@keepay/shared';
+import type {
+  ChangePasswordInput,
+  LoginInput,
+  RegisterInput,
+  ResetPasswordInput,
+} from '@keepay/shared';
 import { tokenStorage } from '@/core/storage/tokenStorage';
+import { rememberPhotos } from '@/shared/avatar/photos';
 import type { Session, User } from '../domain/entities/Session';
 import type { AuthRepository, SessionStore } from '../domain/repositories/AuthRepository';
 
@@ -12,9 +18,19 @@ export class AuthRepositoryImpl implements AuthRepository {
   register(input: RegisterInput) {
     return this.http.post<Session>('/auth/register', input).then((r) => r.data);
   }
+  async forgotPassword(phone: string) {
+    await this.http.post('/auth/forgot-password', { phone });
+  }
+  resetPassword(input: ResetPasswordInput) {
+    return this.http.post<Session>('/auth/reset-password', input).then((r) => r.data);
+  }
+  changePassword(input: ChangePasswordInput) {
+    return this.http.post<Session>('/users/me/password', input).then((r) => r.data);
+  }
   async me(): Promise<User | null> {
     try {
-      const { data } = await this.http.get<User>('/users/me');
+      const { data } = await this.http.get<User & { avatarUrl: string | null }>('/users/me');
+      rememberPhotos([data]);
       return { id: data.id, displayName: data.displayName };
     } catch (e) {
       const status = isAxiosError(e) ? e.response?.status : undefined;

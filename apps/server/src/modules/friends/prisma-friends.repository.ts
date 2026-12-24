@@ -11,7 +11,7 @@ export class PrismaFriendsRepository extends FriendsRepository {
   async list(userId: string): Promise<FriendRecord[]> {
     const rows = await this.prisma.friendship.findMany({
       where: { userId },
-      select: { friend: { select: { id: true, displayName: true, phone: true } } },
+      select: { friend: { select: { id: true, displayName: true, phone: true, avatarUrl: true } } },
       orderBy: { friend: { displayName: 'asc' } },
     });
     return rows.map((r) => r.friend);
