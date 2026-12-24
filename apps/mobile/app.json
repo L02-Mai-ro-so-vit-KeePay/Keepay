@@ -20,6 +20,13 @@
         "expo-camera",
         { "cameraPermission": "KeePay cần camera để quét mã QR kết bạn và chụp hóa đơn." }
       ],
+      [
+        "expo-media-library",
+        {
+          "savePhotosPermission": "KeePay cần quyền lưu ảnh để bạn mở mã QR trong app ngân hàng.",
+          "granularPermissions": []
+        }
+      ],
       "expo-notifications",
       "expo-sharing",
       "expo-font"
