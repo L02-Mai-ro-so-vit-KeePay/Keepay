@@ -1,5 +1,4 @@
-import { formatCurrency, type BankAccountInput } from '@keepay/shared';
-import { bankNameOf } from '@/features/expense/domain/expenseRole';
+import { bankNameOf, formatCurrency, type BankAccountInput } from '@keepay/shared';
 
 /** Các lời nhắc soạn sẵn; `about` là tên khoản chi hoặc tên nhóm. */
 export function reminderTexts(amount: number, about: string): string[] {

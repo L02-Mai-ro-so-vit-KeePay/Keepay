@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Expense, ExpenseSettlement } from './entities/Expense';
-import { bankNameOf, roleIn } from './expenseRole';
+import { roleIn } from './expenseRole';
 
 const settlement = (p: Partial<ExpenseSettlement>): ExpenseSettlement => ({
   id: 's',
@@ -72,12 +72,5 @@ describe('roleIn', () => {
   });
   it('người ngoài khoản chi chỉ xem', () => {
     expect(roleIn(expense([]), 'z', 0)).toEqual({ kind: 'viewer' });
-  });
-});
-
-describe('bankNameOf', () => {
-  it('tra tên theo BIN, không có thì hiện BIN', () => {
-    expect(bankNameOf('970436')).toBe('Vietcombank');
-    expect(bankNameOf('123')).toBe('Ngân hàng 123');
   });
 });

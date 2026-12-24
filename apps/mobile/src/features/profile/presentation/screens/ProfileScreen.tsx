@@ -1,3 +1,4 @@
+import { bankNameOf } from '@keepay/shared';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -5,7 +6,7 @@ import { StyleSheet, Switch, View } from 'react-native';
 import { container } from '@/core/di/container';
 import { useAppDispatch, useAppSelector } from '@/core/store/hooks';
 import { logout } from '@/features/auth/store/authSlice';
-import { bankNameOf } from '@/features/expense/domain/expenseRole';
+import { BankLogo } from '@/shared/bank/BankLogo';
 import { AppText } from '@/shared/components/AppText';
 import { Avatar } from '@/shared/components/Avatar';
 import { Button } from '@/shared/components/Button';
@@ -82,9 +83,13 @@ export function ProfileScreen() {
         >
           <ListRow
             leading={
-              <IconTile tone="positive">
-                <MaterialCommunityIcons name="bank-outline" size={22} color={colors.ink} />
-              </IconTile>
+              bank ? (
+                <BankLogo bin={bank.bankBin} size={44} />
+              ) : (
+                <IconTile tone="positive">
+                  <MaterialCommunityIcons name="bank-outline" size={22} color={colors.ink} />
+                </IconTile>
+              )
             }
             title="Nhận tiền vào"
             subtitle={bankLine}
