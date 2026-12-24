@@ -66,7 +66,7 @@ describe('Tài liệu API và log (e2e)', () => {
         expect([name, ok.length]).toEqual([name, 1]);
         if (ok[0] !== '204')
           expect([name, op.responses[ok[0]!]!.content]).toEqual([name, expect.any(Object)]);
-        if (['post', 'put', 'patch'].includes(method) && !/(confirm|reject)$/.test(path))
+        if (['post', 'put', 'patch'].includes(method) && !/(confirm|reject|accept)$/.test(path))
           expect([name, op.requestBody]).toEqual([name, expect.any(Object)]);
         if (!op.security) open.push(name);
       }

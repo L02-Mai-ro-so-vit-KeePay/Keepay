@@ -14,7 +14,7 @@ import { TopBar } from '@/shared/components/TopBar';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { colors, space } from '@/shared/theme';
 
-/** QR chứa link mời keepay://invite/<mã>; quét bằng app KeePay là kết bạn ngay. */
+/** QR chứa link mời keepay://invite/<mã>; quét bằng app KeePay là gửi được lời mời. */
 export function MyInviteQrScreen() {
   const [me, setMe] = useState<{ name: string; code: string } | null>(null);
   const { error, run } = useAsyncAction();
@@ -86,7 +86,8 @@ export function MyInviteQrScreen() {
       ) : null}
       {me ? (
         <AppText variant="body" color={colors.textSecondary} align="center">
-          Nhờ bạn bè mở KeePay › Bạn bè › dấu cộng › Quét mã QR.
+          Nhờ bạn bè mở KeePay › Bạn bè › dấu cộng › Quét mã QR. Bạn đồng ý lời mời thì hai người
+          mới thành bạn.
         </AppText>
       ) : null}
     </Screen>

@@ -9,6 +9,7 @@ import { ExpensesRepository } from '../src/modules/expenses/expenses.repository'
 import { FriendsRepository } from '../src/modules/friends/friends.repository';
 import { GroupsRepository } from '../src/modules/groups/groups.repository';
 import { MailSender } from '../src/modules/mail/mail-sender';
+import { NotificationsRepository } from '../src/modules/notifications/notifications.repository';
 import { PushTokensRepository } from '../src/modules/notifications/push-tokens.repository';
 import { SettlementsRepository } from '../src/modules/settlements/settlements.repository';
 import { FileStorage } from '../src/modules/uploads/file-storage';
@@ -21,6 +22,7 @@ import {
   InMemoryFileStorage,
   InMemoryFriendsRepository,
   InMemoryGroupsRepository,
+  InMemoryNotificationsRepository,
   InMemoryPushTokensRepository,
   InMemorySettlementsRepository,
   InMemoryUsersRepository,
@@ -48,6 +50,11 @@ describe('Tài khoản (e2e, in-memory repositories)', () => {
       .send({ phone, password: PASSWORD, displayName })
       .expect(201);
     return { id: body.user.id as string, token: body.accessToken as string, phone };
+  }
+  type Account = Awaited<ReturnType<typeof register>>;
+  async function befriend(a: Account, b: Account) {
+    await http().post('/friends/requests').set(auth(a.token)).send({ phone: b.phone }).expect(201);
+    await http().post(`/friends/requests/${a.id}/accept`).set(auth(b.token)).expect(200);
   }
   const login = (phone: string, password: string) =>
     http().post('/auth/login').send({ phone, password });
@@ -99,6 +106,8 @@ describe('Tài khoản (e2e, in-memory repositories)', () => {
       .useClass(FakeMailSender)
       .overrideProvider(FileStorage)
       .useClass(InMemoryFileStorage)
+      .overrideProvider(NotificationsRepository)
+      .useClass(InMemoryNotificationsRepository)
       .overrideProvider(PushTokensRepository)
       .useClass(InMemoryPushTokensRepository)
       .overrideProvider(FriendsRepository)
@@ -140,7 +149,7 @@ describe('Tài khoản (e2e, in-memory repositories)', () => {
     expect(files.files.size).toBe(1);
     await upload().attach('file', Buffer.from('<svg/>'), 'a.png').expect(400);
 
-    await http().post('/friends').set(auth(b.token)).send({ phone: a.phone }).expect(201);
+    await befriend(b, a);
     const friends = await http().get('/friends').set(auth(b.token)).expect(200);
     expect(friends.body[0].avatarUrl).toBe(second.body.avatarUrl);
 
@@ -259,7 +268,7 @@ describe('Tài khoản (e2e, in-memory repositories)', () => {
   it('xoá tài khoản: còn nợ thì từ chối; huề thì ẩn danh, mất phiên và số dùng lại được', async () => {
     const a = await register('An');
     const b = await register('Bình');
-    await http().post('/friends').set(auth(a.token)).send({ phone: b.phone }).expect(201);
+    await befriend(a, b);
     const group = await http()
       .post('/groups')
       .set(auth(a.token))

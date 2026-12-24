@@ -15,7 +15,8 @@ import { GroupsService } from '../groups/groups.service';
 import type { GroupRecord } from '../groups/groups.types';
 import { NotificationsService } from '../notifications/notifications.service';
 import { UsersService } from '../users/users.service';
-import { ExpensesRepository, type PageCursor } from './expenses.repository';
+import type { PageCursor } from '../../common/paging/cursor';
+import { ExpensesRepository } from './expenses.repository';
 import type { ExpenseRecord } from './expenses.types';
 
 /** Kèm trạng thái trả của từng người để client không phải tự tính lại. */

@@ -19,10 +19,15 @@ import {
 } from '@/features/expense/domain/usecases/expense.usecases';
 import { FriendRepositoryImpl } from '@/features/friend/data/FriendRepositoryImpl';
 import {
-  AcceptInviteUseCase,
-  AddFriendByPhoneUseCase,
+  AcceptFriendRequestUseCase,
+  FindByInviteUseCase,
+  FindByPhoneUseCase,
   GetFriendDebtsUseCase,
+  ListFriendRequestsUseCase,
   ListFriendsUseCase,
+  RemoveFriendRequestUseCase,
+  SendFriendRequestUseCase,
+  UnfriendUseCase,
 } from '@/features/friend/domain/usecases/friend.usecases';
 import { GroupRepositoryImpl } from '@/features/group/data/GroupRepositoryImpl';
 import {
@@ -37,6 +42,8 @@ import {
 } from '@/features/group/domain/usecases/group.usecases';
 import { SummaryRepositoryImpl } from '@/features/home/data/SummaryRepositoryImpl';
 import { GetSummaryUseCase } from '@/features/home/domain/usecases/summary.usecases';
+import { NotificationRepositoryImpl } from '@/features/notification/data/NotificationRepositoryImpl';
+import { OpenNotificationsUseCase } from '@/features/notification/domain/usecases/notification.usecases';
 import { ProfileRepositoryImpl } from '@/features/profile/data/ProfileRepositoryImpl';
 import {
   ConfirmEmailUseCase,
@@ -75,6 +82,7 @@ const settlementRepo = new SettlementRepositoryImpl(httpClient);
 const payingBankStore = new PayingBankStoreImpl();
 const profileRepo = new ProfileRepositoryImpl(httpClient);
 const friendRepo = new FriendRepositoryImpl(httpClient);
+const notificationRepo = new NotificationRepositoryImpl(httpClient);
 const summaryRepo = new SummaryRepositoryImpl(httpClient);
 
 export const container = {
@@ -100,8 +108,16 @@ export const container = {
   friend: {
     list: new ListFriendsUseCase(friendRepo),
     debts: new GetFriendDebtsUseCase(summaryRepo, groupRepo),
-    addByPhone: new AddFriendByPhoneUseCase(friendRepo),
-    acceptInvite: new AcceptInviteUseCase(friendRepo),
+    findByPhone: new FindByPhoneUseCase(friendRepo),
+    findByInvite: new FindByInviteUseCase(friendRepo),
+    requests: new ListFriendRequestsUseCase(friendRepo),
+    sendRequest: new SendFriendRequestUseCase(friendRepo),
+    acceptRequest: new AcceptFriendRequestUseCase(friendRepo),
+    removeRequest: new RemoveFriendRequestUseCase(friendRepo),
+    unfriend: new UnfriendUseCase(friendRepo),
+  },
+  notification: {
+    open: new OpenNotificationsUseCase(notificationRepo),
   },
   home: {
     summary: new GetSummaryUseCase(summaryRepo),

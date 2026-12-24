@@ -184,7 +184,7 @@ apps/server/
 │       ├── account/       đổi tên, ảnh đại diện, mật khẩu, email khôi phục; xoá tài khoản
 │       ├── mail/          gửi email qua HTTP API của Brevo
 │       ├── users/         hồ sơ cá nhân + tài khoản ngân hàng nhận tiền (dùng để sinh VietQR)
-│       ├── friends/        kết bạn bằng SĐT hoặc mã mời (QR / link keepay://invite/<mã>)
+│       ├── friends/        mời kết bạn bằng SĐT hoặc mã mời (QR / link keepay://invite/<mã>), chờ đồng ý
 │       ├── groups/         tạo nhóm từ bạn bè, thêm bạn, đổi tên, rời nhóm; phân quyền
 │       │                    "chỉ thành viên nhóm mới xem/sửa được" nằm ở requireMember()
 │       ├── expenses/       tạo khoản chi + splits trong 1 transaction (nested write của Prisma)
@@ -195,7 +195,7 @@ apps/server/
 │       │                    hàng của người NHẬN). Người nợ báo chuyển → PENDING, người nhận
 │       │                    xác nhận → CONFIRMED; số dư chỉ trừ lần trả đã xác nhận
 │       ├── uploads/         nhận ảnh bill, lưu file (≤ 5MB, kiểm tra chữ ký jpg/png/webp), lưu ở UPLOAD_DIR
-│       ├── notifications/   push qua Expo; lỗi gửi chỉ ghi log, không làm hỏng request
+│       ├── notifications/   danh sách thông báo trong app + push qua Expo; lỗi gửi chỉ ghi log, không làm hỏng request
 │       └── overview/        tổng quan trang chủ (/users/me/summary) + lịch sử nhóm phân trang
 └── test/
     ├── app.e2e-spec.ts       Test nguyên luồng qua HTTP thật (supertest), nhưng override Prisma
@@ -219,6 +219,8 @@ erDiagram
     User ||--o{ Settlement : "trả (from) / nhận (to)"
     Expense |o--o{ Settlement : "trả cho khoản"
     User ||--o{ Friendship : "kết bạn"
+    User ||--o{ FriendRequest : "mời (from) / được mời (to)"
+    User ||--o{ Notification : "nhận"
     User ||--o{ PushToken : "thiết bị"
     User ||--o{ EmailCode : "mã 6 số"
 ```
@@ -252,8 +254,14 @@ Tất cả endpoint có prefix `/api/v1`. Route có 🔒 yêu cầu header `Auth
 | 🔒 POST   | `/users/me/push-tokens` (`/remove`)                    | Đăng ký / gỡ Expo push token `{ token }`                                                        |
 | 🔒 GET    | `/users/me/summary`                                    | Tổng cần nhận / cần trả, nhóm, việc cần xử lý (trang chủ)                                       |
 | 🔒 GET    | `/friends`                                             | Danh sách bạn bè                                                                                |
-| 🔒 POST   | `/friends`                                             | Kết bạn bằng `{ phone }`                                                                        |
-| 🔒 POST   | `/friends/invite`                                      | Kết bạn bằng mã mời `{ code }`                                                                  |
+| 🔒 DELETE | `/friends/:userId`                                     | Huỷ kết bạn; nhóm chung và khoản nợ giữ nguyên                                                  |
+| 🔒 POST   | `/friends/lookup`                                      | Xem người có `{ phone }` hoặc `{ code }` là ai, chưa gửi lời mời                                |
+| 🔒 GET    | `/friends/requests`                                    | Lời mời đang chờ → `{ incoming, outgoing }`                                                     |
+| 🔒 POST   | `/friends/requests`                                    | Gửi lời mời bằng `{ phone }` hoặc `{ code }`                                                    |
+| 🔒 POST   | `/friends/requests/:userId/accept`                     | Đồng ý lời mời                                                                                  |
+| 🔒 DELETE | `/friends/requests/:userId`                            | Từ chối hoặc thu hồi lời mời                                                                    |
+| 🔒 GET    | `/users/me/notifications`                              | Thông báo của tôi, phân trang `?limit=&cursor=`                                                 |
+| 🔒 POST   | `/users/me/notifications/read`                         | Đánh dấu đã xem tới thời điểm `{ until }`                                                       |
 | 🔒 POST   | `/uploads/bills`                                       | Tải ảnh bill (multipart, field `file`) → `{ url }`                                              |
 | 🔒 POST   | `/groups`                                              | Tạo nhóm (`{ name, memberIds }`)                                                                |
 | 🔒 GET    | `/groups`                                              | Danh sách nhóm mình tham gia                                                                    |

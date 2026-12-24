@@ -1,5 +1,10 @@
 import { BadRequestException } from '@nestjs/common';
-import type { PageCursor } from '../expenses/expenses.repository';
+
+/** Dòng cuối của trang trước, theo thứ tự mới nhất trước. */
+export interface PageCursor {
+  createdAt: Date;
+  id: string;
+}
 
 /** Con trỏ mờ (base64url) để client không phụ thuộc vào cách sắp xếp bên trong. */
 export function encodeCursor(c: PageCursor): string {
@@ -23,7 +28,7 @@ export function decodeCursor(raw: string | undefined): PageCursor | null {
   }
 }
 
-/** Thứ tự chung cho cả hai bảng: mới trước, cùng thời điểm thì id lớn trước (khớp ORDER BY). */
+/** Thứ tự chung khi gộp nhiều bảng: mới trước, cùng thời điểm thì id lớn trước (khớp ORDER BY). */
 export function compareDesc(a: PageCursor, b: PageCursor): number {
   const dt = b.createdAt.getTime() - a.createdAt.getTime();
   if (dt !== 0) return dt;

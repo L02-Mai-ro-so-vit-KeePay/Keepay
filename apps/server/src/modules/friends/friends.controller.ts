@@ -1,16 +1,19 @@
-import { Controller, Get, Post } from '@nestjs/common';
+import { Controller, Delete, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
-import {
-  addFriendSchema,
-  inviteCodeSchema,
-  type AddFriendInput,
-  type InviteCodeInput,
-} from '@keepay/shared';
+import { friendTargetSchema, type FriendTargetInput } from '@keepay/shared';
 import { CurrentUser, type AuthUser } from '../../common/decorators/current-user.decorator';
-import { friendResult } from '../../common/openapi/responses';
-import { ApiResult, RequireAuth, ZodBody } from '../../common/openapi/zod-openapi';
+import {
+  friendCandidateResult,
+  friendRequestsResult,
+  friendResult,
+} from '../../common/openapi/responses';
+import { ApiNoContent, ApiResult, RequireAuth, ZodBody } from '../../common/openapi/zod-openapi';
 import { FriendsService } from './friends.service';
+
+/** Chặn việc dò hàng loạt số điện thoại để lấy tên, và gửi lời mời dồn dập. */
+const LookupThrottle = () => Throttle({ default: { ttl: 60_000, limit: 30 } });
 
 @ApiTags('Bạn bè')
 @Controller('friends')
@@ -24,22 +27,56 @@ export class FriendsController {
     return this.friends.list(user.id);
   }
 
-  @Post()
-  @ApiResult('Kết bạn bằng số điện thoại', 201, friendResult)
-  addByPhone(
+  /** Dùng POST để số điện thoại không nằm trong URL và log. */
+  @LookupThrottle()
+  @Post('lookup')
+  @HttpCode(200)
+  @ApiResult('Tìm người theo số điện thoại hoặc mã mời', 200, friendCandidateResult)
+  lookup(
     @CurrentUser() user: AuthUser,
-    @ZodBody(addFriendSchema, { phone: '0901234567' }) body: AddFriendInput,
+    @ZodBody(friendTargetSchema, { phone: '0901234567' }) body: FriendTargetInput,
   ) {
-    return this.friends.addByPhone(user.id, body.phone);
+    return this.friends.lookup(user.id, body);
   }
 
-  /** Mở link/QR mời của người khác: hai người thành bạn ngay, không cần chấp nhận. */
-  @Post('invite')
-  @ApiResult('Kết bạn bằng mã mời', 201, friendResult)
-  acceptInvite(
+  @Get('requests')
+  @ApiResult('Lời mời đang chờ, cả nhận và gửi', 200, friendRequestsResult)
+  requests(@CurrentUser() user: AuthUser) {
+    return this.friends.requests(user.id);
+  }
+
+  @LookupThrottle()
+  @Post('requests')
+  @ApiResult(
+    'Gửi lời mời kết bạn; người kia đã mời trước thì kết bạn luôn',
+    201,
+    friendCandidateResult,
+  )
+  request(
     @CurrentUser() user: AuthUser,
-    @ZodBody(inviteCodeSchema, { code: 'AB12CD34' }) body: InviteCodeInput,
+    @ZodBody(friendTargetSchema, { code: 'AB12CD34' }) body: FriendTargetInput,
   ) {
-    return this.friends.acceptInvite(user.id, body.code);
+    return this.friends.request(user.id, body);
+  }
+
+  @Post('requests/:userId/accept')
+  @HttpCode(200)
+  @ApiResult('Đồng ý lời mời', 200, friendResult)
+  accept(@CurrentUser() user: AuthUser, @Param('userId') fromUserId: string) {
+    return this.friends.accept(user.id, fromUserId);
+  }
+
+  @Delete('requests/:userId')
+  @HttpCode(204)
+  @ApiNoContent('Từ chối lời mời nhận được hoặc thu hồi lời mời đã gửi')
+  async removeRequest(@CurrentUser() user: AuthUser, @Param('userId') otherId: string) {
+    await this.friends.removeRequest(user.id, otherId);
+  }
+
+  @Delete(':userId')
+  @HttpCode(204)
+  @ApiNoContent('Huỷ kết bạn')
+  async unfriend(@CurrentUser() user: AuthUser, @Param('userId') friendId: string) {
+    await this.friends.unfriend(user.id, friendId);
   }
 }

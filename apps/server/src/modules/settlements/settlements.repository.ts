@@ -1,5 +1,5 @@
 import type { SettlementStatus } from '@keepay/shared';
-import type { PageCursor } from '../expenses/expenses.repository';
+import type { PageCursor } from '../../common/paging/cursor';
 import type { GroupLedger, NewSettlement, SettlementRecord } from './settlements.types';
 
 export abstract class SettlementsRepository {

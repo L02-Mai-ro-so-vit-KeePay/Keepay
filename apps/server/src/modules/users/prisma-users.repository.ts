@@ -49,14 +49,19 @@ export class PrismaUsersRepository extends UsersRepository {
   }
   async anonymize(userId: string): Promise<void> {
     await this.prisma.$transaction([
-      this.prisma.friendship.deleteMany({ where: { OR: [{ userId }, { friendId: userId }] } }),
-      this.prisma.bankAccount.deleteMany({ where: { userId } }),
-      this.prisma.pushToken.deleteMany({ where: { userId } }),
-      this.prisma.emailCode.deleteMany({ where: { userId } }),
+      // Chạy đầu tiên để giữ khoá dòng user: lời mời kết bạn gửi cùng lúc phải chờ rồi bị từ chối.
       this.prisma.user.update({
         where: { id: userId },
         data: { ...deletedIdentity(userId), tokenVersion: { increment: 1 } },
       }),
+      this.prisma.friendRequest.deleteMany({
+        where: { OR: [{ fromUserId: userId }, { toUserId: userId }] },
+      }),
+      this.prisma.notification.deleteMany({ where: { userId } }),
+      this.prisma.friendship.deleteMany({ where: { OR: [{ userId }, { friendId: userId }] } }),
+      this.prisma.bankAccount.deleteMany({ where: { userId } }),
+      this.prisma.pushToken.deleteMany({ where: { userId } }),
+      this.prisma.emailCode.deleteMany({ where: { userId } }),
     ]);
   }
 }

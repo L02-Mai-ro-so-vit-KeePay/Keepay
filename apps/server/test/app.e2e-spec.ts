@@ -10,6 +10,7 @@ import { FriendsRepository } from '../src/modules/friends/friends.repository';
 import { GroupsRepository } from '../src/modules/groups/groups.repository';
 import { SettlementsRepository } from '../src/modules/settlements/settlements.repository';
 import { PushSender } from '../src/modules/notifications/push-sender';
+import { NotificationsRepository } from '../src/modules/notifications/notifications.repository';
 import { PushTokensRepository } from '../src/modules/notifications/push-tokens.repository';
 import { FileStorage } from '../src/modules/uploads/file-storage';
 import { MAX_IMAGE_BYTES } from '../src/modules/uploads/image-upload';
@@ -20,6 +21,7 @@ import {
   InMemoryFileStorage,
   InMemoryFriendsRepository,
   InMemoryGroupsRepository,
+  InMemoryNotificationsRepository,
   InMemoryPushTokensRepository,
   InMemorySettlementsRepository,
   InMemoryUsersRepository,
@@ -28,20 +30,23 @@ import {
 describe('KeePay API (e2e, in-memory repositories)', () => {
   let app: INestApplication;
   let push: FakePushSender;
+  /** Push về tiền; lời mời kết bạn lúc chuẩn bị dữ liệu thì bỏ qua. */
+  const moneyPushes = () => push.sent.filter((m) => !m.data?.type?.startsWith('friend'));
   /** Thông báo gửi ngầm sau khi request trả về, nên chờ tới khi tin xuất hiện. */
   async function sentTo(token: string, count = 1) {
     for (let i = 0; i < 50; i++) {
-      const msgs = push.sent.filter((m) => m.to === token);
+      const msgs = moneyPushes().filter((m) => m.to === token);
       if (msgs.length >= count) return msgs;
       await new Promise((r) => setTimeout(r, 10));
     }
-    return push.sent.filter((m) => m.to === token);
+    return moneyPushes().filter((m) => m.to === token);
   }
   const tokenOf = (name: string) => `ExponentPushToken[${name}]`;
   const http = () => request(app.getHttpServer());
 
   let phoneSeq = 0;
   const phoneOf: Record<string, string> = {};
+  const users: Record<string, { id: string; token: string }> = {};
   async function register(name: string) {
     const phone = `09${String(++phoneSeq).padStart(8, '0')}`;
     phoneOf[name] = phone;
@@ -49,7 +54,10 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
       .post('/auth/register')
       .send({ phone, password: 'password123', displayName: name })
       .expect(201);
-    return { id: res.body.user.id as string, token: res.body.accessToken as string };
+    return (users[name] = {
+      id: res.body.user.id as string,
+      token: res.body.accessToken as string,
+    });
   }
   const auth = (t: string) => ({ Authorization: `Bearer ${t}` });
 
@@ -70,6 +78,8 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
       })
       .overrideProvider(UsersRepository)
       .useClass(InMemoryUsersRepository)
+      .overrideProvider(NotificationsRepository)
+      .useClass(InMemoryNotificationsRepository)
       .overrideProvider(PushTokensRepository)
       .useClass(InMemoryPushTokensRepository)
       .overrideProvider(PushSender)
@@ -181,48 +191,154 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
     });
   });
 
-  const befriend = (from: { token: string }, name: string) =>
-    http().post('/friends').set(auth(from.token)).send({ phone: phoneOf[name] }).expect(201);
+  const invite = (from: { token: string }, target: { phone?: string; code?: string }) =>
+    http().post('/friends/requests').set(auth(from.token)).send(target);
+  const acceptFrom = (me: { token: string }, from: { id: string }) =>
+    http().post(`/friends/requests/${from.id}/accept`).set(auth(me.token));
+  /** Mời rồi đồng ý thay cho người kia. */
+  async function befriend(from: { id: string; token: string }, name: string) {
+    await invite(from, { phone: phoneOf[name] }).expect(201);
+    await acceptFrom(users[name]!, from).expect(200);
+  }
+  const friendIds = async (me: { token: string }) =>
+    (await http().get('/friends').set(auth(me.token)).expect(200)).body.map(
+      (f: { id: string }) => f.id,
+    );
+  const requestsOf = async (me: { token: string }) => {
+    const { body } = await http().get('/friends/requests').set(auth(me.token)).expect(200);
+    const ids = (list: { id: string }[]) => list.map((u) => u.id);
+    return { incoming: ids(body.incoming), outgoing: ids(body.outgoing) };
+  };
 
   describe('bạn bè', () => {
-    it('kết bạn bằng số điện thoại: hai chiều, gọi lại không trùng; 404 số lạ, 400 chính mình', async () => {
+    it('tìm số điện thoại chỉ hiện người, gửi lời mời và được đồng ý mới thành bạn', async () => {
       const kim = await register('kim');
       const lan = await register('lan');
-      const res = await befriend(kim, 'lan');
-      expect(res.body).toEqual({
-        id: lan.id,
-        displayName: 'lan',
-        avatarUrl: null,
-        phone: phoneOf.lan,
-      });
-      await befriend(kim, 'lan');
+      const lookup = (phone?: string) =>
+        http().post('/friends/lookup').set(auth(kim.token)).send({ phone });
+      const person = { id: lan.id, displayName: 'lan', avatarUrl: null };
 
-      const kimFriends = await http().get('/friends').set(auth(kim.token)).expect(200);
-      expect(kimFriends.body.map((f: { id: string }) => f.id)).toEqual([lan.id]);
-      const lanFriends = await http().get('/friends').set(auth(lan.token)).expect(200);
-      expect(lanFriends.body.map((f: { id: string }) => f.id)).toEqual([kim.id]);
+      expect((await lookup(phoneOf.lan).expect(200)).body).toEqual({ ...person, relation: 'none' });
+      expect(await requestsOf(lan)).toEqual({ incoming: [], outgoing: [] });
+      expect((await lookup(phoneOf.kim).expect(200)).body.relation).toBe('self');
+      await lookup('0999999999').expect(404);
+      await lookup('123').expect(400);
 
-      await http().post('/friends').set(auth(kim.token)).send({ phone: '0999999999' }).expect(404);
-      await http().post('/friends').set(auth(kim.token)).send({ phone: phoneOf.kim }).expect(400);
+      const sent = await invite(kim, { phone: phoneOf.lan }).expect(201);
+      expect(sent.body).toEqual({ ...person, relation: 'outgoing' });
+      expect((await invite(kim, { phone: phoneOf.lan }).expect(201)).body.relation).toBe(
+        'outgoing',
+      );
+      expect(await friendIds(kim)).toEqual([]);
+      expect(await requestsOf(lan)).toEqual({ incoming: [kim.id], outgoing: [] });
+      expect(await requestsOf(kim)).toEqual({ incoming: [], outgoing: [lan.id] });
+
+      await acceptFrom(kim, lan).expect(404);
+      const accepted = await acceptFrom(lan, kim).expect(200);
+      expect(accepted.body.phone).toBe(phoneOf.kim);
+      expect(await friendIds(kim)).toEqual([lan.id]);
+      expect(await friendIds(lan)).toEqual([kim.id]);
+      expect(await requestsOf(lan)).toEqual({ incoming: [], outgoing: [] });
+      expect((await lookup(phoneOf.lan).expect(200)).body.relation).toBe('friend');
+      await acceptFrom(lan, kim).expect(404);
+      await invite(kim, { phone: phoneOf.kim }).expect(400);
     });
 
-    it('kết bạn bằng mã mời (không phân biệt hoa thường); 404 mã sai', async () => {
+    it('mã mời cũng phải chờ đồng ý; mời lại người đã mời mình thì thành bạn luôn', async () => {
       const mai = await register('mai');
       const nam = await register('nam');
       const me = await http().get('/users/me').set(auth(mai.token)).expect(200);
-      const code = me.body.inviteCode as string;
-      await http()
-        .post('/friends/invite')
-        .set(auth(nam.token))
-        .send({ code: code.toLowerCase() })
+      const code = (me.body.inviteCode as string).toLowerCase();
+      await invite(nam, { code }).expect(201);
+      expect(await friendIds(mai)).toEqual([]);
+      const back = await invite(mai, { phone: phoneOf.nam }).expect(201);
+      expect(back.body.relation).toBe('friend');
+      expect(await friendIds(nam)).toEqual([mai.id]);
+      await invite(nam, { code: 'ZZZZZZZZ' }).expect(404);
+      await invite(nam, {}).expect(400);
+    });
+
+    it('từ chối, thu hồi lời mời và huỷ kết bạn', async () => {
+      const a = await register('tuchoi-a');
+      const b = await register('tuchoi-b');
+      const drop = (me: { token: string }, path: string) =>
+        http().delete(`/friends/${path}`).set(auth(me.token)).expect(204);
+
+      await invite(a, { phone: phoneOf['tuchoi-b'] }).expect(201);
+      await drop(b, `requests/${a.id}`);
+      await acceptFrom(b, a).expect(404);
+      await invite(a, { phone: phoneOf['tuchoi-b'] }).expect(201);
+      await drop(a, `requests/${b.id}`);
+      expect(await requestsOf(b)).toEqual({ incoming: [], outgoing: [] });
+
+      await befriend(a, 'tuchoi-b');
+      await drop(b, a.id);
+      expect(await friendIds(a)).toEqual([]);
+      expect(await friendIds(b)).toEqual([]);
+      const create = { name: 'Nhóm', memberIds: [b.id] };
+      await http().post('/groups').set(auth(a.token)).send(create).expect(400);
+    });
+
+    it('thông báo được lưu cho đúng người, phân trang và đánh dấu đã xem', async () => {
+      const a = await register('tb-a');
+      const b = await register('tb-b');
+      const list = async (me: { token: string }, query = '') =>
+        (await http().get(`/users/me/notifications${query}`).set(auth(me.token)).expect(200)).body;
+      const unread = async (me: { token: string }) =>
+        (await http().get('/users/me/summary').set(auth(me.token)).expect(200)).body
+          .unreadNotifications;
+      const waitFor = async (me: { token: string }, count: number) => {
+        for (let i = 0; i < 50 && (await unread(me)) < count; i++)
+          await new Promise((r) => setTimeout(r, 10));
+      };
+
+      // Người tắt push vẫn phải xem lại được trong app.
+      const off = { notificationsEnabled: false };
+      await http().patch('/users/me/settings').set(auth(b.token)).send(off).expect(200);
+      await invite(a, { phone: phoneOf['tb-b'] }).expect(201);
+      await waitFor(b, 1);
+      const [notice] = (await list(b)).items;
+      expect(notice).toMatchObject({
+        body: 'tb-a muốn kết bạn với bạn',
+        data: { type: 'friend_request' },
+        readAt: null,
+      });
+      // Gửi lại lời mời đang chờ thì không báo thêm.
+      await invite(a, { phone: phoneOf['tb-b'] }).expect(201);
+      await acceptFrom(b, a).expect(200);
+      await waitFor(a, 1);
+      expect((await list(a)).items[0].data).toEqual({ type: 'friend_accepted' });
+
+      const g = await http()
+        .post('/groups')
+        .set(auth(a.token))
+        .send({ name: 'Nhóm TB', memberIds: [b.id] })
         .expect(201);
-      const friends = await http().get('/friends').set(auth(mai.token)).expect(200);
-      expect(friends.body.map((f: { id: string }) => f.id)).toEqual([nam.id]);
       await http()
-        .post('/friends/invite')
-        .set(auth(nam.token))
-        .send({ code: 'ZZZZZZZZ' })
-        .expect(404);
+        .post(`/groups/${g.body.id}/expenses`)
+        .set(auth(a.token))
+        .send({
+          description: 'Cà phê',
+          amount: 1000,
+          paidById: a.id,
+          splits: [{ userId: b.id, amount: 1000 }],
+        })
+        .expect(201);
+      await waitFor(b, 2);
+      const first = await list(b, '?limit=1');
+      expect(first.items[0].data).toMatchObject({ type: 'expense', groupId: g.body.id });
+      const second = await list(b, `?limit=1&cursor=${first.nextCursor}`);
+      expect(second.items.map((n: { id: string }) => n.id)).toEqual([notice.id]);
+      expect(second.nextCursor).toBeNull();
+
+      const read = (until: string) =>
+        http().post('/users/me/notifications/read').set(auth(b.token)).send({ until });
+      await read('hôm nay').expect(400);
+      await read(new Date(Date.parse(notice.createdAt) - 1).toISOString()).expect(204);
+      expect(await unread(b)).toBe(2);
+      await read(first.items[0].createdAt).expect(204);
+      expect(await unread(b)).toBe(0);
+      expect(await unread(a)).toBe(1);
     });
 
     it('không tạo được nhóm có người chưa là bạn (400)', async () => {
@@ -346,7 +462,7 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
         body: 'alice đã trả "Khách sạn". Phần của bạn: 30.000đ',
         data: { type: 'expense', groupId, expenseId: hotelId },
       });
-      expect(push.sent.some((m) => m.to === tokenOf('alice'))).toBe(false);
+      expect(moneyPushes().some((m) => m.to === tokenOf('alice'))).toBe(false);
       await http()
         .post(`/groups/${groupId}/expenses`)
         .set(auth(bob.token))
@@ -559,6 +675,7 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
       expect(d.body).toEqual({
         toReceive: 0,
         toPay: 0,
+        unreadNotifications: 0,
         people: [],
         groups: [],
         actions: { toConfirm: [], toPay: [] },
@@ -689,7 +806,7 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
         body: `an đã sửa "Bún bò". Phần của bạn: 200đ`,
         data: { groupId, expenseId: id },
       });
-      expect(push.sent.filter((m) => m.to === tokenOf('cam'))).toEqual([]);
+      expect(moneyPushes().filter((m) => m.to === tokenOf('cam'))).toEqual([]);
       await del(id, an.token).expect(204);
     });
 

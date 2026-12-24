@@ -30,6 +30,7 @@ export interface PayAction {
 export interface Summary {
   toReceive: number;
   toPay: number;
+  unreadNotifications: number;
   groups: GroupSummary[];
   /** Những người có trong `actions`. */
   people: { id: string; displayName: string; avatarUrl: string | null }[];

@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
 import { useAppSelector } from '@/core/store/hooks';
+import { badgeText } from '@/features/notification/domain/usecases/notification.usecases';
 import { receivedRoute } from '@/features/settlement/domain/receivedRoute';
 import { AppText } from '@/shared/components/AppText';
 import { Avatar } from '@/shared/components/Avatar';
@@ -65,6 +66,7 @@ export function HomeScreen() {
   };
 
   const net = summary ? summary.toReceive - summary.toPay : 0;
+  const unread = summary?.unreadNotifications ?? 0;
   const count = summary ? pendingCount(summary) : 0;
 
   return (
@@ -79,6 +81,20 @@ export function HomeScreen() {
             <AppText variant="title" color={colors.onBrand}>
               {user?.displayName}
             </AppText>
+          </View>
+          <View>
+            <IconButton
+              tone="brand"
+              accessibilityLabel={unread > 0 ? `Thông báo, ${unread} mới` : 'Thông báo'}
+              onPress={() => router.push('/notifications')}
+            >
+              <Feather name="bell" size={20} color={colors.onBrand} />
+            </IconButton>
+            {unread > 0 ? (
+              <View style={styles.badge} pointerEvents="none">
+                <AppText variant="microLabel">{badgeText(unread)}</AppText>
+              </View>
+            ) : null}
           </View>
           <IconButton
             tone="brand"
@@ -222,6 +238,18 @@ const styles = StyleSheet.create({
     gap: space.lg,
   },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  badge: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: space.xs,
+    borderRadius: radius.full,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   totals: { flexDirection: 'row', gap: space.md },
   totalCard: {
     flex: 1,

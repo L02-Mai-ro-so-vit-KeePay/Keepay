@@ -13,7 +13,7 @@ import {
   type PaymentQrInput,
 } from '@keepay/shared';
 import { computeNetAfterPending } from '../balances/debt-simplifier';
-import type { PageCursor } from '../expenses/expenses.repository';
+import type { PageCursor } from '../../common/paging/cursor';
 import { ExpensesService } from '../expenses/expenses.service';
 import { GroupsService } from '../groups/groups.service';
 import { NotificationsService } from '../notifications/notifications.service';
