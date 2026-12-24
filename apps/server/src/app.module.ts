@@ -1,4 +1,7 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { RateLimitGuard } from './common/guards/rate-limit.guard';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { BalancesModule } from './modules/balances/balances.module';
@@ -14,6 +17,11 @@ import { UsersModule } from './modules/users/users.module';
 
 @Module({
   imports: [
+    // Đủ rộng cho nhiều người dùng chung Wi-Fi; chỉ chặn việc gọi dồn dập.
+    ThrottlerModule.forRoot({
+      throttlers: [{ ttl: 60_000, limit: 300 }],
+      errorMessage: 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.',
+    }),
     PrismaModule,
     AuthModule,
     UsersModule,
@@ -27,5 +35,6 @@ import { UsersModule } from './modules/users/users.module';
     OverviewModule,
   ],
   controllers: [HealthController],
+  providers: [{ provide: APP_GUARD, useClass: RateLimitGuard }],
 })
 export class AppModule {}

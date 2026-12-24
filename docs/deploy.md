@@ -30,6 +30,7 @@ Cần 2 volume (PostgreSQL và ảnh bill) nên gói Free không đủ, vì gói
 | `RAILWAY_RUN_UID`         | `0`                            | Volume của Railway thuộc root; thiếu thì server không lên |
 | `DATABASE_URL`            | `${{Postgres.DATABASE_URL}}`   | `Postgres` là tên service database                        |
 | `JWT_SECRET`              | chuỗi ngẫu nhiên, xem bên dưới | Không dùng giá trị mẫu trong `.env.example`               |
+| `CLIENT_IP_HEADER`        | `x-real-ip`                    | Thiếu thì mọi người dùng có thể bị tính chung một IP      |
 | `EXPO_ACCESS_TOKEN`       | bỏ trống                       | Chỉ cần khi bật "Enhanced push security" trên Expo        |
 
 `PORT` do Railway tự đặt. `UPLOAD_DIR` đã đặt sẵn là `/data/uploads` trong image.
@@ -49,9 +50,19 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 Khi build APK, đặt `EXPO_PUBLIC_API_URL=https://<domain>/api/v1`. Biến này được ghi cứng vào APK lúc build, nên đổi
 domain thì phải build lại.
 
-## Trước khi mời người ngoài nhóm
+## Kiểm tra giới hạn đăng nhập sau khi deploy
 
-Server chưa giới hạn số lần đăng nhập sai và đang mở CORS cho mọi nguồn. Làm xong hai việc này trước khi khảo sát.
+Server giới hạn theo IP lấy từ header `X-Real-IP` của Railway. Tài liệu Railway không nói rõ người dùng có giả được
+header này không, nên thử một lần sau khi deploy: chạy lệnh dưới 6 lần, mỗi lần đổi số ở `X-Real-IP`.
+
+```bash
+curl -i -X POST https://<domain>/api/v1/auth/login -H "Content-Type: application/json" -H "X-Real-IP: 9.9.9.1" -d '{"phone":"0999999999","password":"sai-mat-khau"}'
+```
+
+- Lần thứ 6 trả về `429`: Railway ghi đè header, giới hạn theo IP hoạt động đúng.
+- Lần thứ 6 vẫn là `401`: header giả được. Khi đó chỉ còn giới hạn 30 lần sai cho mỗi số điện thoại trong 15 phút.
+
+Bộ đếm nằm trong bộ nhớ của server nên về 0 sau mỗi lần deploy, và chỉ đúng khi chạy một bản server.
 
 ## Chạy thử image trên máy
 
