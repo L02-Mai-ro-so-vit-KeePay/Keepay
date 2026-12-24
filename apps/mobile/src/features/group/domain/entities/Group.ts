@@ -12,6 +12,8 @@ export interface GroupMember {
 }
 export interface GroupDetail extends Group {
   members: GroupMember[];
+  /** Người đã rời, chỉ để hiện tên trong lịch sử. */
+  formerMembers: GroupMember[];
 }
 export interface PendingSettlement {
   id: string;

@@ -23,7 +23,7 @@ import type { GroupLedger, SettlementRecord } from './settlements.types';
 
 /** Chặn trả trùng: không cho trả quá số còn nợ sau khi trừ cả các lần chuyển đang chờ. */
 function assertWithinDebt(
-  { expenses, settlements }: GroupLedger,
+  { expenses, settlements }: Pick<GroupLedger, 'expenses' | 'settlements'>,
   fromUserId: string,
   amount: number,
 ) {
@@ -34,6 +34,11 @@ function assertWithinDebt(
       ? 'Không còn khoản nào cần trả: đã trả đủ hoặc đang chờ xác nhận'
       : `Chỉ còn ${formatCurrency(owed)} cần trả, tính cả các lần chuyển đang chờ xác nhận`,
   );
+}
+
+function assertBothMembers(memberIds: string[], input: CreateSettlementInput) {
+  if (![input.fromUserId, input.toUserId].every((id) => memberIds.includes(id)))
+    throw new BadRequestException('Hai bên phải là thành viên của nhóm');
 }
 
 @Injectable()
@@ -54,9 +59,7 @@ export class SettlementsService {
     const group = await this.groups.requireMember(groupId, actorId);
     if (input.fromUserId === input.toUserId)
       throw new BadRequestException('Không thể tự thanh toán cho mình');
-    if (![input.fromUserId, input.toUserId].every((id) => group.memberIds.includes(id))) {
-      throw new BadRequestException('Hai bên phải là thành viên của nhóm');
-    }
+    assertBothMembers(group.memberIds, input);
     if (actorId !== input.fromUserId && actorId !== input.toUserId) {
       throw new ForbiddenException('Chỉ người trả hoặc người nhận mới được ghi nhận thanh toán');
     }
@@ -70,6 +73,7 @@ export class SettlementsService {
       respondedAt: confirmedByRecipient ? new Date() : null,
     };
     const created = await this.settlements.create(groupId, data, (ledger) => {
+      assertBothMembers(ledger.memberIds, input);
       if (input.expenseId) {
         const expense = ledger.expenses.find((e) => e.id === input.expenseId);
         if (!expense || expense.paidById !== input.toUserId)

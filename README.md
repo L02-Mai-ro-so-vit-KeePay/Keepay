@@ -181,7 +181,7 @@ apps/server/
 │       ├── auth/         register/login bằng số điện thoại, phát JWT (7 ngày), hash bằng bcrypt
 │       ├── users/         hồ sơ cá nhân + tài khoản ngân hàng nhận tiền (dùng để sinh VietQR)
 │       ├── friends/        kết bạn bằng SĐT hoặc mã mời (QR / link keepay://invite/<mã>)
-│       ├── groups/         tạo nhóm từ bạn bè, thêm bạn vào nhóm; phân quyền
+│       ├── groups/         tạo nhóm từ bạn bè, thêm bạn, đổi tên, rời nhóm; phân quyền
 │       │                    "chỉ thành viên nhóm mới xem/sửa được" nằm ở requireMember()
 │       ├── expenses/       tạo khoản chi + splits trong 1 transaction (nested write của Prisma)
 │       ├── balances/       debt-simplifier.ts — thuật toán rút gọn nợ (greedy: ghép con nợ lớn
@@ -241,6 +241,8 @@ Tất cả endpoint có prefix `/api/v1`. Route có 🔒 yêu cầu header `Auth
 | 🔒 POST   | `/groups`                                              | Tạo nhóm (`{ name, memberIds }`)                                                                |
 | 🔒 GET    | `/groups`                                              | Danh sách nhóm mình tham gia                                                                    |
 | 🔒 GET    | `/groups/:groupId`                                     | Chi tiết nhóm, kèm tên từng thành viên                                                          |
+| 🔒 PATCH  | `/groups/:groupId`                                     | Đổi tên nhóm `{ name }`                                                                         |
+| 🔒 DELETE | `/groups/:groupId/members/me`                          | Rời nhóm; 409 nếu chưa huề hoặc còn lần chuyển đang chờ                                         |
 | 🔒 POST   | `/groups/:groupId/members`                             | Thêm bạn bè vào nhóm `{ userId }`                                                               |
 | 🔒 GET    | `/groups/:groupId/activity`                            | Lịch sử khoản chi + lần trả, phân trang `?cursor&limit`                                         |
 | 🔒 POST   | `/groups/:groupId/expenses`                            | Tạo khoản chi (`{ description, amount, paidById, splits }`)                                     |

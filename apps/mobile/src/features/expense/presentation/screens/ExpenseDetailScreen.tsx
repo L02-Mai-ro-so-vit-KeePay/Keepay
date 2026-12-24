@@ -6,6 +6,7 @@ import { Image, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
 import { useAppSelector } from '@/core/store/hooks';
 import type { Balances, GroupMember } from '@/features/group/domain/entities/Group';
+import { everyone } from '@/features/group/domain/membership';
 import type { PaymentQr } from '@/features/settlement/domain/entities/PaymentQr';
 import { BankInfoCard } from '@/features/settlement/presentation/components/BankInfoCard';
 import { PaymentQrCard } from '@/features/settlement/presentation/components/PaymentQrCard';
@@ -53,6 +54,7 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
   const [expense, setExpense] = useState<Expense | null>(null);
   const [balances, setBalances] = useState<Balances | null>(null);
   const [members, setMembers] = useState<GroupMember[]>([]);
+  const [formerIds, setFormerIds] = useState<string[]>([]);
   const [qr, setQr] = useState<PaymentQr | null>(null);
   const [bankMissing, setBankMissing] = useState(false);
   const [cancelling, setCancelling] = useState<CancelTarget | null>(null);
@@ -74,7 +76,8 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
         const e = applyGroupOffset(raw, b);
         setExpense(e);
         setBalances(b);
-        setMembers(g.members);
+        setMembers(everyone(g));
+        setFormerIds(g.formerMembers.map((m) => m.id));
         const role = roleIn(e, meId, owedInGroup(b, meId));
         if (role.kind !== 'debtor' || role.remaining === 0) return;
         // API QR lỗi = người trả hộ chưa thêm tài khoản ngân hàng.
@@ -310,6 +313,10 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
       {role.kind !== 'payer' ? null : isExpenseLocked(expense.settlements) ? (
         <AppText variant="caption" color={colors.textSecondary}>
           Đã có người báo chuyển hoặc đã trả nên không sửa, xoá khoản này được nữa.
+        </AppText>
+      ) : expense.splits.some((s) => formerIds.includes(s.userId)) ? (
+        <AppText variant="caption" color={colors.textSecondary}>
+          Có người trong khoản này đã rời nhóm nên không sửa, xoá được nữa.
         </AppText>
       ) : (
         <View style={styles.manage}>

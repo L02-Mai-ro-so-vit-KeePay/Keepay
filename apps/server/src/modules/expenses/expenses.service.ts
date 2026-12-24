@@ -32,9 +32,9 @@ function owedBy(e: ShareSource, userId: string): number {
   return e.splits.find((s) => s.userId === userId)?.amount ?? 0;
 }
 
-function assertMembersAndSplits(group: GroupRecord, input: CreateExpenseInput) {
+function assertMembersAndSplits(memberIds: string[], input: CreateExpenseInput) {
   const involved = [input.paidById, ...input.splits.map((s) => s.userId)];
-  if (involved.some((id) => !group.memberIds.includes(id))) {
+  if (involved.some((id) => !memberIds.includes(id))) {
     throw new BadRequestException('Người trả tiền/người chia phải là thành viên của nhóm');
   }
   if (new Set(input.splits.map((s) => s.userId)).size !== input.splits.length) {
@@ -42,14 +42,19 @@ function assertMembersAndSplits(group: GroupRecord, input: CreateExpenseInput) {
   }
 }
 
-/** Chỉ người trả hộ được đổi khoản chi, và chỉ khi chưa có tiền trả gắn với nó. */
-function assertEditable(e: ExpenseRecord, actorId: string) {
+/**
+ * Chỉ người trả hộ được đổi khoản chi, và chỉ khi chưa có tiền trả gắn với nó. Khoản có người đã rời
+ * nhóm cũng khoá, vì đổi nó sẽ làm người không còn trong nhóm có nợ trở lại.
+ */
+function assertEditable(e: ExpenseRecord, actorId: string, memberIds: string[]) {
   if (e.paidById !== actorId)
     throw new ForbiddenException('Chỉ người đã trả tiền mới được sửa hoặc xoá khoản chi');
   if (isExpenseLocked(e.settlements))
     throw new ConflictException(
       'Đã có người báo chuyển hoặc đã trả khoản này nên không sửa, xoá được nữa',
     );
+  if (e.splits.some((s) => !memberIds.includes(s.userId)))
+    throw new ConflictException('Có người trong khoản này đã rời nhóm nên không sửa, xoá được nữa');
 }
 
 @Injectable()
@@ -63,18 +68,19 @@ export class ExpensesService {
 
   async create(groupId: string, actorId: string, input: CreateExpenseInput) {
     const group = await this.groups.requireMember(groupId, actorId);
-    assertMembersAndSplits(group, input);
-    const expense = await this.expenses.create(groupId, input);
+    const expense = await this.expenses.create(groupId, input, (memberIds) =>
+      assertMembersAndSplits(memberIds, input),
+    );
     void this.notifyDebtors(group, expense, actorId);
     return withPaymentStatus(expense);
   }
 
   async update(groupId: string, expenseId: string, actorId: string, input: CreateExpenseInput) {
     const group = await this.groups.requireMember(groupId, actorId);
-    assertMembersAndSplits(group, input);
     let before: ExpenseRecord | undefined;
-    const updated = await this.expenses.update(groupId, expenseId, input, (current) => {
-      assertEditable(current, actorId);
+    const updated = await this.expenses.update(groupId, expenseId, input, (current, memberIds) => {
+      assertMembersAndSplits(memberIds, input);
+      assertEditable(current, actorId, memberIds);
       before = current;
     });
     if (!updated || !before) throw new NotFoundException('Không tìm thấy khoản chi');
@@ -84,8 +90,8 @@ export class ExpensesService {
 
   async remove(groupId: string, expenseId: string, actorId: string): Promise<void> {
     const group = await this.groups.requireMember(groupId, actorId);
-    const removed = await this.expenses.remove(groupId, expenseId, (current) =>
-      assertEditable(current, actorId),
+    const removed = await this.expenses.remove(groupId, expenseId, (current, memberIds) =>
+      assertEditable(current, actorId, memberIds),
     );
     if (!removed) throw new NotFoundException('Không tìm thấy khoản chi');
     void this.notifyChanged(group, removed, null, actorId);
