@@ -87,7 +87,7 @@ export function PaymentQrScreen({ groupId, toUserId, amount, expenseId }: Props)
       {!qr && load.loading ? <SkeletonList /> : null}
       {qr ? (
         <>
-          <PaymentQrCard payload={qr.payload} />
+          <PaymentQrCard qr={qr} />
           <BankInfoCard recipient={qr.recipient} />
           <AppText variant="caption" color={colors.textSecondary} align="center">
             Chuyển xong, bấm “Tôi đã chuyển tiền” để người nhận xác nhận.

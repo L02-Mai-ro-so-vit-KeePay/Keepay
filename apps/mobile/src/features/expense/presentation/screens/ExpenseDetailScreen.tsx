@@ -241,7 +241,7 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
           </Card>
         ) : qr ? (
           <>
-            <PaymentQrCard payload={qr.payload} />
+            <PaymentQrCard qr={qr} />
             <BankInfoCard recipient={qr.recipient} title={`Chuyển khoản cho ${payerName}`} />
           </>
         ) : null
