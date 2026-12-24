@@ -29,6 +29,8 @@ import {
   GetGroupBalancesUseCase,
   GetGroupDetailUseCase,
   ListGroupsUseCase,
+  LeaveGroupUseCase,
+  RenameGroupUseCase,
 } from '@/features/group/domain/usecases/group.usecases';
 import { SummaryRepositoryImpl } from '@/features/home/data/SummaryRepositoryImpl';
 import { GetSummaryUseCase } from '@/features/home/domain/usecases/summary.usecases';
@@ -73,6 +75,8 @@ export const container = {
     detail: new GetGroupDetailUseCase(groupRepo),
     balances: new GetGroupBalancesUseCase(groupRepo),
     addMember: new AddMemberUseCase(groupRepo),
+    rename: new RenameGroupUseCase(groupRepo),
+    leave: new LeaveGroupUseCase(groupRepo),
     activity: new GetGroupActivityUseCase(groupRepo),
   },
   friend: {

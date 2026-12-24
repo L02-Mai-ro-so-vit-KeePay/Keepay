@@ -762,4 +762,93 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
       await drop(again.body.id, ben.token).expect(409);
     });
   });
+
+  describe('đổi tên và rời nhóm', () => {
+    type User = { id: string; token: string };
+    let owner: User;
+    let guest: User;
+    let groupId: string;
+
+    beforeAll(async () => {
+      owner = await register('owner');
+      guest = await register('guest');
+      await befriend(owner, 'guest');
+      const res = await http()
+        .post('/groups')
+        .set(auth(owner.token))
+        .send({ name: 'Cắm trại', memberIds: [guest.id] })
+        .expect(201);
+      groupId = res.body.id;
+    });
+
+    const rename = (u: User, name: string) =>
+      http().patch(`/groups/${groupId}`).set(auth(u.token)).send({ name });
+    const leave = (u: User) => http().delete(`/groups/${groupId}/members/me`).set(auth(u.token));
+    const addExpense = () =>
+      http()
+        .post(`/groups/${groupId}/expenses`)
+        .set(auth(owner.token))
+        .send({
+          description: 'Lều',
+          amount: 200,
+          paidById: owner.id,
+          splits: [
+            { userId: owner.id, amount: 100 },
+            { userId: guest.id, amount: 100 },
+          ],
+        });
+
+    it('thành viên đổi được tên (bỏ khoảng trắng thừa); tên trống 400, người ngoài 403', async () => {
+      const res = await rename(guest, '  Cắm trại Vũng Tàu ').expect(200);
+      expect(res.body.name).toBe('Cắm trại Vũng Tàu');
+      await rename(guest, '   ').expect(400);
+      await rename(await register('stranger'), 'X').expect(403);
+    });
+
+    it('còn nợ hoặc còn lần chuyển đang chờ thì cả hai bên chưa rời được (409)', async () => {
+      const expense = await addExpense().expect(201);
+      expect((await leave(guest).expect(409)).body.message).toContain('cần trả 100đ');
+      expect((await leave(owner).expect(409)).body.message).toContain('được nhận 100đ');
+
+      // Trả chung công nợ nhóm, không gắn với khoản chi nên khoản chi không bị khoá vì đã trả.
+      const paid = await http()
+        .post(`/groups/${groupId}/settlements`)
+        .set(auth(guest.token))
+        .send({ fromUserId: guest.id, toUserId: owner.id, amount: 100 })
+        .expect(201);
+      expect((await leave(guest).expect(409)).body.message).toContain('đang chờ xác nhận');
+      await http()
+        .post(`/groups/${groupId}/settlements/${paid.body.id}/confirm`)
+        .set(auth(owner.token))
+        .expect(200);
+
+      await leave(guest).expect(204);
+      await http().get(`/groups/${groupId}`).set(auth(guest.token)).expect(403);
+      await leave(guest).expect(403);
+      const mine = await http().get('/groups').set(auth(guest.token)).expect(200);
+      expect(mine.body).toEqual([]);
+
+      const detail = await http().get(`/groups/${groupId}`).set(auth(owner.token)).expect(200);
+      expect(detail.body.members.map((m: User) => m.id)).toEqual([owner.id]);
+      expect(detail.body.formerMembers).toEqual([{ id: guest.id, displayName: 'guest' }]);
+
+      // Người đã rời không bị ghi nợ thêm, và khoản cũ có họ không sửa hay xoá được.
+      await addExpense().expect(400);
+      await http()
+        .delete(`/groups/${groupId}/expenses/${expense.body.id}`)
+        .set(auth(owner.token))
+        .expect(409);
+    });
+
+    it('thêm lại người đã rời thì họ là thành viên như cũ', async () => {
+      const res = await http()
+        .post(`/groups/${groupId}/members`)
+        .set(auth(owner.token))
+        .send({ userId: guest.id })
+        .expect(201);
+      expect(res.body.members).toHaveLength(2);
+      expect(res.body.formerMembers).toEqual([]);
+      await addExpense().expect(201);
+    });
+  });
 });

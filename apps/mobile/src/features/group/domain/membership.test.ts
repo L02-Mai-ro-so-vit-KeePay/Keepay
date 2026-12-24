@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import type { Balances } from './entities/Group';
+import { everyone, leaveBlocker } from './membership';
+
+const balances = (over: Partial<Balances> = {}): Balances => ({
+  net: {},
+  debts: [],
+  payable: [],
+  pending: [],
+  ...over,
+});
+const pending = (fromUserId: string, toUserId: string) => ({
+  id: 's',
+  fromUserId,
+  toUserId,
+  amount: 10,
+  expenseId: null,
+  createdAt: '2026-12-24T00:00:00.000Z',
+});
+
+describe('leaveBlocker', () => {
+  it('đã huề thì rời được, kể cả khi người khác còn nợ nhau', () => {
+    expect(leaveBlocker(balances(), 'me')).toBeNull();
+    expect(
+      leaveBlocker(balances({ net: { me: 0, a: 5, b: -5 }, pending: [pending('a', 'b')] }), 'me'),
+    ).toBeNull();
+  });
+  it('còn nợ hoặc còn được nhận thì báo đúng số tiền', () => {
+    expect(leaveBlocker(balances({ net: { me: -50 } }), 'me')).toEqual({
+      kind: 'owes',
+      amount: 50,
+    });
+    expect(leaveBlocker(balances({ net: { me: 70 } }), 'me')).toEqual({ kind: 'owed', amount: 70 });
+  });
+  it('còn lần chuyển đang chờ, ở chiều nào cũng chưa rời được', () => {
+    for (const p of [pending('me', 'a'), pending('a', 'me')])
+      expect(leaveBlocker(balances({ pending: [p] }), 'me')).toEqual({ kind: 'pending' });
+  });
+});
+
+it('everyone gồm cả người đã rời', () => {
+  const group = {
+    id: 'g',
+    name: 'Nhóm',
+    createdById: 'a',
+    memberIds: ['a'],
+    members: [{ id: 'a', displayName: 'An' }],
+    formerMembers: [{ id: 'b', displayName: 'Ben' }],
+  };
+  expect(everyone(group).map((m) => m.displayName)).toEqual(['An', 'Ben']);
+});

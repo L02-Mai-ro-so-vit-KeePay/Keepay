@@ -8,7 +8,15 @@ export interface PageCursor {
 }
 
 export abstract class ExpensesRepository {
-  abstract create(groupId: string, data: CreateExpenseInput): Promise<ExpenseRecord>;
+  /**
+   * Tạo khoản chi sau khi `assertAllowed` duyệt thành viên hiện tại (ném lỗi để từ chối), tuần tự với
+   * việc rời nhóm để người vừa rời không bị ghi nợ.
+   */
+  abstract create(
+    groupId: string,
+    data: CreateExpenseInput,
+    assertAllowed: (memberIds: string[]) => void,
+  ): Promise<ExpenseRecord>;
   /**
    * Thay toàn bộ nội dung khoản chi sau khi `assertAllowed` duyệt bản hiện tại (ném lỗi để từ chối).
    * Đọc, kiểm tra và ghi phải tuần tự theo nhóm cùng với việc tạo lần trả, để không sửa khoản chi
@@ -18,13 +26,13 @@ export abstract class ExpensesRepository {
     groupId: string,
     id: string,
     data: CreateExpenseInput,
-    assertAllowed: (current: ExpenseRecord) => void,
+    assertAllowed: (current: ExpenseRecord, memberIds: string[]) => void,
   ): Promise<ExpenseRecord | null>;
   /** Xoá với cùng ràng buộc như `update`; trả về bản vừa xoá, hoặc null nếu không có. */
   abstract remove(
     groupId: string,
     id: string,
-    assertAllowed: (current: ExpenseRecord) => void,
+    assertAllowed: (current: ExpenseRecord, memberIds: string[]) => void,
   ): Promise<ExpenseRecord | null>;
   abstract listByGroup(groupId: string): Promise<ExpenseRecord[]>;
   abstract findById(id: string): Promise<ExpenseRecord | null>;

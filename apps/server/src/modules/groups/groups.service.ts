@@ -1,9 +1,33 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import type { CreateGroupInput } from '@keepay/shared';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { formatCurrency, type CreateGroupInput } from '@keepay/shared';
+import { computeNetBalances } from '../balances/debt-simplifier';
 import { FriendsService } from '../friends/friends.service';
+import type { GroupLedger } from '../settlements/settlements.types';
 import { UsersService } from '../users/users.service';
 import { GroupsRepository } from './groups.repository';
 import type { GroupRecord } from './groups.types';
+
+/** Phải huề và không còn lần chuyển đang chờ, vì rời rồi thì không trả hay xác nhận được nữa. */
+function assertCanLeave({ expenses, settlements }: GroupLedger, userId: string) {
+  const waiting = settlements.some(
+    (s) => s.status === 'PENDING' && (s.fromUserId === userId || s.toUserId === userId),
+  );
+  if (waiting)
+    throw new ConflictException('Còn lần chuyển đang chờ xác nhận nên bạn chưa rời nhóm được');
+  const confirmed = settlements.filter((s) => s.status === 'CONFIRMED');
+  const net = computeNetBalances(expenses, confirmed)[userId] ?? 0;
+  if (net !== 0)
+    throw new ConflictException(
+      net < 0
+        ? `Bạn còn cần trả ${formatCurrency(-net)} nên chưa rời nhóm được`
+        : `Bạn còn được nhận ${formatCurrency(net)} nên chưa rời nhóm được`,
+    );
+}
 
 @Injectable()
 export class GroupsService {
@@ -32,15 +56,31 @@ export class GroupsService {
     return group;
   }
 
-  /** Chi tiết nhóm kèm tên thành viên (client không cần gọi thêm API user). */
+  /** Chi tiết nhóm kèm tên thành viên và người đã rời (client không cần gọi thêm API user). */
   async getDetail(groupId: string, actorId: string) {
     const group = await this.requireMember(groupId, actorId);
-    const users = await this.users.findManyByIds(group.memberIds);
-    const members = group.memberIds.flatMap((id) => {
-      const u = users.find((x) => x.id === id);
-      return u ? [{ id: u.id, displayName: u.displayName }] : [];
-    });
-    return { ...group, members };
+    const users = await this.users.findManyByIds([...group.memberIds, ...group.formerMemberIds]);
+    const named = (ids: string[]) =>
+      ids.flatMap((id) => {
+        const u = users.find((x) => x.id === id);
+        return u ? [{ id: u.id, displayName: u.displayName }] : [];
+      });
+    return {
+      ...group,
+      members: named(group.memberIds),
+      formerMembers: named(group.formerMemberIds),
+    };
+  }
+
+  async rename(groupId: string, actorId: string, name: string) {
+    await this.requireMember(groupId, actorId);
+    await this.groups.rename(groupId, name);
+    return this.getDetail(groupId, actorId);
+  }
+
+  async leave(groupId: string, actorId: string): Promise<void> {
+    await this.requireMember(groupId, actorId);
+    await this.groups.leave(groupId, actorId, (ledger) => assertCanLeave(ledger, actorId));
   }
 
   /** Thành viên nhóm chỉ thêm được bạn bè của chính mình vào nhóm. */

@@ -6,6 +6,7 @@ import { container } from '@/core/di/container';
 import type { Expense } from '@/features/expense/domain/entities/Expense';
 import { applyGroupOffset } from '@/features/expense/domain/groupOffset';
 import type { Balances, GroupDetail } from '@/features/group/domain/entities/Group';
+import { everyone } from '@/features/group/domain/membership';
 import { AppText } from '@/shared/components/AppText';
 import { Avatar } from '@/shared/components/Avatar';
 import { Button } from '@/shared/components/Button';
@@ -53,7 +54,8 @@ export function ReceivedScreen({ groupId, fromUserId, amount, expenseId }: Props
   }, [reload]);
 
   const receipt = data ? receiptOf(fromUserId, data.balances, data.expense) : null;
-  const name = data?.group.members.find((m) => m.id === fromUserId)?.displayName ?? '…';
+  const name =
+    (data ? everyone(data.group) : []).find((m) => m.id === fromUserId)?.displayName ?? '…';
   const progress = data?.expense?.progress;
 
   return (

@@ -1,4 +1,4 @@
-import { addMemberSchema, createGroupSchema } from '@keepay/shared';
+import { addMemberSchema, createGroupSchema, renameGroupSchema } from '@keepay/shared';
 import { parseOrThrow } from '@/core/validation/parseOrThrow';
 import type { GroupRepository } from '../repositories/GroupRepository';
 
@@ -43,5 +43,19 @@ export class AddMemberUseCase {
   execute(groupId: string, userId: string) {
     const input = parseOrThrow(addMemberSchema, { userId });
     return this.repo.addMember(groupId, input.userId);
+  }
+}
+export class RenameGroupUseCase {
+  constructor(private readonly repo: GroupRepository) {}
+  execute(groupId: string, name: string) {
+    const input = parseOrThrow(renameGroupSchema, { name });
+    return this.repo.rename(groupId, input.name);
+  }
+}
+/** Chỉ rời được khi đã huề và không còn lần chuyển đang chờ (server kiểm tra lại). */
+export class LeaveGroupUseCase {
+  constructor(private readonly repo: GroupRepository) {}
+  execute(groupId: string) {
+    return this.repo.leave(groupId);
   }
 }

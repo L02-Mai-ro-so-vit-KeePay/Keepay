@@ -18,6 +18,12 @@ export class GroupRepositoryImpl implements GroupRepository {
       .post<GroupDetail>(`/groups/${groupId}/members`, { userId })
       .then((r) => r.data);
   }
+  rename(groupId: string, name: string) {
+    return this.http.patch<GroupDetail>(`/groups/${groupId}`, { name }).then((r) => r.data);
+  }
+  async leave(groupId: string) {
+    await this.http.delete(`/groups/${groupId}/members/me`);
+  }
   activity(groupId: string, cursor: string | null) {
     return this.http
       .get<ActivityPage>(`/groups/${groupId}/activity`, {

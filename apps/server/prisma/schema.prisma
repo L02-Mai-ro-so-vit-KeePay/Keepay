@@ -76,6 +76,8 @@ model GroupMember {
   groupId  String
   userId   String
   joinedAt DateTime @default(now())
+  /// Có giá trị = đã rời nhóm. Giữ dòng này để lịch sử vẫn hiện tên người đã rời.
+  leftAt   DateTime?
   group    Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 

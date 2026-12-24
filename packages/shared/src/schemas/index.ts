@@ -38,6 +38,8 @@ export const createGroupSchema = z.object({
   memberIds: z.array(z.string().min(1)).max(50).default([]),
 });
 
+export const renameGroupSchema = z.object({ name: z.string().trim().min(1).max(80) });
+
 export const createExpenseSchema = z
   .object({
     description: z.string().min(1).max(200),
@@ -122,6 +124,7 @@ export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type BankAccountInput = z.infer<typeof bankAccountSchema>;
 export type CreateGroupInput = z.infer<typeof createGroupSchema>;
+export type RenameGroupInput = z.infer<typeof renameGroupSchema>;
 export type CreateExpenseInput = z.infer<typeof createExpenseSchema>;
 export type CreateSettlementInput = z.infer<typeof createSettlementSchema>;
 

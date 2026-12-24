@@ -12,13 +12,16 @@ import { IconButton } from '@/shared/components/IconButton';
 import { ErrorText, Screen } from '@/shared/components/Screen';
 import { SegmentedControl } from '@/shared/components/SegmentedControl';
 import { SkeletonList } from '@/shared/components/Skeleton';
+import { showToast } from '@/shared/components/Toast';
 import { TopBar } from '@/shared/components/TopBar';
 import { colors, space } from '@/shared/theme';
 import { formatCurrency, formatSignedCurrency } from '@/shared/utils/formatCurrency';
 import { AddMembersSheet } from '../components/AddMembersSheet';
 import { DebtsTab } from '../components/DebtsTab';
 import { ExpenseCard } from '../components/ExpenseCard';
+import { GroupSettingsSheet } from '../components/GroupSettingsSheet';
 import { HistoryTab } from '../components/HistoryTab';
+import { everyone } from '../../domain/membership';
 import { useGroupDetail } from '../hooks/useGroupDetail';
 
 type Tab = 'expenses' | 'debts' | 'history';
@@ -34,8 +37,10 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
   const { detail, balances, expenses, loading, error, reload } = useGroupDetail(groupId);
   const [tab, setTab] = useState<Tab>('expenses');
   const [adding, setAdding] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
-  const nameOf = (id: string) => detail?.members.find((m) => m.id === id)?.displayName ?? '?';
+  const people = detail ? everyone(detail) : [];
+  const nameOf = (id: string) => people.find((m) => m.id === id)?.displayName ?? '?';
   const myNet = balances?.net[meId] ?? 0;
   const total = expenses.reduce((s, e) => s + e.amount, 0);
   const openExpense = (expenseId: string) => router.push(`/group/${groupId}/expense/${expenseId}`);
@@ -55,9 +60,14 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
                   </View>
                 ))}
               </View>
-              <IconButton accessibilityLabel="Thêm thành viên" onPress={() => setAdding(true)}>
-                <Feather name="user-plus" size={20} color={colors.ink} />
-              </IconButton>
+              {detail && balances ? (
+                <IconButton
+                  accessibilityLabel="Tuỳ chọn nhóm"
+                  onPress={() => setSettingsOpen(true)}
+                >
+                  <Feather name="more-horizontal" size={20} color={colors.ink} />
+                </IconButton>
+              ) : null}
             </View>
           }
         />
@@ -134,6 +144,33 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
         <HistoryTab groupId={groupId} meId={meId} nameOf={nameOf} onOpenExpense={openExpense} />
       ) : null}
 
+      {detail && balances ? (
+        <GroupSettingsSheet
+          group={detail}
+          balances={balances}
+          meId={meId}
+          visible={settingsOpen}
+          onClose={() => setSettingsOpen(false)}
+          onAddMembers={() => {
+            setSettingsOpen(false);
+            setAdding(true);
+          }}
+          onShowDebts={() => {
+            setSettingsOpen(false);
+            setTab('debts');
+          }}
+          onRenamed={() => {
+            setSettingsOpen(false);
+            showToast('Đã đổi tên nhóm');
+            void reload();
+          }}
+          onLeft={() => {
+            setSettingsOpen(false);
+            showToast(`Đã rời nhóm ${detail.name}`);
+            router.dismissTo('/');
+          }}
+        />
+      ) : null}
       {detail ? (
         <AddMembersSheet
           groupId={groupId}

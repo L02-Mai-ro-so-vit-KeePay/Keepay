@@ -35,6 +35,13 @@ const nextId = (p: string) => `${p}_${++counter}`;
 const settlementStore: SettlementRecord[] = [];
 /** Ngược lại, tạo lần trả cần đọc khoản chi của nhóm. */
 const expenseStore: ExpenseRecord[] = [];
+const groupStore: GroupRecord[] = [];
+const memberIdsOf = (groupId: string) => groupStore.find((g) => g.id === groupId)?.memberIds ?? [];
+const ledgerOf = (groupId: string): GroupLedger => ({
+  memberIds: memberIdsOf(groupId),
+  expenses: expenseStore.filter((e) => e.groupId === groupId),
+  settlements: settlementStore.filter((s) => s.groupId === groupId),
+});
 
 /** Repository in-memory: dùng cho test không cần DB. Team mới có thể copy mẫu này cho module của mình. */
 @Injectable()
@@ -81,9 +88,9 @@ export class InMemoryUsersRepository extends UsersRepository {
 
 @Injectable()
 export class InMemoryGroupsRepository extends GroupsRepository {
-  groups: GroupRecord[] = [];
+  groups = groupStore;
   async create(data: { name: string; createdById: string; memberIds: string[] }) {
-    const g = { id: nextId('group'), ...data };
+    const g = { id: nextId('group'), ...data, formerMemberIds: [] };
     this.groups.push(g);
     return g;
   }
@@ -95,14 +102,32 @@ export class InMemoryGroupsRepository extends GroupsRepository {
   }
   async addMember(groupId: string, userId: string) {
     const g = this.groups.find((x) => x.id === groupId);
-    if (g && !g.memberIds.includes(userId)) g.memberIds.push(userId);
+    if (!g || g.memberIds.includes(userId)) return;
+    g.memberIds.push(userId);
+    g.formerMemberIds = g.formerMemberIds.filter((id) => id !== userId);
+  }
+  async rename(groupId: string, name: string) {
+    const g = this.groups.find((x) => x.id === groupId);
+    if (g) g.name = name;
+  }
+  async leave(groupId: string, userId: string, assertAllowed: (ledger: GroupLedger) => void) {
+    assertAllowed(ledgerOf(groupId));
+    const g = this.groups.find((x) => x.id === groupId);
+    if (!g) return;
+    g.memberIds = g.memberIds.filter((id) => id !== userId);
+    g.formerMemberIds.push(userId);
   }
 }
 
 @Injectable()
 export class InMemoryExpensesRepository extends ExpensesRepository {
   items = expenseStore;
-  async create(groupId: string, data: CreateExpenseInput) {
+  async create(
+    groupId: string,
+    data: CreateExpenseInput,
+    assertAllowed: (memberIds: string[]) => void,
+  ) {
+    assertAllowed(memberIdsOf(groupId));
     const e: ExpenseRecord = {
       id: nextId('expense'),
       groupId,
@@ -121,11 +146,11 @@ export class InMemoryExpensesRepository extends ExpensesRepository {
     groupId: string,
     id: string,
     data: CreateExpenseInput,
-    assertAllowed: (current: ExpenseRecord) => void,
+    assertAllowed: (current: ExpenseRecord, memberIds: string[]) => void,
   ) {
     const i = this.items.findIndex((e) => e.id === id && e.groupId === groupId);
     if (i < 0) return null;
-    assertAllowed(this.withSettlements(this.items[i]!));
+    assertAllowed(this.withSettlements(this.items[i]!), memberIdsOf(groupId));
     this.items[i] = {
       ...this.items[i]!,
       paidById: data.paidById,
@@ -136,11 +161,15 @@ export class InMemoryExpensesRepository extends ExpensesRepository {
     };
     return this.withSettlements(this.items[i]!);
   }
-  async remove(groupId: string, id: string, assertAllowed: (current: ExpenseRecord) => void) {
+  async remove(
+    groupId: string,
+    id: string,
+    assertAllowed: (current: ExpenseRecord, memberIds: string[]) => void,
+  ) {
     const i = this.items.findIndex((e) => e.id === id && e.groupId === groupId);
     if (i < 0) return null;
     const current = this.withSettlements(this.items[i]!);
-    assertAllowed(current);
+    assertAllowed(current, memberIdsOf(groupId));
     this.items.splice(i, 1);
     // Như onDelete: SetNull của Prisma.
     for (const s of settlementStore) if (s.expenseId === id) s.expenseId = null;
@@ -188,10 +217,7 @@ export class InMemoryExpensesRepository extends ExpensesRepository {
 export class InMemorySettlementsRepository extends SettlementsRepository {
   items = settlementStore;
   async create(groupId: string, data: NewSettlement, assertAllowed: (ledger: GroupLedger) => void) {
-    assertAllowed({
-      expenses: expenseStore.filter((e) => e.groupId === groupId),
-      settlements: settlementStore.filter((s) => s.groupId === groupId),
-    });
+    assertAllowed(ledgerOf(groupId));
     const s: SettlementRecord = {
       id: nextId('settlement'),
       groupId,
