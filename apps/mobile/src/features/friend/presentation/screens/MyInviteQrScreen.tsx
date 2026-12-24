@@ -12,7 +12,7 @@ import { Skeleton } from '@/shared/components/Skeleton';
 import { showToast } from '@/shared/components/Toast';
 import { TopBar } from '@/shared/components/TopBar';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
-import { colors, space } from '@/shared/theme';
+import { colors, space, themed } from '@/shared/theme';
 
 /** QR chứa link mời keepay://invite/<mã>; quét bằng app KeePay là gửi được lời mời. */
 export function MyInviteQrScreen() {
@@ -69,7 +69,7 @@ export function MyInviteQrScreen() {
               <>
                 <AppText variant="title">{me.name}</AppText>
                 <View style={styles.qr}>
-                  <QRCode value={link} size={220} ecl="M" color={colors.ink} />
+                  <QRCode value={link} size={220} ecl="M" color={colors.onAccent} />
                 </View>
                 <AppText variant="caption" color={colors.textSecondary}>
                   Mã mời
@@ -94,7 +94,9 @@ export function MyInviteQrScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  center: { alignItems: 'center', gap: space.sm, paddingVertical: space.md },
-  qr: { padding: space.md, backgroundColor: colors.surface, marginVertical: space.sm },
-});
+const styles = themed(() =>
+  StyleSheet.create({
+    center: { alignItems: 'center', gap: space.sm, paddingVertical: space.md },
+    qr: { padding: space.md, backgroundColor: colors.paper, marginVertical: space.sm },
+  }),
+);

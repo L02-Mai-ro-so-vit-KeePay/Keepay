@@ -12,7 +12,7 @@ import { PaymentQrCard } from './PaymentQrCard';
 
 interface Props {
   qr: PaymentQr;
-  /** Người dùng nói đã chuyển xong khi quay lại từ app ngân hàng. */
+  /** Người dùng nói đã chuyển khi quay lại từ app ngân hàng. */
   onTransferred: () => void;
 }
 

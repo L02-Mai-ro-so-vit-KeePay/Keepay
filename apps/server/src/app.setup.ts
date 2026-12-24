@@ -16,7 +16,7 @@ export function configureApp(app: NestExpressApplication, env: Env): void {
   // App điện thoại không cần CORS; chỉ trang web mới cần, nên production mặc định không mở cho nơi nào.
   const origins = env.CORS_ORIGINS ?? (env.NODE_ENV === 'production' ? [] : true);
   app.enableCors({ origin: origins });
-  app.setGlobalPrefix('api/v1', { exclude: ['no/:token'] });
+  app.setGlobalPrefix('api/v1', { exclude: ['no/:token', 'bank-return'] });
   // Ảnh hoá đơn: tên file ngẫu nhiên nên link không đoán được; không liệt kê thư mục.
   app.useStaticAssets(env.UPLOAD_DIR, { prefix: '/uploads/', index: false, dotfiles: 'deny' });
   setupDocs(app);

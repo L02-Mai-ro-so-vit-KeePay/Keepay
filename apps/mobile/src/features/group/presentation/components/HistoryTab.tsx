@@ -24,10 +24,12 @@ interface Props {
   meId: string;
   nameOf: (id: string) => string;
   onOpenExpense: (expenseId: string) => void;
+  /** Màn chứa tab đã báo lỗi tải thì tab không báo lại lần nữa. */
+  parentFailed: boolean;
 }
 
 /** Lịch sử giao dịch, tải thêm theo trang (con trỏ do server cấp). */
-export function HistoryTab({ groupId, meId, nameOf, onOpenExpense }: Props) {
+export function HistoryTab({ groupId, meId, nameOf, onOpenExpense, parentFailed }: Props) {
   const [items, setItems] = useState<ActivityItem[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const { loading, error, run } = useAsyncAction();
@@ -43,12 +45,13 @@ export function HistoryTab({ groupId, meId, nameOf, onOpenExpense }: Props) {
     [groupId, run],
   );
 
+  // Chạy lại khi màn chứa tab vừa tải lại được, để có mạng là tab cũng có dữ liệu.
   useEffect(() => {
-    void loadPage(null);
-  }, [loadPage]);
+    if (!parentFailed) void loadPage(null);
+  }, [loadPage, parentFailed]);
 
   if (!items)
-    return error ? (
+    return error && parentFailed ? null : error ? (
       <ErrorText message={error} onRetry={() => void loadPage(null)} />
     ) : (
       <SkeletonList />
@@ -68,7 +71,7 @@ export function HistoryTab({ groupId, meId, nameOf, onOpenExpense }: Props) {
                 key={`e-${it.id}`}
                 leading={<Avatar id={it.paidById} name={nameOf(it.paidById)} />}
                 title={it.description}
-                subtitle={`${who(it.paidById)} trả ${formatCurrency(it.amount)} · ${timeAgo(it.createdAt)}`}
+                subtitle={`${who(it.paidById)} trả ${formatCurrency(it.amount)}, ${timeAgo(it.createdAt).toLowerCase()}`}
                 onPress={() => onOpenExpense(it.id)}
               />
             );
@@ -78,7 +81,7 @@ export function HistoryTab({ groupId, meId, nameOf, onOpenExpense }: Props) {
               key={`s-${it.id}`}
               leading={<Avatar id={it.fromUserId} name={nameOf(it.fromUserId)} />}
               title={`${who(it.fromUserId)} chuyển ${who(it.toUserId)}`}
-              subtitle={`${formatCurrency(it.amount)} · ${timeAgo(it.createdAt)}`}
+              subtitle={`${formatCurrency(it.amount)}, ${timeAgo(it.createdAt).toLowerCase()}`}
               trailing={<StatusBadge {...statusBadge[it.status]} />}
               onPress={expenseId ? () => onOpenExpense(expenseId) : undefined}
             />

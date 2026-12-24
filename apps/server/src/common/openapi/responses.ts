@@ -129,8 +129,10 @@ export const notificationsResult = z.object({
 
 const action = z.object({ groupId: id, groupName: z.string(), amount: money });
 export const summaryResult = z.object({
-  toReceive: money,
-  toPay: money,
+  toReceive: money.describe('Còn được nhận, đã trừ các lần chuyển đang chờ'),
+  toPay: money.describe('Còn phải chuyển, đã trừ các lần chuyển đang chờ'),
+  pendingOut: money.describe('Tôi đã báo chuyển, chờ người nhận xác nhận'),
+  pendingIn: money.describe('Người khác báo đã chuyển, chờ tôi xác nhận'),
   unreadNotifications: z.number().int(),
   people: z.array(person).describe('Những người có trong actions'),
   groups: z.array(
@@ -140,7 +142,8 @@ export const summaryResult = z.object({
       archived: z.boolean(),
       memberCount: z.number().int(),
       expenseCount: z.number().int(),
-      net: money,
+      net: money.describe('Số dư chỉ tính lần chuyển đã xác nhận'),
+      open: money.describe('Số dư sau khi trừ cả lần chuyển đang chờ'),
       lastActivityAt: z.date().nullable(),
     }),
   ),

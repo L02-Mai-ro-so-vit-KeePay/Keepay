@@ -72,6 +72,16 @@ Server đang chạy: https://keepay-production.up.railway.app/api/v1/health
 Địa chỉ API của APK nằm ở `EXPO_PUBLIC_API_URL`, profile `preview` trong `apps/mobile/eas.json`. Địa chỉ này được ghi
 cứng vào APK lúc build, nên đổi domain thì phải build lại.
 
+## Thông báo đẩy trên Android
+
+App gửi qua Expo, Expo gửi tiếp qua Firebase (dự án `keepay-90e02`). Cần hai file khác nhau:
+
+- `apps/mobile/google-services.json`: nằm trong APK, commit được. Đổi file này thì phải build lại APK.
+- Khoá service account (`…firebase-adminsdk….json`): **bí mật**, chỉ tải lên expo.dev → Project settings → Credentials →
+  Android → `dev.keepay.app` → FCM V1 service account key. Không commit.
+
+Máy ảo không đăng ký được push, phải thử trên điện thoại thật. Log server có dòng Expo từ chối khi khoá sai hoặc thiếu.
+
 ## Kiểm tra giới hạn đăng nhập sau khi deploy
 
 Server giới hạn theo IP lấy từ header `X-Real-IP` của Railway. Đã thử ngày 24/12/2026: Railway ghi đè header này nên

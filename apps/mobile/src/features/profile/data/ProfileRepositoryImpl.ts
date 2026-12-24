@@ -26,6 +26,11 @@ export class ProfileRepositoryImpl implements ProfileRepository {
       .post<Profile>('/users/me/avatar', imageForm(localUri, 'avatar.jpg'), IMAGE_UPLOAD)
       .then((r) => this.withPhoto(r.data));
   }
+  setAvatarPreset(preset: string) {
+    return this.http
+      .put<Profile>('/users/me/avatar/preset', { preset })
+      .then((r) => this.withPhoto(r.data));
+  }
   removeAvatar() {
     return this.http.delete<Profile>('/users/me/avatar').then((r) => this.withPhoto(r.data));
   }

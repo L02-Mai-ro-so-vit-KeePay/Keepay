@@ -81,7 +81,7 @@ export class GetFriendDebtsUseCase {
   ) {}
   async execute(meId: string) {
     const { groups } = await this.summary.get();
-    const open = groups.filter((g) => g.net !== 0);
+    const open = groups.filter((g) => g.net !== 0 || g.open !== 0);
     const balances = await Promise.all(open.map((g) => this.groups.balances(g.id)));
     return friendDebtsOf(
       meId,

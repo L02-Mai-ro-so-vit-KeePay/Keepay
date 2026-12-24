@@ -10,6 +10,8 @@ export interface FriendDebt {
   /** Tổng qua các nhóm, chỉ để hiển thị: mỗi nhóm vẫn phải trả riêng. */
   net: number;
   groups: FriendDebtGroup[];
-  /** Có lần chuyển giữa hai người đang chờ xác nhận. */
-  pending: boolean;
+  /** Tôi đã báo chuyển cho bạn ấy, chờ bạn ấy xác nhận. */
+  pendingOut: number;
+  /** Bạn ấy báo đã chuyển cho tôi, chờ tôi xác nhận. */
+  pendingIn: number;
 }

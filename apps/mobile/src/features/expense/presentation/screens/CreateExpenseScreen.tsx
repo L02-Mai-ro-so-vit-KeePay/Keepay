@@ -2,12 +2,14 @@ import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
+import { markPushUseful } from '@/core/push/pushPrompt';
 import { useAppSelector } from '@/core/store/hooks';
 import type { GroupDetail } from '@/features/group/domain/entities/Group';
 import { AppText } from '@/shared/components/AppText';
 import { Avatar } from '@/shared/components/Avatar';
 import { Button } from '@/shared/components/Button';
 import { Card } from '@/shared/components/Card';
+import { FadeIn } from '@/shared/components/FadeIn';
 import { Keypad } from '@/shared/components/Keypad';
 import { ListRow } from '@/shared/components/ListRow';
 import { ErrorText, Screen } from '@/shared/components/Screen';
@@ -17,6 +19,8 @@ import { TextField } from '@/shared/components/TextField';
 import { showToast } from '@/shared/components/Toast';
 import { TopBar } from '@/shared/components/TopBar';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
+import { useBackHandler } from '@/shared/hooks/useBackHandler';
+import { useKeyboardVisible } from '@/shared/hooks/useKeyboardVisible';
 import { hapticSuccess } from '@/shared/motion/haptics';
 import { colors, space } from '@/shared/theme';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
@@ -34,6 +38,7 @@ const titles: Record<Step, string> = {
   split: 'Chia tiền',
   extras: 'Bill & người nhận',
 };
+const steps: Step[] = ['amount', 'split', 'extras'];
 
 function toSpec(
   total: number,
@@ -49,17 +54,22 @@ interface Props {
   groupId: string;
   /** Có thì sửa khoản chi này thay vì tạo mới. */
   expenseId?: string;
+  /** Nội dung điền sẵn, ví dụ khi ghi khoản điều chỉnh. */
+  initialDescription?: string;
 }
 
 /** Tạo hoặc sửa khoản chi 3 bước: số tiền → chia → bill & người trả (thiết kế 10, 12–16). */
-export function CreateExpenseScreen({ groupId, expenseId }: Props) {
+export function CreateExpenseScreen({ groupId, expenseId, initialDescription = '' }: Props) {
   const router = useRouter();
   const meId = useAppSelector((s) => s.auth.user?.id) ?? '';
   const [step, setStep] = useState<Step>('amount');
+  const [backwards, setBackwards] = useState(false);
+  const typing = useKeyboardVisible();
+  const [discarding, setDiscarding] = useState(false);
   const [group, setGroup] = useState<GroupDetail | null>(null);
   const [hasBank, setHasBank] = useState(true);
   const [amount, setAmount] = useState(0);
-  const [description, setDescription] = useState('');
+  const [description, setDescription] = useState(initialDescription);
   const [paidById, setPaidById] = useState(meId);
   const [draft, setDraft] = useState<SplitDraft>({
     mode: 'equal',
@@ -73,7 +83,7 @@ export function CreateExpenseScreen({ groupId, expenseId }: Props) {
   const [payerOpen, setPayerOpen] = useState(false);
   const [created, setCreated] = useState<Expense | null>(null);
   const load = useAsyncAction();
-  const save = useAsyncAction();
+  const save = useAsyncAction({ toast: true });
   const [localError, setLocalError] = useState<string | null>(null);
 
   const reload = useCallback(
@@ -131,14 +141,23 @@ export function CreateExpenseScreen({ groupId, expenseId }: Props) {
     if (expenseId) {
       showToast('Đã lưu thay đổi');
       router.back();
-    } else setCreated(expense);
+    } else {
+      markPushUseful();
+      setCreated(expense);
+    }
   };
 
+  const goTo = (next: Step) => {
+    setBackwards(steps.indexOf(next) < steps.indexOf(step));
+    setStep(next);
+  };
   const back = () => {
-    if (step === 'extras') setStep('split');
-    else if (step === 'split') setStep('amount');
+    if (step === 'extras') goTo('split');
+    else if (step === 'split') goTo('amount');
+    else if (!created && (amount > 0 || description.trim() !== '')) setDiscarding(true);
     else router.back();
   };
+  useBackHandler(back, !created);
 
   const title = expenseId && step === 'amount' ? 'Sửa khoản chi' : titles[step];
 
@@ -172,12 +191,12 @@ export function CreateExpenseScreen({ groupId, expenseId }: Props) {
       <Button
         title="Tiếp tục"
         disabled={amount <= 0 || description.trim().length === 0}
-        onPress={() => setStep('split')}
+        onPress={() => goTo('split')}
       />
     ) : step === 'split' ? (
       <>
         <SplitStatus total={amount} draft={draft} preview={preview} />
-        <Button title="Tiếp tục" disabled={!!preview.problem} onPress={() => setStep('extras')} />
+        <Button title="Tiếp tục" disabled={!!preview.problem} onPress={() => goTo('extras')} />
       </>
     ) : (
       <Button
@@ -194,78 +213,100 @@ export function CreateExpenseScreen({ groupId, expenseId }: Props) {
         message={load.error ?? save.error ?? localError}
         onRetry={load.error ? () => void reload() : undefined}
       />
-      {step === 'amount' ? (
-        <>
-          <View style={styles.amount}>
-            <AppText variant="caption" color={colors.textSecondary}>
-              Tổng số tiền
-            </AppText>
-            <AppText variant="amountL" fit accessibilityLiveRegion="polite">
-              {formatCurrency(amount)}
-            </AppText>
-          </View>
-          <TextField
-            label="Nội dung"
-            value={description}
-            onChangeText={setDescription}
-            placeholder="VD: Ăn tối, taxi, tiền phòng"
-            maxLength={120}
-          />
-          <Keypad value={amount} onChange={setAmount} />
-        </>
-      ) : null}
-
-      {step === 'split' ? (
-        <>
-          <View style={styles.summary}>
-            <AppText variant="h2">{formatCurrency(amount)}</AppText>
-            <AppText
-              variant="body"
-              color={colors.textSecondary}
-              numberOfLines={1}
-              style={styles.flex}
-            >
-              {description}
-            </AppText>
-          </View>
-          <SplitEditor
-            total={amount}
-            members={members}
-            meId={meId}
-            draft={draft}
-            preview={preview}
-            onChange={setDraft}
-          />
-        </>
-      ) : null}
-
-      {step === 'extras' ? (
-        <>
-          <Card>
-            <ListRow
-              leading={<Avatar id={paidById} name={nameOf(paidById)} />}
-              title={`${payerName} đã trả`}
-              subtitle="Người nhận tiền từ mọi người"
-              trailing={
-                <Button compact variant="ghost" title="Đổi" onPress={() => setPayerOpen(true)} />
-              }
+      <FadeIn key={step} from={backwards ? 'left' : 'right'}>
+        {step === 'amount' ? (
+          <>
+            <View style={styles.amount}>
+              <AppText variant="caption" color={colors.textSecondary}>
+                Tổng số tiền
+              </AppText>
+              <AppText variant="amountL" fit accessibilityLiveRegion="polite">
+                {formatCurrency(amount)}
+              </AppText>
+            </View>
+            <TextField
+              label="Nội dung"
+              value={description}
+              onChangeText={setDescription}
+              placeholder="VD: Ăn tối, taxi, tiền phòng"
+              maxLength={120}
+              returnKeyType="done"
             />
-          </Card>
-          <BillPicker uri={billUri} onChange={setBillUri} onError={setLocalError} />
-          <Card>
-            {preview.splits.map((s) => (
-              <ListRow
-                key={s.userId}
-                leading={<Avatar id={s.userId} name={nameOf(s.userId)} size={36} />}
-                title={s.userId === meId ? 'Bạn' : nameOf(s.userId)}
-                subtitle={s.userId === paidById ? 'Người trả, không cần chuyển' : undefined}
-                trailing={<AppText variant="bodyStrong">{formatCurrency(s.amount)}</AppText>}
-              />
-            ))}
-          </Card>
-        </>
-      ) : null}
+            {/* Đang gõ nội dung thì nhường chỗ cho bàn phím của máy. */}
+            {typing ? null : <Keypad value={amount} onChange={setAmount} />}
+          </>
+        ) : null}
 
+        {step === 'split' ? (
+          <>
+            <View style={styles.summary}>
+              <AppText variant="h2">{formatCurrency(amount)}</AppText>
+              <AppText
+                variant="body"
+                color={colors.textSecondary}
+                numberOfLines={1}
+                style={styles.flex}
+              >
+                {description}
+              </AppText>
+            </View>
+            <SplitEditor
+              total={amount}
+              members={members}
+              meId={meId}
+              draft={draft}
+              preview={preview}
+              onChange={setDraft}
+            />
+          </>
+        ) : null}
+
+        {step === 'extras' ? (
+          <>
+            <Card>
+              <ListRow
+                leading={<Avatar id={paidById} name={nameOf(paidById)} />}
+                title={`${payerName} đã trả`}
+                subtitle="Người nhận tiền từ mọi người"
+                trailing={
+                  <Button compact variant="ghost" title="Đổi" onPress={() => setPayerOpen(true)} />
+                }
+              />
+            </Card>
+            <BillPicker uri={billUri} onChange={setBillUri} onError={setLocalError} />
+            <Card>
+              {preview.splits.map((s) => (
+                <ListRow
+                  key={s.userId}
+                  leading={<Avatar id={s.userId} name={nameOf(s.userId)} size={36} />}
+                  title={s.userId === meId ? 'Bạn' : nameOf(s.userId)}
+                  subtitle={s.userId === paidById ? 'Người trả' : undefined}
+                  trailing={<AppText variant="bodyStrong">{formatCurrency(s.amount)}</AppText>}
+                />
+              ))}
+            </Card>
+          </>
+        ) : null}
+      </FadeIn>
+
+      <Sheet
+        visible={discarding}
+        onClose={() => setDiscarding(false)}
+        title={expenseId ? 'Bỏ các thay đổi?' : 'Bỏ khoản chi đang ghi?'}
+      >
+        <AppText variant="body" color={colors.textSecondary}>
+          Những gì bạn vừa nhập sẽ không được lưu.
+        </AppText>
+        <Button title={expenseId ? 'Sửa tiếp' : 'Ghi tiếp'} onPress={() => setDiscarding(false)} />
+        <Button
+          variant="danger"
+          title="Bỏ"
+          onPress={() => {
+            setDiscarding(false);
+            router.back();
+          }}
+        />
+      </Sheet>
       <Sheet visible={payerOpen} onClose={() => setPayerOpen(false)} title="Ai đã trả tiền?">
         {members.map((m) => (
           <ListRow
@@ -274,7 +315,7 @@ export function CreateExpenseScreen({ groupId, expenseId }: Props) {
             title={m.id === meId ? `${m.displayName} (bạn)` : m.displayName}
             trailing={
               m.id === paidById ? (
-                <AppText variant="captionStrong" color={colors.brand}>
+                <AppText variant="captionStrong" color={colors.brandText}>
                   Đang chọn
                 </AppText>
               ) : undefined

@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import type { ChangeEmailInput, UpdateProfileInput } from '@keepay/shared';
+import { presetOfAvatarUrl, type ChangeEmailInput, type UpdateProfileInput } from '@keepay/shared';
 import { AuthService } from '../auth/auth.service';
 import { EmailCodesService } from '../auth/email-codes.service';
 import { GroupsService } from '../groups/groups.service';
@@ -60,6 +60,7 @@ export class AccountService {
 
   /** Còn sót file cũ thì chỉ tốn chỗ, không đáng làm hỏng thao tác của người dùng. */
   private async removeAvatarFile(url: string): Promise<void> {
+    if (presetOfAvatarUrl(url)) return;
     await this.storage.removeByUrl('avatars', url).catch((e: unknown) => {
       this.logger.warn(`Không xoá được ảnh cũ: ${e instanceof Error ? e.name : 'unknown'}`);
     });

@@ -2,7 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { AppText } from '@/shared/components/AppText';
-import { colors, radius, space, type } from '@/shared/theme';
+import { colors, radius, size, space, type, themed } from '@/shared/theme';
 import type { EditableMode } from '../../domain/splitDraft';
 
 /** Bước nhảy của nút − / +. */
@@ -35,11 +35,16 @@ function RoundButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={selected === undefined ? undefined : { selected }}
-      hitSlop={{ top: 6, bottom: 6, left: 3, right: 3 }}
       onPress={onPress}
       style={({ pressed }) => [styles.round, styles[tone], pressed && { opacity: 0.6 }]}
     >
-      <Feather name={icon} size={18} color={tone === 'plain' ? colors.textSecondary : colors.ink} />
+      <Feather
+        name={icon}
+        size={18}
+        color={
+          tone === 'plain' ? colors.textSecondary : tone === 'accent' ? colors.onAccent : colors.ink
+        }
+      />
     </Pressable>
   );
 }
@@ -54,9 +59,10 @@ export function ShareStepper({ mode, name, value, locked, onChange, onToggleLock
         label={`Giảm phần của ${name}`}
         onPress={() => onChange(value - step)}
       />
-      <View style={[styles.box, mode === 'amount' && styles.wide, locked && styles.boxLocked]}>
+      <View style={[styles.box, locked && styles.boxLocked]}>
         <TextInput
           accessibilityLabel={`Phần của ${name}`}
+          maxFontSizeMultiplier={1.3}
           keyboardType="number-pad"
           selectTextOnFocus
           value={value.toLocaleString('vi-VN')}
@@ -81,37 +87,38 @@ export function ShareStepper({ mode, name, value, locked, onChange, onToggleLock
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  round: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  subtle: { backgroundColor: colors.subtle },
-  plain: { backgroundColor: 'transparent' },
-  accent: { backgroundColor: colors.accent },
-  box: {
-    width: 60,
-    height: 40,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.sm,
-    borderWidth: 2,
-    borderColor: colors.subtle,
-    backgroundColor: colors.subtle,
-  },
-  wide: { width: 92 },
-  boxLocked: { backgroundColor: colors.accentSoft, borderColor: colors.brand },
-  input: {
-    ...type.labelSmall,
-    padding: 0,
-    textAlign: 'center',
-    color: colors.ink,
-    flex: 1,
-  },
-  percent: { flex: 0, width: 30, textAlign: 'right' },
-});
+const styles = themed(() =>
+  StyleSheet.create({
+    row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+    round: {
+      width: size.touch,
+      height: size.touch,
+      borderRadius: radius.full,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    subtle: { backgroundColor: colors.subtle },
+    plain: { backgroundColor: 'transparent' },
+    accent: { backgroundColor: colors.accent },
+    box: {
+      flex: 1,
+      minHeight: size.touch,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: radius.sm,
+      borderWidth: 2,
+      borderColor: colors.subtle,
+      backgroundColor: colors.subtle,
+    },
+    boxLocked: { backgroundColor: colors.accentSoft, borderColor: colors.brandText },
+    input: {
+      ...type.labelSmall,
+      padding: 0,
+      textAlign: 'center',
+      color: colors.ink,
+      flex: 1,
+    },
+    percent: { flex: 0, width: 30, textAlign: 'right' },
+  }),
+);

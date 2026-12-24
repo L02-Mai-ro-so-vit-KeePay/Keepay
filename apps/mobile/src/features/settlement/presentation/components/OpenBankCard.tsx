@@ -1,15 +1,16 @@
 import { bankNameOf } from '@keepay/shared';
 import * as Linking from 'expo-linking';
 import { useEffect, useRef, useState } from 'react';
+import { BANK_RETURN_URL } from '@/core/config/env';
 import { container } from '@/core/di/container';
 import { BankLogo } from '@/shared/bank/BankLogo';
 import { BankPickerSheet } from '@/shared/bank/BankPickerSheet';
-import { AppText } from '@/shared/components/AppText';
 import { Button } from '@/shared/components/Button';
 import { Card } from '@/shared/components/Card';
+import { Disclosure } from '@/shared/components/Disclosure';
+import { Steps } from '@/shared/components/Steps';
 import { ErrorText } from '@/shared/components/Screen';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
-import { colors } from '@/shared/theme';
 import { bankAppLink, canAutofill, PAYING_BANKS } from '../../domain/bankApp';
 import type { PaymentQr } from '../../domain/entities/PaymentQr';
 
@@ -41,12 +42,17 @@ export function OpenBankCard({ qr, saveQrImage, onLeave }: Props) {
 
   const openBank = (target: string) =>
     open.run(async () => {
-      if (!canAutofill(target, qr) && savedPayload.current !== qr.payload) {
-        await saveQrImage();
-        savedPayload.current = qr.payload;
+      // Link điền sẵn không phải app nào cũng nhận, nên luôn có ảnh QR để quét thay.
+      if (savedPayload.current !== qr.payload) {
+        try {
+          await saveQrImage();
+          savedPayload.current = qr.payload;
+        } catch (e) {
+          if (!canAutofill(target, qr)) throw e;
+        }
       }
       onLeave();
-      await Linking.openURL(bankAppLink(target, qr, Linking.createURL('bank-return')));
+      await Linking.openURL(bankAppLink(target, qr, BANK_RETURN_URL));
     });
 
   const pick = (picked: string) => {
@@ -70,11 +76,15 @@ export function OpenBankCard({ qr, saveQrImage, onLeave }: Props) {
       <ErrorText message={open.error} />
       {bin ? (
         <>
-          <AppText variant="caption" color={colors.textSecondary} align="center">
-            {canAutofill(bin, qr)
-              ? 'Số tài khoản, số tiền và nội dung được điền sẵn. Kiểm tra lại trước khi chuyển.'
-              : `KeePay lưu sẵn ảnh QR. Trong ${name}, chọn quét QR rồi lấy ảnh vừa lưu.`}
-          </AppText>
+          <Disclosure title="Xem hướng dẫn">
+            <Steps
+              items={[
+                `KeePay lưu ảnh QR rồi mở ${name}`,
+                `Nếu ${name} chưa điền sẵn, chọn quét QR`,
+                'Lấy ảnh QR vừa lưu trong thư viện',
+              ]}
+            />
+          </Disclosure>
           <Button compact variant="ghost" title="Đổi ngân hàng" onPress={() => setPicking(true)} />
         </>
       ) : null}

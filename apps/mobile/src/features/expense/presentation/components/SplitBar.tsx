@@ -1,16 +1,16 @@
 import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/shared/components/AppText';
-import { colors, radius, space } from '@/shared/theme';
+import { colors, radius, space, themed } from '@/shared/theme';
 
-const palette = [
+const palette = themed(() => [
   colors.accent,
   colors.action,
-  colors.brand,
+  colors.brandText,
   colors.ink,
   colors.avatarLilac,
   colors.avatarSky,
   colors.negative,
-];
+]);
 
 interface Props {
   /** Không đặt tên là `value`: plugin Babel của Reanimated tưởng `p.value` trong style là shared value và làm văng app. */
@@ -42,17 +42,19 @@ export function SplitBar({ parts }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { gap: space.sm },
-  bar: {
-    flexDirection: 'row',
-    gap: 3,
-    height: 14,
-    borderRadius: radius.full,
-    overflow: 'hidden',
-    backgroundColor: colors.subtle,
-  },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md, rowGap: space.xs },
-  item: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  dot: { width: 10, height: 10, borderRadius: radius.full },
-});
+const styles = themed(() =>
+  StyleSheet.create({
+    wrap: { gap: space.sm },
+    bar: {
+      flexDirection: 'row',
+      gap: 3,
+      height: 14,
+      borderRadius: radius.full,
+      overflow: 'hidden',
+      backgroundColor: colors.subtle,
+    },
+    legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md, rowGap: space.xs },
+    item: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+    dot: { width: 10, height: 10, borderRadius: radius.full },
+  }),
+);

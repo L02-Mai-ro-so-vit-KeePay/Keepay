@@ -656,9 +656,15 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
         .expect(201);
 
       const a = await http().get('/users/me/summary').set(auth(alice.token)).expect(200);
-      expect(a.body).toMatchObject({ toReceive: 10000, toPay: 0 });
+      expect(a.body).toMatchObject({ toReceive: 5000, toPay: 0, pendingIn: 5000, pendingOut: 0 });
       expect(a.body.groups).toEqual([
-        expect.objectContaining({ id: groupId, name: 'Đà Lạt', net: 10000, expenseCount: 2 }),
+        expect.objectContaining({
+          id: groupId,
+          name: 'Đà Lạt',
+          net: 10000,
+          open: 5000,
+          expenseCount: 2,
+        }),
       ]);
       expect(a.body.actions.toConfirm).toEqual([
         expect.objectContaining({
@@ -670,7 +676,7 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
       ]);
 
       const b = await http().get('/users/me/summary').set(auth(bob.token)).expect(200);
-      expect(b.body).toMatchObject({ toReceive: 0, toPay: 10000 });
+      expect(b.body).toMatchObject({ toReceive: 0, toPay: 5000, pendingOut: 5000, pendingIn: 0 });
       expect(b.body.actions.toPay).toEqual([
         { groupId, toUserId: alice.id, amount: 5000, toName: 'alice', groupName: 'Đà Lạt' },
       ]);
@@ -679,6 +685,8 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
       expect(d.body).toEqual({
         toReceive: 0,
         toPay: 0,
+        pendingOut: 0,
+        pendingIn: 0,
         unreadNotifications: 0,
         people: [],
         groups: [],
@@ -718,7 +726,7 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
         .send({ fromUserId: bob.id, toUserId: alice.id, amount: 5000 })
         .expect(409);
       const home = await http().get('/users/me/summary').set(auth(bob.token)).expect(200);
-      expect(home.body.toPay).toBe(10000);
+      expect(home.body).toMatchObject({ toPay: 0, pendingOut: 10000 });
       expect(home.body.actions.toPay).toEqual([]);
 
       // Bị từ chối thì được trả lại.

@@ -17,6 +17,8 @@ apps/mobile/android
 *.p12
 *.key
 *.mobileprovision
+# Khoá gửi push của Firebase là bí mật; google-services.json thì commit được.
+*firebase-adminsdk*.json
 
 # Test / coverage
 coverage

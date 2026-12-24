@@ -2,7 +2,7 @@ import { Image, StyleSheet, View } from 'react-native';
 import { toErrorMessage } from '@/core/error/errorMessage';
 import { AppText } from '@/shared/components/AppText';
 import { Button } from '@/shared/components/Button';
-import { colors, radius, space } from '@/shared/theme';
+import { colors, radius, space, themed } from '@/shared/theme';
 import { pickPhoto, type PhotoSource } from '@/shared/utils/pickPhoto';
 
 /** Đủ đọc chữ trên bill, thường dưới 500KB (server nhận tới 5MB). */
@@ -65,9 +65,16 @@ export function BillPicker({ uri, onChange, onError }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { gap: space.md },
-  row: { flexDirection: 'row', gap: space.md },
-  flex: { flex: 1 },
-  preview: { width: '100%', height: 220, borderRadius: radius.md, backgroundColor: colors.subtle },
-});
+const styles = themed(() =>
+  StyleSheet.create({
+    wrap: { gap: space.md },
+    row: { flexDirection: 'row', gap: space.md },
+    flex: { flex: 1 },
+    preview: {
+      width: '100%',
+      height: 220,
+      borderRadius: radius.md,
+      backgroundColor: colors.subtle,
+    },
+  }),
+);

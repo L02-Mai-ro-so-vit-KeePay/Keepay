@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isAvatarPreset } from '../avatars';
 
 /** Nguồn sự thật duy nhất cho request contract: server validate, mobile dùng chung type. */
 const MAX_VND = 1_000_000_000;
@@ -42,7 +43,10 @@ export const registerSchema = z.object({
   password: passwordSchema,
   displayName: displayNameSchema,
 });
-export const loginSchema = z.object({ phone: phoneSchema, password: z.string().min(1) });
+export const loginSchema = z.object({
+  phone: phoneSchema,
+  password: z.string().min(1, 'Nhập mật khẩu'),
+});
 
 export const forgotPasswordSchema = z.object({ phone: phoneSchema });
 export const resetPasswordSchema = z.object({
@@ -52,6 +56,9 @@ export const resetPasswordSchema = z.object({
 });
 
 export const updateProfileSchema = z.object({ displayName: displayNameSchema });
+export const avatarPresetSchema = z.object({
+  preset: z.string().refine(isAvatarPreset, 'Avatar này không có trong bộ của KeePay'),
+});
 const currentPassword = z.string().min(1, 'Nhập mật khẩu hiện tại');
 export const changePasswordSchema = z.object({ currentPassword, newPassword: passwordSchema });
 export const changeEmailSchema = z.object({ email: emailSchema, password: currentPassword });
@@ -170,6 +177,7 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+export type AvatarPresetInput = z.infer<typeof avatarPresetSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 export type ChangeEmailInput = z.infer<typeof changeEmailSchema>;
 export type ConfirmEmailInput = z.infer<typeof confirmEmailSchema>;

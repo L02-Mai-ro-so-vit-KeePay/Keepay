@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
-import { colors, radius, size } from '../theme';
+import { colors, radius, size, themed } from '../theme';
 
 interface Props {
   children: ReactNode;
@@ -10,12 +10,12 @@ interface Props {
   disabled?: boolean;
 }
 
-const bg = {
+const bg = themed(() => ({
   surface: colors.surface,
   subtle: colors.subtle,
   accent: colors.accent,
   brand: colors.brand,
-};
+}));
 
 /** Nút icon 44×44 – đạt chuẩn vùng chạm tối thiểu. */
 export function IconButton({
