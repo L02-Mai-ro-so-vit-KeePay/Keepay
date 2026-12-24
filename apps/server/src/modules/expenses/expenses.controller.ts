@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Put,
+  UseGuards,
+} from '@nestjs/common';
 import { createExpenseSchema, type CreateExpenseInput } from '@keepay/shared';
 import { CurrentUser, type AuthUser } from '../../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -31,5 +41,25 @@ export class ExpensesController {
     @Param('expenseId') expenseId: string,
   ) {
     return this.expenses.get(groupId, expenseId, user.id);
+  }
+
+  @Put(':expenseId')
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param('groupId') groupId: string,
+    @Param('expenseId') expenseId: string,
+    @Body(new ZodValidationPipe(createExpenseSchema)) body: CreateExpenseInput,
+  ) {
+    return this.expenses.update(groupId, expenseId, user.id, body);
+  }
+
+  @Delete(':expenseId')
+  @HttpCode(204)
+  remove(
+    @CurrentUser() user: AuthUser,
+    @Param('groupId') groupId: string,
+    @Param('expenseId') expenseId: string,
+  ) {
+    return this.expenses.remove(groupId, expenseId, user.id);
   }
 }

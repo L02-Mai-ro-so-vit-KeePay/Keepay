@@ -12,14 +12,16 @@ import { Keypad } from '@/shared/components/Keypad';
 import { ListRow } from '@/shared/components/ListRow';
 import { ErrorText, Screen } from '@/shared/components/Screen';
 import { Sheet } from '@/shared/components/Sheet';
+import { SkeletonList } from '@/shared/components/Skeleton';
 import { TextField } from '@/shared/components/TextField';
+import { showToast } from '@/shared/components/Toast';
 import { TopBar } from '@/shared/components/TopBar';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { hapticSuccess } from '@/shared/motion/haptics';
 import { colors, space } from '@/shared/theme';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
 import type { Expense } from '../../domain/entities/Expense';
-import { percentParts, previewSplit, type SplitDraft } from '../../domain/splitDraft';
+import { draftFrom, percentParts, previewSplit, type SplitDraft } from '../../domain/splitDraft';
 import type { SplitSpec } from '../../domain/usecases/expense.usecases';
 import { BillPicker } from '../components/BillPicker';
 import { SplitEditor } from '../components/SplitEditor';
@@ -43,8 +45,14 @@ function toSpec(
   return { type: 'custom', splits };
 }
 
-/** Tạo khoản chi 3 bước: số tiền → chia → bill & người trả (thiết kế 10, 12–16). */
-export function CreateExpenseScreen({ groupId }: { groupId: string }) {
+interface Props {
+  groupId: string;
+  /** Có thì sửa khoản chi này thay vì tạo mới. */
+  expenseId?: string;
+}
+
+/** Tạo hoặc sửa khoản chi 3 bước: số tiền → chia → bill & người trả (thiết kế 10, 12–16). */
+export function CreateExpenseScreen({ groupId, expenseId }: Props) {
   const router = useRouter();
   const meId = useAppSelector((s) => s.auth.user?.id) ?? '';
   const [step, setStep] = useState<Step>('amount');
@@ -60,6 +68,8 @@ export function CreateExpenseScreen({ groupId }: { groupId: string }) {
     percents: {},
   });
   const [billUri, setBillUri] = useState<string | null>(null);
+  /** Ảnh đã nằm trên server của khoản chi đang sửa: giữ nguyên thì không tải lên lại. */
+  const [savedBill, setSavedBill] = useState<string | null>(null);
   const [payerOpen, setPayerOpen] = useState(false);
   const [created, setCreated] = useState<Expense | null>(null);
   const load = useAsyncAction();
@@ -68,15 +78,23 @@ export function CreateExpenseScreen({ groupId }: { groupId: string }) {
 
   useEffect(() => {
     void load.run(async () => {
-      const [g, profile] = await Promise.all([
+      const [g, profile, editing] = await Promise.all([
         container.group.detail.execute(groupId),
         container.profile.get.execute(),
+        expenseId ? container.expense.get.execute(groupId, expenseId) : null,
       ]);
       setGroup(g);
       setHasBank(!!profile.bankAccount);
-      setDraft((d) => ({ ...d, selected: g.memberIds }));
+      if (editing) {
+        setAmount(editing.amount);
+        setDescription(editing.description);
+        setPaidById(editing.paidById);
+        setDraft(draftFrom(editing));
+        setBillUri(editing.billImageUrl);
+        setSavedBill(editing.billImageUrl);
+      } else setDraft((d) => ({ ...d, selected: g.memberIds }));
     });
-  }, [groupId, load.run]);
+  }, [groupId, expenseId, load.run]);
 
   const preview = useMemo(() => previewSplit(amount, draft), [amount, draft]);
   const members = group?.members ?? [];
@@ -86,21 +104,29 @@ export function CreateExpenseScreen({ groupId }: { groupId: string }) {
   const submit = async () => {
     setLocalError(null);
     const expense = await save.run(async () => {
-      const billImageUrl = billUri
-        ? await container.expense.uploadBill.execute(billUri)
-        : undefined;
-      return container.expense.create.execute({
+      const billImageUrl = !billUri
+        ? undefined
+        : billUri === savedBill
+          ? savedBill
+          : await container.expense.uploadBill.execute(billUri);
+      const command = {
         groupId,
         description,
         amount,
         paidById,
         split: toSpec(amount, draft, preview.splits),
         billImageUrl,
-      });
+      };
+      return expenseId
+        ? container.expense.update.execute(expenseId, command)
+        : container.expense.create.execute(command);
     });
     if (!expense) return;
     hapticSuccess();
-    setCreated(expense);
+    if (expenseId) {
+      showToast('Đã lưu thay đổi');
+      router.back();
+    } else setCreated(expense);
   };
 
   const back = () => {
@@ -108,6 +134,16 @@ export function CreateExpenseScreen({ groupId }: { groupId: string }) {
     else if (step === 'split') setStep('amount');
     else router.back();
   };
+
+  const title = expenseId && step === 'amount' ? 'Sửa khoản chi' : titles[step];
+
+  // Chưa tải được bản cũ thì không cho nhập, để khỏi ghi đè bằng form trống.
+  if (expenseId && !group)
+    return (
+      <Screen header={<TopBar title={title} />}>
+        {load.error ? <ErrorText message={load.error} /> : <SkeletonList />}
+      </Screen>
+    );
 
   if (created)
     return (
@@ -137,14 +173,14 @@ export function CreateExpenseScreen({ groupId }: { groupId: string }) {
     ) : (
       <Button
         variant="action"
-        title={`Lưu khoản ${formatCurrency(amount)}`}
+        title={expenseId ? 'Lưu thay đổi' : `Lưu khoản ${formatCurrency(amount)}`}
         loading={save.loading}
         onPress={() => void submit()}
       />
     );
 
   return (
-    <Screen header={<TopBar title={titles[step]} onBack={back} />} footer={footer}>
+    <Screen header={<TopBar title={title} onBack={back} />} footer={footer}>
       <ErrorText message={load.error ?? save.error ?? localError} />
       {step === 'amount' ? (
         <>

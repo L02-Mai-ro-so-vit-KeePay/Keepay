@@ -1,4 +1,6 @@
 import { splitByPercent, splitEqually } from '@keepay/shared';
+import type { Expense } from './entities/Expense';
+import { isEvenSplit } from './expenseStats';
 
 export type SplitMode = 'equal' | 'amount' | 'percent';
 /** Hai chế độ cho sửa phần của từng người. */
@@ -17,6 +19,18 @@ export interface SplitPreview {
   splits: { userId: string; amount: number }[];
   /** Thông báo để người dùng sửa; null = hợp lệ, cho phép tiếp tục. */
   problem: string | null;
+}
+
+/** Bản nháp dựng lại từ khoản chi đã lưu: chia đều thì giữ chia đều, còn lại khoá đúng số cũ. */
+export function draftFrom(e: Expense): SplitDraft {
+  const parts = e.splits.filter((s) => s.amount > 0);
+  const even = isEvenSplit({ ...e, splits: parts });
+  return {
+    mode: even ? 'equal' : 'amount',
+    selected: parts.map((s) => s.userId),
+    amounts: even ? {} : Object.fromEntries(parts.map((s) => [s.userId, s.amount])),
+    percents: {},
+  };
 }
 
 const without = (values: Record<string, number>, id: string) =>

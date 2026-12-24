@@ -224,32 +224,34 @@ Toàn bộ số tiền lưu dạng **số nguyên VND** (không dùng float) đ�
 
 Tất cả endpoint có prefix `/api/v1`. Route có 🔒 yêu cầu header `Authorization: Bearer <token>`.
 
-| Method   | Path                                                   | Mô tả                                                                                           |
-| -------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| GET      | `/health`                                              | Kiểm tra server sống                                                                            |
-| POST     | `/auth/register`                                       | Đăng ký `{ phone, password, displayName }` → `{ accessToken, user }`                            |
-| POST     | `/auth/login`                                          | Đăng nhập `{ phone, password }`                                                                 |
-| 🔒 GET   | `/users/me`                                            | Hồ sơ + tài khoản ngân hàng của chính mình                                                      |
-| 🔒 PUT   | `/users/me/bank-account`                               | Lưu/cập nhật tài khoản nhận tiền (để sinh VietQR)                                               |
-| 🔒 PATCH | `/users/me/settings`                                   | `{ notificationsEnabled }`                                                                      |
-| 🔒 POST  | `/users/me/push-tokens` (`/remove`)                    | Đăng ký / gỡ Expo push token `{ token }`                                                        |
-| 🔒 GET   | `/users/me/summary`                                    | Tổng cần nhận / cần trả, nhóm, việc cần xử lý (trang chủ)                                       |
-| 🔒 GET   | `/friends`                                             | Danh sách bạn bè                                                                                |
-| 🔒 POST  | `/friends`                                             | Kết bạn bằng `{ phone }`                                                                        |
-| 🔒 POST  | `/friends/invite`                                      | Kết bạn bằng mã mời `{ code }`                                                                  |
-| 🔒 POST  | `/uploads/bills`                                       | Tải ảnh bill (multipart, field `file`) → `{ url }`                                              |
-| 🔒 POST  | `/groups`                                              | Tạo nhóm (`{ name, memberIds }`)                                                                |
-| 🔒 GET   | `/groups`                                              | Danh sách nhóm mình tham gia                                                                    |
-| 🔒 GET   | `/groups/:groupId`                                     | Chi tiết nhóm, kèm tên từng thành viên                                                          |
-| 🔒 POST  | `/groups/:groupId/members`                             | Thêm bạn bè vào nhóm `{ userId }`                                                               |
-| 🔒 GET   | `/groups/:groupId/activity`                            | Lịch sử khoản chi + lần trả, phân trang `?cursor&limit`                                         |
-| 🔒 POST  | `/groups/:groupId/expenses`                            | Tạo khoản chi (`{ description, amount, paidById, splits }`)                                     |
-| 🔒 GET   | `/groups/:groupId/expenses`                            | Danh sách khoản chi của nhóm (kèm trạng thái trả từng người)                                    |
-| 🔒 GET   | `/groups/:groupId/expenses/:id`                        | Chi tiết một khoản chi                                                                          |
-| 🔒 GET   | `/groups/:groupId/balances`                            | `{ net, debts, payable, pending }` — `payable`: nợ còn phải chuyển sau khi trừ lần trả đang chờ |
-| 🔒 POST  | `/groups/:groupId/payment-qr`                          | Sinh payload VietQR (`{ toUserId, amount }`)                                                    |
-| 🔒 POST  | `/groups/:groupId/settlements`                         | Ghi nhận đã thanh toán (`{ fromUserId, toUserId, amount, expenseId? }`)                         |
-| 🔒 POST  | `/groups/:groupId/settlements/:id/confirm` (`/reject`) | Người nhận xác nhận / báo chưa nhận                                                             |
+| Method    | Path                                                   | Mô tả                                                                                           |
+| --------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| GET       | `/health`                                              | Kiểm tra server sống                                                                            |
+| POST      | `/auth/register`                                       | Đăng ký `{ phone, password, displayName }` → `{ accessToken, user }`                            |
+| POST      | `/auth/login`                                          | Đăng nhập `{ phone, password }`                                                                 |
+| 🔒 GET    | `/users/me`                                            | Hồ sơ + tài khoản ngân hàng của chính mình                                                      |
+| 🔒 PUT    | `/users/me/bank-account`                               | Lưu/cập nhật tài khoản nhận tiền (để sinh VietQR)                                               |
+| 🔒 PATCH  | `/users/me/settings`                                   | `{ notificationsEnabled }`                                                                      |
+| 🔒 POST   | `/users/me/push-tokens` (`/remove`)                    | Đăng ký / gỡ Expo push token `{ token }`                                                        |
+| 🔒 GET    | `/users/me/summary`                                    | Tổng cần nhận / cần trả, nhóm, việc cần xử lý (trang chủ)                                       |
+| 🔒 GET    | `/friends`                                             | Danh sách bạn bè                                                                                |
+| 🔒 POST   | `/friends`                                             | Kết bạn bằng `{ phone }`                                                                        |
+| 🔒 POST   | `/friends/invite`                                      | Kết bạn bằng mã mời `{ code }`                                                                  |
+| 🔒 POST   | `/uploads/bills`                                       | Tải ảnh bill (multipart, field `file`) → `{ url }`                                              |
+| 🔒 POST   | `/groups`                                              | Tạo nhóm (`{ name, memberIds }`)                                                                |
+| 🔒 GET    | `/groups`                                              | Danh sách nhóm mình tham gia                                                                    |
+| 🔒 GET    | `/groups/:groupId`                                     | Chi tiết nhóm, kèm tên từng thành viên                                                          |
+| 🔒 POST   | `/groups/:groupId/members`                             | Thêm bạn bè vào nhóm `{ userId }`                                                               |
+| 🔒 GET    | `/groups/:groupId/activity`                            | Lịch sử khoản chi + lần trả, phân trang `?cursor&limit`                                         |
+| 🔒 POST   | `/groups/:groupId/expenses`                            | Tạo khoản chi (`{ description, amount, paidById, splits }`)                                     |
+| 🔒 GET    | `/groups/:groupId/expenses`                            | Danh sách khoản chi của nhóm (kèm trạng thái trả từng người)                                    |
+| 🔒 GET    | `/groups/:groupId/expenses/:id`                        | Chi tiết một khoản chi                                                                          |
+| 🔒 PUT    | `/groups/:groupId/expenses/:id`                        | Người trả hộ sửa khoản chi (body như khi tạo); 409 nếu đã có lần trả chờ hoặc đã xác nhận       |
+| 🔒 DELETE | `/groups/:groupId/expenses/:id`                        | Người trả hộ xoá khoản chi, cùng điều kiện như sửa                                              |
+| 🔒 GET    | `/groups/:groupId/balances`                            | `{ net, debts, payable, pending }` — `payable`: nợ còn phải chuyển sau khi trừ lần trả đang chờ |
+| 🔒 POST   | `/groups/:groupId/payment-qr`                          | Sinh payload VietQR (`{ toUserId, amount }`)                                                    |
+| 🔒 POST   | `/groups/:groupId/settlements`                         | Ghi nhận đã thanh toán (`{ fromUserId, toUserId, amount, expenseId? }`)                         |
+| 🔒 POST   | `/groups/:groupId/settlements/:id/confirm` (`/reject`) | Người nhận xác nhận / báo chưa nhận                                                             |
 
 Body request được validate bằng đúng schema trong `packages/shared/src/schemas` — xem file đó để
 biết chính xác field nào bắt buộc, giới hạn độ dài/giá trị.

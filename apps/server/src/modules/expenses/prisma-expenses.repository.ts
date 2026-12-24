@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import type { CreateExpenseInput } from '@keepay/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ExpensesRepository, type PageCursor } from './expenses.repository';
@@ -38,6 +39,54 @@ export class PrismaExpensesRepository extends ExpensesRepository {
       include,
     });
     return this.map(e);
+  }
+  update(
+    groupId: string,
+    id: string,
+    data: CreateExpenseInput,
+    assertAllowed: (current: ExpenseRecord) => void,
+  ): Promise<ExpenseRecord | null> {
+    return this.withLocked(groupId, id, async (tx, current) => {
+      assertAllowed(current);
+      const e = await tx.expense.update({
+        where: { id },
+        data: {
+          paidById: data.paidById,
+          description: data.description,
+          amount: data.amount,
+          billImageUrl: data.billImageUrl ?? null,
+          splits: {
+            deleteMany: {},
+            create: data.splits.map((s) => ({ userId: s.userId, amount: s.amount })),
+          },
+        },
+        include,
+      });
+      return this.map(e);
+    });
+  }
+  remove(
+    groupId: string,
+    id: string,
+    assertAllowed: (current: ExpenseRecord) => void,
+  ): Promise<ExpenseRecord | null> {
+    return this.withLocked(groupId, id, async (tx, current) => {
+      assertAllowed(current);
+      await tx.expense.delete({ where: { id } });
+      return current;
+    });
+  }
+  /** Khoá dòng nhóm như khi tạo lần trả, nên hai việc này không chen vào nhau. */
+  private withLocked(
+    groupId: string,
+    id: string,
+    run: (tx: Prisma.TransactionClient, current: ExpenseRecord) => Promise<ExpenseRecord>,
+  ): Promise<ExpenseRecord | null> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Group" WHERE id = ${groupId} FOR UPDATE`;
+      const e = await tx.expense.findFirst({ where: { id, groupId }, include });
+      return e ? run(tx, this.map(e)) : null;
+    });
   }
   async listByGroup(groupId: string): Promise<ExpenseRecord[]> {
     const list = await this.prisma.expense.findMany({

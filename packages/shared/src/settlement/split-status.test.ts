@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeSplitStatuses, type SettlementLike } from './split-status';
+import { computeSplitStatuses, isExpenseLocked, type SettlementLike } from './split-status';
 
 const expense = {
   paidById: 'a',
@@ -41,5 +41,14 @@ describe('computeSplitStatuses', () => {
       s('b', 20000, 'CONFIRMED'),
     ]);
     expect(full.splits[1]).toMatchObject({ status: 'paid', paidAmount: 30000 });
+  });
+});
+
+describe('isExpenseLocked', () => {
+  it('khoá khi có lần trả đang chờ hoặc đã xác nhận; bị từ chối thì không', () => {
+    expect(isExpenseLocked([])).toBe(false);
+    expect(isExpenseLocked([{ status: 'REJECTED' }])).toBe(false);
+    expect(isExpenseLocked([{ status: 'REJECTED' }, { status: 'PENDING' }])).toBe(true);
+    expect(isExpenseLocked([{ status: 'CONFIRMED' }])).toBe(true);
   });
 });

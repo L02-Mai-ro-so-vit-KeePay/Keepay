@@ -12,6 +12,17 @@ export interface SettlementRecord {
   createdAt: Date;
 }
 
+/** Khoản chi và lần trả của một nhóm, đọc cùng lúc để kiểm tra trước khi ghi lần trả mới. */
+export interface GroupLedger {
+  expenses: {
+    id: string;
+    paidById: string;
+    amount: number;
+    splits: { userId: string; amount: number }[];
+  }[];
+  settlements: SettlementRecord[];
+}
+
 export interface NewSettlement {
   fromUserId: string;
   toUserId: string;

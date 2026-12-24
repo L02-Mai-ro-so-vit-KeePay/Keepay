@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AppError } from '@/core/error/AppError';
 import type { ExpenseRepository } from '../repositories/ExpenseRepository';
-import { CreateExpenseUseCase } from './expense.usecases';
+import { CreateExpenseUseCase, UpdateExpenseUseCase } from './expense.usecases';
 
 function fakeRepo() {
   const create = vi.fn(async (groupId: string, input: unknown) => ({
@@ -126,5 +126,35 @@ describe('CreateExpenseUseCase - chia theo %', () => {
       }),
     ).toThrow('Tổng phần trăm đang là 90%, cần đúng 100%');
     expect(create).not.toHaveBeenCalled();
+  });
+});
+
+describe('UpdateExpenseUseCase', () => {
+  const cmd = {
+    groupId: 'g1',
+    description: ' Bún bò ',
+    amount: 100,
+    paidById: 'a',
+    split: { type: 'equal' as const, userIds: ['a', 'b'] },
+  };
+  it('gửi đúng khoản chi, tính lại phần từng người', async () => {
+    const update = vi.fn();
+    await new UpdateExpenseUseCase({ update } as unknown as ExpenseRepository).execute('e1', cmd);
+    expect(update).toHaveBeenCalledWith('g1', 'e1', {
+      description: 'Bún bò',
+      amount: 100,
+      paidById: 'a',
+      splits: [
+        { userId: 'a', amount: 50 },
+        { userId: 'b', amount: 50 },
+      ],
+      billImageUrl: undefined,
+    });
+  });
+  it('dữ liệu sai thì không gọi API', () => {
+    const update = vi.fn();
+    const uc = new UpdateExpenseUseCase({ update } as unknown as ExpenseRepository);
+    expect(() => uc.execute('e1', { ...cmd, amount: 0 })).toThrow(AppError);
+    expect(update).not.toHaveBeenCalled();
   });
 });

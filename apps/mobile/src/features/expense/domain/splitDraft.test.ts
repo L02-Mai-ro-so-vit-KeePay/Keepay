@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import type { Expense } from './entities/Expense';
 import {
   clearLocks,
   doubleSharePercent,
+  draftFrom,
   lockShare,
   previewSplit,
   resolveShares,
@@ -100,5 +102,40 @@ describe('khoá phần của từng người', () => {
   it('gánh gấp đôi: 4 người là 40%, 3 người là 50%', () => {
     expect(doubleSharePercent(4)).toBe(40);
     expect(doubleSharePercent(3)).toBe(50);
+  });
+});
+
+describe('draftFrom', () => {
+  const saved = (amounts: Record<string, number>): Expense => ({
+    id: 'e',
+    groupId: 'g',
+    paidById: 'a',
+    description: 'Phở',
+    amount: Object.values(amounts).reduce((s, x) => s + x, 0),
+    billImageUrl: null,
+    splits: Object.entries(amounts).map(([userId, amount]) => ({
+      userId,
+      amount,
+      paidAmount: 0,
+      status: 'unpaid',
+    })),
+    progress: { paid: 0, total: 0 },
+    settlements: [],
+    createdAt: '2026-12-01T00:00:00Z',
+  });
+  it('chia đều (lệch 1đ do làm tròn) mở lại vẫn là chia đều, bỏ người 0đ', () => {
+    const d = draftFrom(saved({ a: 34, b: 33, c: 33, z: 0 }));
+    expect(d).toMatchObject({ mode: 'equal', selected: ['a', 'b', 'c'], amounts: {} });
+  });
+  it('chia riêng giữ đúng số cũ; đổi tổng thì báo phần chưa chia', () => {
+    const d = draftFrom(saved({ a: 100, b: 300 }));
+    expect(previewSplit(400, d)).toEqual({
+      splits: [
+        { userId: 'a', amount: 100 },
+        { userId: 'b', amount: 300 },
+      ],
+      problem: null,
+    });
+    expect(previewSplit(500, d).problem).toBe('Còn 100đ chưa chia');
   });
 });

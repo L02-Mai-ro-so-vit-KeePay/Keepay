@@ -8,6 +8,14 @@ export class ExpenseRepositoryImpl implements ExpenseRepository {
   create(groupId: string, input: CreateExpenseInput) {
     return this.http.post<Expense>(`/groups/${groupId}/expenses`, input).then((r) => r.data);
   }
+  update(groupId: string, expenseId: string, input: CreateExpenseInput) {
+    return this.http
+      .put<Expense>(`/groups/${groupId}/expenses/${expenseId}`, input)
+      .then((r) => r.data);
+  }
+  async remove(groupId: string, expenseId: string) {
+    await this.http.delete(`/groups/${groupId}/expenses/${expenseId}`);
+  }
   list(groupId: string) {
     return this.http.get<Expense[]>(`/groups/${groupId}/expenses`).then((r) => r.data);
   }
