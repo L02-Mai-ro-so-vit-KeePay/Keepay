@@ -16,9 +16,22 @@ import type {
 } from '../../src/modules/settlements/settlements.types';
 import { PushSender, type PushMessage } from '../../src/modules/notifications/push-sender';
 import { PushTokensRepository } from '../../src/modules/notifications/push-tokens.repository';
-import { FileStorage } from '../../src/modules/uploads/file-storage';
+import {
+  EmailCodesRepository,
+  type EmailCodePurpose,
+  type EmailCodeRecord,
+} from '../../src/modules/auth/email-codes.repository';
+import { MailSender, type MailMessage } from '../../src/modules/mail/mail-sender';
+import { deletedIdentity } from '../../src/modules/users/deleted-user';
+import { FileStorage, type FileFolder } from '../../src/modules/uploads/file-storage';
 import { UsersRepository } from '../../src/modules/users/users.repository';
-import type { BankAccountRecord, NewUser, UserRecord } from '../../src/modules/users/users.types';
+import {
+  toPublicUser,
+  type BankAccountRecord,
+  type NewUser,
+  type ProfileChanges,
+  type UserRecord,
+} from '../../src/modules/users/users.types';
 
 let counter = 0;
 
@@ -55,6 +68,10 @@ export class InMemoryUsersRepository extends UsersRepository {
       ...data,
       inviteCode: `INV${String(counter).padStart(5, '0')}`,
       notificationsEnabled: true,
+      email: null,
+      avatarUrl: null,
+      tokenVersion: 0,
+      deletedAt: null,
     };
     this.users.push(u);
     return u;
@@ -83,6 +100,21 @@ export class InMemoryUsersRepository extends UsersRepository {
   async updateSettings(userId: string, data: { notificationsEnabled: boolean }) {
     const u = this.users.find((x) => x.id === userId);
     if (u) u.notificationsEnabled = data.notificationsEnabled;
+  }
+  async update(userId: string, data: ProfileChanges) {
+    Object.assign(
+      this.users.find((x) => x.id === userId)!,
+      data,
+    );
+  }
+  async setPassword(userId: string, passwordHash: string) {
+    const u = this.users.find((x) => x.id === userId)!;
+    return Object.assign(u, { passwordHash, tokenVersion: u.tokenVersion + 1 });
+  }
+  async anonymize(userId: string) {
+    const u = this.users.find((x) => x.id === userId)!;
+    Object.assign(u, deletedIdentity(userId), { tokenVersion: u.tokenVersion + 1 });
+    this.banks = this.banks.filter((b) => b.userId !== userId);
   }
 }
 
@@ -116,6 +148,11 @@ export class InMemoryGroupsRepository extends GroupsRepository {
     if (!g) return;
     g.memberIds = g.memberIds.filter((id) => id !== userId);
     g.formerMemberIds.push(userId);
+  }
+  async leaveAll(userId: string, assertAllowed: (ledger: GroupLedger, groupName: string) => void) {
+    const mine = this.groups.filter((g) => g.memberIds.includes(userId));
+    for (const g of mine) assertAllowed(ledgerOf(g.id), g.name);
+    for (const g of mine) await this.leave(g.id, userId, () => {});
   }
 }
 
@@ -272,7 +309,7 @@ export class InMemoryFriendsRepository extends FriendsRepository {
       .filter((p) => p.startsWith(`${userId}>`))
       .map((p) => p.split('>')[1]!);
     const users = await this.users.findManyByIds(ids);
-    return users.map((u) => ({ id: u.id, displayName: u.displayName, phone: u.phone }));
+    return users.map((u) => ({ ...toPublicUser(u), phone: u.phone }));
   }
   async filterFriendIds(userId: string, candidateIds: string[]) {
     return candidateIds.filter((id) => this.pairs.has(`${userId}>${id}`));
@@ -286,10 +323,45 @@ export class InMemoryFriendsRepository extends FriendsRepository {
 @Injectable()
 export class InMemoryFileStorage extends FileStorage {
   files = new Map<string, Buffer>();
-  async save(data: Buffer, ext: string) {
-    const path = `bills/${nextId('file')}.${ext}`;
+  async save(folder: FileFolder, data: Buffer, ext: string) {
+    const path = `${folder}/${nextId('file')}.${ext}`;
     this.files.set(path, data);
     return path;
+  }
+  async removeByUrl(folder: FileFolder, url: string) {
+    this.files.delete(`${folder}/${url.split('/').at(-1)}`);
+  }
+}
+
+@Injectable()
+export class InMemoryEmailCodesRepository extends EmailCodesRepository {
+  codes = new Map<string, EmailCodeRecord>();
+  async find(userId: string, purpose: EmailCodePurpose) {
+    const c = this.codes.get(`${userId}|${purpose}`);
+    return c ? { ...c } : null;
+  }
+  async save(record: EmailCodeRecord) {
+    this.codes.set(`${record.userId}|${record.purpose}`, { ...record });
+  }
+  async takeAttempt(userId: string, purpose: EmailCodePurpose, max: number, now: Date) {
+    const c = this.codes.get(`${userId}|${purpose}`);
+    if (!c || c.attempts >= max || c.expiresAt <= now) return null;
+    c.attempts++;
+    return { ...c };
+  }
+  async consume({ userId, purpose, codeHash }: EmailCodeRecord) {
+    const key = `${userId}|${purpose}`;
+    return this.codes.get(key)?.codeHash === codeHash && this.codes.delete(key);
+  }
+}
+
+/** Ghi lại email thay vì gửi thật. */
+@Injectable()
+export class FakeMailSender extends MailSender {
+  sent: MailMessage[] = [];
+  assertReady() {}
+  async send(message: MailMessage) {
+    this.sent.push(message);
   }
 }
 

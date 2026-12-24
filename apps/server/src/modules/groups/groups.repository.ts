@@ -21,4 +21,9 @@ export abstract class GroupsRepository {
     userId: string,
     assertAllowed: (ledger: GroupLedger) => void,
   ): Promise<void>;
+  /** Rời mọi nhóm trong một transaction: một nhóm bị từ chối thì không rời nhóm nào. */
+  abstract leaveAll(
+    userId: string,
+    assertAllowed: (ledger: GroupLedger, groupName: string) => void,
+  ): Promise<void>;
 }

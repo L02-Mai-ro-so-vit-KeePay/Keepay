@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { UsersService } from '../users/users.service';
-import type { UserRecord } from '../users/users.types';
+import { toPublicUser, type UserRecord } from '../users/users.types';
 import { FriendsRepository } from './friends.repository';
 import type { FriendRecord } from './friends.types';
 
@@ -38,6 +38,6 @@ export class FriendsService {
   private async befriend(userId: string, other: UserRecord): Promise<FriendRecord> {
     if (other.id === userId) throw new BadRequestException('Không thể kết bạn với chính mình');
     await this.friends.addPair(userId, other.id);
-    return { id: other.id, displayName: other.displayName, phone: other.phone };
+    return { ...toPublicUser(other), phone: other.phone };
   }
 }

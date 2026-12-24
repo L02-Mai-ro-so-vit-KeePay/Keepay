@@ -1,8 +1,11 @@
 import { AuthRepositoryImpl, SecureSessionStore } from '@/features/auth/data/AuthRepositoryImpl';
 import {
+  ChangePasswordUseCase,
+  ForgotPasswordUseCase,
   LoginUseCase,
   LogoutUseCase,
   RegisterUseCase,
+  ResetPasswordUseCase,
   RestoreSessionUseCase,
 } from '@/features/auth/domain/usecases/auth.usecases';
 import { ExpenseRepositoryImpl } from '@/features/expense/data/ExpenseRepositoryImpl';
@@ -36,8 +39,14 @@ import { SummaryRepositoryImpl } from '@/features/home/data/SummaryRepositoryImp
 import { GetSummaryUseCase } from '@/features/home/domain/usecases/summary.usecases';
 import { ProfileRepositoryImpl } from '@/features/profile/data/ProfileRepositoryImpl';
 import {
+  ConfirmEmailUseCase,
+  DeleteAccountUseCase,
   GetProfileUseCase,
+  RemoveAvatarUseCase,
+  RenameUseCase,
   SaveBankAccountUseCase,
+  SetAvatarUseCase,
+  StartEmailChangeUseCase,
   UpdateSettingsUseCase,
 } from '@/features/profile/domain/usecases/profile.usecases';
 import { PayingBankStoreImpl } from '@/features/settlement/data/PayingBankStoreImpl';
@@ -73,6 +82,9 @@ export const container = {
     login: new LoginUseCase(authRepo, sessionStore),
     register: new RegisterUseCase(authRepo, sessionStore),
     logout: new LogoutUseCase(sessionStore),
+    forgotPassword: new ForgotPasswordUseCase(authRepo),
+    resetPassword: new ResetPasswordUseCase(authRepo, sessionStore),
+    changePassword: new ChangePasswordUseCase(authRepo, sessionStore),
     restore: new RestoreSessionUseCase(authRepo, sessionStore),
   },
   group: {
@@ -114,6 +126,12 @@ export const container = {
     get: new GetProfileUseCase(profileRepo),
     saveBankAccount: new SaveBankAccountUseCase(profileRepo),
     updateSettings: new UpdateSettingsUseCase(profileRepo),
+    rename: new RenameUseCase(profileRepo),
+    setAvatar: new SetAvatarUseCase(profileRepo),
+    removeAvatar: new RemoveAvatarUseCase(profileRepo),
+    startEmailChange: new StartEmailChangeUseCase(profileRepo),
+    confirmEmail: new ConfirmEmailUseCase(profileRepo),
+    deleteAccount: new DeleteAccountUseCase(profileRepo),
     /** Push token không có luật nghiệp vụ, gọi thẳng repository. */
     pushTokens: profileRepo,
   },

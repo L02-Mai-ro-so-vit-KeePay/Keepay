@@ -1,4 +1,9 @@
-import { bankAccountSchema } from '@keepay/shared';
+import {
+  bankAccountSchema,
+  changeEmailSchema,
+  confirmEmailSchema,
+  updateProfileSchema,
+} from '@keepay/shared';
 import { parseOrThrow } from '@/core/validation/parseOrThrow';
 import type { ProfileRepository } from '../repositories/ProfileRepository';
 
@@ -12,6 +17,42 @@ export class UpdateSettingsUseCase {
   constructor(private readonly repo: ProfileRepository) {}
   execute(input: { notificationsEnabled: boolean }) {
     return this.repo.updateSettings(input);
+  }
+}
+export class RenameUseCase {
+  constructor(private readonly repo: ProfileRepository) {}
+  async execute(displayName: string) {
+    return this.repo.rename(parseOrThrow(updateProfileSchema, { displayName }).displayName);
+  }
+}
+export class SetAvatarUseCase {
+  constructor(private readonly repo: ProfileRepository) {}
+  execute(localUri: string) {
+    return this.repo.setAvatar(localUri);
+  }
+}
+export class RemoveAvatarUseCase {
+  constructor(private readonly repo: ProfileRepository) {}
+  execute() {
+    return this.repo.removeAvatar();
+  }
+}
+export class StartEmailChangeUseCase {
+  constructor(private readonly repo: ProfileRepository) {}
+  async execute(raw: { email: string; password: string }) {
+    await this.repo.startEmailChange(parseOrThrow(changeEmailSchema, raw));
+  }
+}
+export class ConfirmEmailUseCase {
+  constructor(private readonly repo: ProfileRepository) {}
+  async execute(code: string) {
+    return this.repo.confirmEmail(parseOrThrow(confirmEmailSchema, { code }).code);
+  }
+}
+export class DeleteAccountUseCase {
+  constructor(private readonly repo: ProfileRepository) {}
+  execute(password: string) {
+    return this.repo.deleteAccount(password);
   }
 }
 export class SaveBankAccountUseCase {

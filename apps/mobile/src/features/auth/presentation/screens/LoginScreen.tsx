@@ -61,6 +61,12 @@ export function LoginScreen() {
         onSubmitEditing={submit}
       />
       <ErrorText message={error} />
+      <Button
+        compact
+        variant="ghost"
+        title="Quên mật khẩu?"
+        onPress={() => router.replace('/forgot-password')}
+      />
     </Screen>
   );
 }

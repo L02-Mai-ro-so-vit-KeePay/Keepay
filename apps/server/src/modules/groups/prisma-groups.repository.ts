@@ -68,4 +68,22 @@ export class PrismaGroupsRepository extends GroupsRepository {
       });
     });
   }
+  async leaveAll(userId: string, assertAllowed: (ledger: GroupLedger, groupName: string) => void) {
+    await this.prisma.$transaction(async (tx) => {
+      // Khoá theo một thứ tự cố định để hai người cùng xoá tài khoản không khoá chéo nhau.
+      const groups = await tx.group.findMany({
+        where: { members: { some: { userId, leftAt: null } } },
+        select: { id: true, name: true },
+        orderBy: { id: 'asc' },
+      });
+      for (const g of groups) {
+        const memberIds = await lockGroup(tx, g.id);
+        assertAllowed(await readLedger(tx, g.id, memberIds), g.name);
+      }
+      await tx.groupMember.updateMany({
+        where: { userId, groupId: { in: groups.map((g) => g.id) } },
+        data: { leftAt: new Date() },
+      });
+    });
+  }
 }

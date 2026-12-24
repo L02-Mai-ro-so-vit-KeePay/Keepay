@@ -24,18 +24,20 @@ Cần 2 volume (PostgreSQL và ảnh bill) nên gói Free không đủ, vì gói
    - **Wait for CI**: bật, để bản lỗi CI không được deploy
 6. Deploy rồi mở `https://<domain>/api/v1/health`, phải thấy `{"status":"ok"}`.
 
-| Biến                      | Giá trị                        | Ghi chú                                                   |
-| ------------------------- | ------------------------------ | --------------------------------------------------------- |
-| `RAILWAY_DOCKERFILE_PATH` | `apps/server/Dockerfile`       | Dockerfile không nằm ở thư mục gốc                        |
-| `RAILWAY_RUN_UID`         | `0`                            | Volume của Railway thuộc root; thiếu thì server không lên |
-| `DATABASE_URL`            | `${{Postgres.DATABASE_URL}}`   | `Postgres` là tên service database                        |
-| `JWT_SECRET`              | chuỗi ngẫu nhiên, xem bên dưới | Không dùng giá trị mẫu trong `.env.example`               |
-| `CLIENT_IP_HEADER`        | `x-real-ip`                    | Thiếu thì mọi người dùng có thể bị tính chung một IP      |
-| `EXPO_ACCESS_TOKEN`       | bỏ trống                       | Chỉ cần khi bật "Enhanced push security" trên Expo        |
+| Biến                      | Giá trị                        | Ghi chú                                                                                 |
+| ------------------------- | ------------------------------ | --------------------------------------------------------------------------------------- |
+| `RAILWAY_DOCKERFILE_PATH` | `apps/server/Dockerfile`       | Dockerfile không nằm ở thư mục gốc                                                      |
+| `RAILWAY_RUN_UID`         | `0`                            | Volume của Railway thuộc root; thiếu thì server không lên                               |
+| `DATABASE_URL`            | `${{Postgres.DATABASE_URL}}`   | `Postgres` là tên service database                                                      |
+| `JWT_SECRET`              | chuỗi ngẫu nhiên, xem bên dưới | Không dùng giá trị mẫu trong `.env.example`                                             |
+| `CLIENT_IP_HEADER`        | `x-real-ip`                    | Thiếu thì mọi người dùng có thể bị tính chung một IP                                    |
+| `BREVO_API_KEY`           | khoá API của Brevo             | Thiếu thì quên mật khẩu và thêm email không dùng được; tắt "Authorized IPs" trong Brevo |
+| `MAIL_FROM`               | email đã xác nhận trong Brevo  | Địa chỉ người gửi của email mã 6 số                                                     |
+| `EXPO_ACCESS_TOKEN`       | bỏ trống                       | Chỉ cần khi bật "Enhanced push security" trên Expo                                      |
 
 `PORT` do Railway tự đặt. `UPLOAD_DIR` đã đặt sẵn là `/data/uploads` trong image.
 
-Tạo `JWT_SECRET`, dán thẳng vào Railway, không gửi qua chat hay commit:
+Khoá Brevo là bí mật: dán thẳng vào Railway. Tạo `JWT_SECRET`, cũng dán thẳng vào Railway, không gửi qua chat hay commit:
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"

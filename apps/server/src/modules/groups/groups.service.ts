@@ -9,23 +9,34 @@ import { computeNetBalances } from '../balances/debt-simplifier';
 import { FriendsService } from '../friends/friends.service';
 import type { GroupLedger } from '../settlements/settlements.types';
 import { UsersService } from '../users/users.service';
+import { toPublicUser } from '../users/users.types';
 import { GroupsRepository } from './groups.repository';
 import type { GroupRecord } from './groups.types';
 
-/** Phải huề và không còn lần chuyển đang chờ, vì rời rồi thì không trả hay xác nhận được nữa. */
-function assertCanLeave({ expenses, settlements }: GroupLedger, userId: string) {
+/**
+ * Phải huề và không còn lần chuyển đang chờ, vì rời rồi thì không trả hay xác nhận được nữa.
+ * `blocked` là việc bị từ chối, `where` là nơi còn nợ; cả hai được ghép vào thông báo.
+ */
+function assertSettled(
+  { expenses, settlements }: GroupLedger,
+  userId: string,
+  blocked: string,
+  where = '',
+) {
   const waiting = settlements.some(
     (s) => s.status === 'PENDING' && (s.fromUserId === userId || s.toUserId === userId),
   );
   if (waiting)
-    throw new ConflictException('Còn lần chuyển đang chờ xác nhận nên bạn chưa rời nhóm được');
+    throw new ConflictException(
+      `Còn lần chuyển đang chờ xác nhận${where} nên bạn chưa ${blocked} được`,
+    );
   const confirmed = settlements.filter((s) => s.status === 'CONFIRMED');
   const net = computeNetBalances(expenses, confirmed)[userId] ?? 0;
   if (net !== 0)
     throw new ConflictException(
       net < 0
-        ? `Bạn còn cần trả ${formatCurrency(-net)} nên chưa rời nhóm được`
-        : `Bạn còn được nhận ${formatCurrency(net)} nên chưa rời nhóm được`,
+        ? `Bạn còn cần trả ${formatCurrency(-net)}${where} nên chưa ${blocked} được`
+        : `Bạn còn được nhận ${formatCurrency(net)}${where} nên chưa ${blocked} được`,
     );
 }
 
@@ -63,7 +74,7 @@ export class GroupsService {
     const named = (ids: string[]) =>
       ids.flatMap((id) => {
         const u = users.find((x) => x.id === id);
-        return u ? [{ id: u.id, displayName: u.displayName }] : [];
+        return u ? [toPublicUser(u)] : [];
       });
     return {
       ...group,
@@ -80,7 +91,16 @@ export class GroupsService {
 
   async leave(groupId: string, actorId: string): Promise<void> {
     await this.requireMember(groupId, actorId);
-    await this.groups.leave(groupId, actorId, (ledger) => assertCanLeave(ledger, actorId));
+    await this.groups.leave(groupId, actorId, (ledger) =>
+      assertSettled(ledger, actorId, 'rời nhóm'),
+    );
+  }
+
+  /** Rời mọi nhóm trước khi xoá tài khoản. */
+  async leaveAll(userId: string): Promise<void> {
+    await this.groups.leaveAll(userId, (ledger, name) =>
+      assertSettled(ledger, userId, 'xoá tài khoản', ` trong nhóm ${name}`),
+    );
   }
 
   /** Thành viên nhóm chỉ thêm được bạn bè của chính mình vào nhóm. */

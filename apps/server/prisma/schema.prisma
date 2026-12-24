@@ -17,6 +17,13 @@ model User {
   /// Mã mời kết bạn ngắn, nhúng trong link/QR. DB tự sinh để mọi đường tạo user đều có mã.
   inviteCode           String   @unique @default(dbgenerated("upper(substr(md5((random())::text), 1, 8))"))
   notificationsEnabled Boolean  @default(true)
+  /// Email khôi phục, chỉ có giá trị sau khi chủ tài khoản nhập đúng mã gửi tới.
+  email                String?
+  avatarUrl            String?
+  /// Tăng lên là mọi phiên đăng nhập cũ hết hiệu lực (đổi mật khẩu, xoá tài khoản).
+  tokenVersion         Int      @default(0)
+  /// Có giá trị = tài khoản đã xoá và ẩn danh; giữ dòng này để lịch sử của người khác còn đủ.
+  deletedAt            DateTime?
   createdAt            DateTime @default(now())
 
   bankAccount     BankAccount?
@@ -28,6 +35,29 @@ model User {
   friendships     Friendship[]   @relation("FriendshipOwner")
   friendOf        Friendship[]   @relation("FriendshipFriend")
   pushTokens      PushToken[]
+  emailCodes      EmailCode[]
+}
+
+enum EmailCodePurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
+/// Mã 6 số gửi qua email. Mỗi người có tối đa một mã cho mỗi mục đích.
+model EmailCode {
+  userId          String
+  purpose         EmailCodePurpose
+  email           String
+  codeHash        String
+  expiresAt       DateTime
+  attempts        Int              @default(0)
+  lastSentAt      DateTime
+  /// Đếm số mã đã gửi trong một giờ kể từ mốc này.
+  windowStartedAt DateTime
+  sentInWindow    Int              @default(1)
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, purpose])
 }
 
 /// Bạn bè hai chiều: mỗi cặp lưu 2 dòng (A->B, B->A) để "bạn của tôi" chỉ cần một điều kiện.

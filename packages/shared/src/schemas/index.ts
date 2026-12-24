@@ -20,12 +20,43 @@ export const phoneSchema = z
   .transform(normalizePhone)
   .refine((v) => PHONE_REGEX.test(v), { message: 'Số điện thoại không hợp lệ' });
 
+/** bcrypt chỉ dùng 72 byte đầu nên không nhận mật khẩu dài hơn. */
+export const passwordSchema = z
+  .string()
+  .min(8, 'Mật khẩu cần ít nhất 8 ký tự')
+  .max(72, 'Mật khẩu tối đa 72 ký tự');
+export const displayNameSchema = z
+  .string()
+  .trim()
+  .min(1, 'Nhập tên hiển thị')
+  .max(50, 'Tên tối đa 50 ký tự');
+export const emailSchema = z.string().trim().toLowerCase().email('Email không hợp lệ').max(254);
+/** Mã 6 số gửi qua email. */
+export const emailCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, 'Mã gồm 6 chữ số');
+
 export const registerSchema = z.object({
   phone: phoneSchema,
-  password: z.string().min(8).max(72),
-  displayName: z.string().min(1).max(50),
+  password: passwordSchema,
+  displayName: displayNameSchema,
 });
 export const loginSchema = z.object({ phone: phoneSchema, password: z.string().min(1) });
+
+export const forgotPasswordSchema = z.object({ phone: phoneSchema });
+export const resetPasswordSchema = z.object({
+  phone: phoneSchema,
+  code: emailCodeSchema,
+  newPassword: passwordSchema,
+});
+
+export const updateProfileSchema = z.object({ displayName: displayNameSchema });
+const currentPassword = z.string().min(1, 'Nhập mật khẩu hiện tại');
+export const changePasswordSchema = z.object({ currentPassword, newPassword: passwordSchema });
+export const changeEmailSchema = z.object({ email: emailSchema, password: currentPassword });
+export const confirmEmailSchema = z.object({ code: emailCodeSchema });
+export const deleteAccountSchema = z.object({ password: currentPassword });
 
 export const bankAccountSchema = z.object({
   bankBin: z.string().regex(/^\d{6}$/),
@@ -122,6 +153,13 @@ export type UserSettingsInput = z.infer<typeof userSettingsSchema>;
 export type PushTokenInput = z.infer<typeof pushTokenSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+export type ChangeEmailInput = z.infer<typeof changeEmailSchema>;
+export type ConfirmEmailInput = z.infer<typeof confirmEmailSchema>;
+export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
 export type BankAccountInput = z.infer<typeof bankAccountSchema>;
 export type CreateGroupInput = z.infer<typeof createGroupSchema>;
 export type RenameGroupInput = z.infer<typeof renameGroupSchema>;

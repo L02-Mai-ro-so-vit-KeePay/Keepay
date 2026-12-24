@@ -44,8 +44,8 @@ it('everyone gồm cả người đã rời', () => {
     name: 'Nhóm',
     createdById: 'a',
     memberIds: ['a'],
-    members: [{ id: 'a', displayName: 'An' }],
-    formerMembers: [{ id: 'b', displayName: 'Ben' }],
+    members: [{ id: 'a', displayName: 'An', avatarUrl: null }],
+    formerMembers: [{ id: 'b', displayName: 'Ben', avatarUrl: null }],
   };
   expect(everyone(group).map((m) => m.displayName)).toEqual(['An', 'Ben']);
 });

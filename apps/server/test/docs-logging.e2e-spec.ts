@@ -73,8 +73,10 @@ describe('Tài liệu API và log (e2e)', () => {
     expect(count).toBeGreaterThan(0);
     expect(open.sort()).toEqual([
       'GET /api/v1/health',
+      'POST /api/v1/auth/forgot-password',
       'POST /api/v1/auth/login',
       'POST /api/v1/auth/register',
+      'POST /api/v1/auth/reset-password',
     ]);
   });
 

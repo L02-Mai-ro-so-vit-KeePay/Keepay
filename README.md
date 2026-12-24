@@ -179,7 +179,10 @@ apps/server/
 │   │   ├── decorators/         @CurrentUser() — lấy user đang đăng nhập trong controller
 │   │   └── pipes/               ZodValidationPipe — validate body bằng schema từ @keepay/shared
 │   └── modules/
-│       ├── auth/         register/login bằng số điện thoại, phát JWT (7 ngày), hash bằng bcrypt
+│       ├── auth/         register/login bằng số điện thoại, phát JWT (7 ngày), hash bằng bcrypt;
+│       │                    quên mật khẩu bằng mã 6 số gửi qua email
+│       ├── account/       đổi tên, ảnh đại diện, mật khẩu, email khôi phục; xoá tài khoản
+│       ├── mail/          gửi email qua HTTP API của Brevo
 │       ├── users/         hồ sơ cá nhân + tài khoản ngân hàng nhận tiền (dùng để sinh VietQR)
 │       ├── friends/        kết bạn bằng SĐT hoặc mã mời (QR / link keepay://invite/<mã>)
 │       ├── groups/         tạo nhóm từ bạn bè, thêm bạn, đổi tên, rời nhóm; phân quyền
@@ -191,7 +194,7 @@ apps/server/
 │       ├── settlements/     ghi nhận đã thanh toán + sinh payload VietQR (đọc tài khoản ngân
 │       │                    hàng của người NHẬN). Người nợ báo chuyển → PENDING, người nhận
 │       │                    xác nhận → CONFIRMED; số dư chỉ trừ lần trả đã xác nhận
-│       ├── uploads/         nhận ảnh bill (≤ 5MB, kiểm tra chữ ký jpg/png/webp), lưu ở UPLOAD_DIR
+│       ├── uploads/         nhận ảnh bill, lưu file (≤ 5MB, kiểm tra chữ ký jpg/png/webp), lưu ở UPLOAD_DIR
 │       ├── notifications/   push qua Expo; lỗi gửi chỉ ghi log, không làm hỏng request
 │       └── overview/        tổng quan trang chủ (/users/me/summary) + lịch sử nhóm phân trang
 └── test/
@@ -217,6 +220,7 @@ erDiagram
     Expense |o--o{ Settlement : "trả cho khoản"
     User ||--o{ Friendship : "kết bạn"
     User ||--o{ PushToken : "thiết bị"
+    User ||--o{ EmailCode : "mã 6 số"
 ```
 
 Toàn bộ số tiền lưu dạng **số nguyên VND** (không dùng float) để tránh sai số làm tròn khi chia.
@@ -234,7 +238,15 @@ Tất cả endpoint có prefix `/api/v1`. Route có 🔒 yêu cầu header `Auth
 | GET       | `/health`                                              | Kiểm tra server sống                                                                            |
 | POST      | `/auth/register`                                       | Đăng ký `{ phone, password, displayName }` → `{ accessToken, user }`                            |
 | POST      | `/auth/login`                                          | Đăng nhập `{ phone, password }`                                                                 |
+| POST      | `/auth/forgot-password`                                | Gửi mã 6 số tới email khôi phục `{ phone }`; luôn 204, không lộ số nào có tài khoản             |
+| POST      | `/auth/reset-password`                                 | Đặt lại mật khẩu `{ phone, code, newPassword }` → phiên mới, các phiên cũ hết hiệu lực          |
 | 🔒 GET    | `/users/me`                                            | Hồ sơ + tài khoản ngân hàng của chính mình                                                      |
+| 🔒 PATCH  | `/users/me`                                            | Đổi tên `{ displayName }`                                                                       |
+| 🔒 POST   | `/users/me/avatar`                                     | Đổi ảnh đại diện (multipart, field `file`); `DELETE` để bỏ ảnh                                  |
+| 🔒 POST   | `/users/me/password`                                   | Đổi mật khẩu `{ currentPassword, newPassword }` → phiên mới                                     |
+| 🔒 POST   | `/users/me/email`                                      | Gửi mã tới email khôi phục mới `{ email, password }`                                            |
+| 🔒 POST   | `/users/me/email/confirm`                              | Xác nhận email bằng `{ code }`                                                                  |
+| 🔒 POST   | `/users/me/delete`                                     | Xoá tài khoản `{ password }`; còn nợ ở nhóm nào thì 409                                         |
 | 🔒 PUT    | `/users/me/bank-account`                               | Lưu/cập nhật tài khoản nhận tiền (để sinh VietQR)                                               |
 | 🔒 PATCH  | `/users/me/settings`                                   | `{ notificationsEnabled }`                                                                      |
 | 🔒 POST   | `/users/me/push-tokens` (`/remove`)                    | Đăng ký / gỡ Expo push token `{ token }`                                                        |

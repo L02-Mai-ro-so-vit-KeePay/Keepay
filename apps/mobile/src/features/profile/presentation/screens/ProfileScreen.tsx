@@ -78,6 +78,22 @@ export function ProfileScreen() {
         />
         <Card
           style={styles.item}
+          onPress={() => router.push('/account')}
+          accessibilityLabel="Tài khoản"
+        >
+          <ListRow
+            leading={
+              <IconTile tone="positive">
+                <Feather name="user" size={20} color={colors.ink} />
+              </IconTile>
+            }
+            title="Tài khoản"
+            subtitle="Ảnh, tên, email, mật khẩu"
+            trailing={chevron}
+          />
+        </Card>
+        <Card
+          style={styles.item}
           onPress={() => router.push('/bank-account')}
           accessibilityLabel="Nhận tiền vào"
         >
