@@ -5,6 +5,7 @@ import request from 'supertest';
 import { parseTlv, verifyVietQrPayload } from '@keepay/shared';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { DebtLinksRepository } from '../src/modules/debt-links/debt-links.repository';
 import { ExpensesRepository } from '../src/modules/expenses/expenses.repository';
 import { FriendsRepository } from '../src/modules/friends/friends.repository';
 import { GroupsRepository } from '../src/modules/groups/groups.repository';
@@ -17,6 +18,7 @@ import { MAX_IMAGE_BYTES } from '../src/modules/uploads/image-upload';
 import { UsersRepository } from '../src/modules/users/users.repository';
 import {
   FakePushSender,
+  InMemoryDebtLinksRepository,
   InMemoryExpensesRepository,
   InMemoryFileStorage,
   InMemoryFriendsRepository,
@@ -88,6 +90,8 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
       .useClass(InMemoryFileStorage)
       .overrideProvider(FriendsRepository)
       .useClass(InMemoryFriendsRepository)
+      .overrideProvider(DebtLinksRepository)
+      .useClass(InMemoryDebtLinksRepository)
       .overrideProvider(GroupsRepository)
       .useClass(InMemoryGroupsRepository)
       .overrideProvider(ExpensesRepository)
@@ -986,6 +990,153 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
       expect(res.body.members).toHaveLength(2);
       expect(res.body.formerMembers).toEqual([]);
       await addExpense().expect(201);
+    });
+  });
+
+  describe('lưu trữ nhóm và link xem nợ', () => {
+    type User = { id: string; token: string };
+    let an: User;
+    let binh: User;
+    let chi: User;
+    let groupId: string;
+    const spend = (payer: User, debtor: User, amount: number) =>
+      http()
+        .post(`/groups/${groupId}/expenses`)
+        .set(auth(payer.token))
+        .send({
+          description: 'Lẩu',
+          amount,
+          paidById: payer.id,
+          splits: [{ userId: debtor.id, amount }],
+        });
+    const archive = (u: User, archived: boolean) =>
+      http().put(`/groups/${groupId}/archived`).set(auth(u.token)).send({ archived });
+    const pay = (actor: User, from: User, to: User, amount: number) =>
+      http()
+        .post(`/groups/${groupId}/settlements`)
+        .set(auth(actor.token))
+        .send({ fromUserId: from.id, toUserId: to.id, amount });
+    const makeLink = (u: User, debtorId: string) =>
+      http().post(`/groups/${groupId}/debt-links`).set(auth(u.token)).send({ debtorId });
+    const listLinks = (u: User) =>
+      http().get(`/groups/${groupId}/debt-links`).set(auth(u.token)).expect(200);
+    const pathOf = (url: string) => new URL(url).pathname;
+
+    beforeEach(async () => {
+      const n = `${Object.keys(phoneOf).length}`;
+      an = await register(`an<${n}>`);
+      binh = await register(`binh-${n}`);
+      chi = await register(`chi-${n}`);
+      await befriend(an, `binh-${n}`);
+      await befriend(an, `chi-${n}`);
+      const g = await http()
+        .post('/groups')
+        .set(auth(an.token))
+        .send({ name: '<b>Lẩu</b>', memberIds: [binh.id, chi.id] })
+        .expect(201);
+      groupId = g.body.id;
+    });
+
+    it('chỉ lưu trữ khi cả nhóm đã huề; lưu trữ rồi thì chỉ xem tới khi mở lại', async () => {
+      await spend(binh, chi, 5000).expect(201);
+      expect((await archive(an, true).expect(409)).body.message).toContain('khoản nợ');
+      await pay(chi, chi, binh, 5000).expect(201);
+      expect((await archive(an, true).expect(409)).body.message).toContain('chờ xác nhận');
+      const { body } = await http()
+        .get(`/groups/${groupId}/balances`)
+        .set(auth(binh.token))
+        .expect(200);
+      await http()
+        .post(`/groups/${groupId}/settlements/${body.pending[0].id}/confirm`)
+        .set(auth(binh.token))
+        .expect(200);
+
+      const outsider = await register(`ngoai-${groupId}`);
+      await archive(outsider, true).expect(403);
+      expect((await archive(an, true).expect(200)).body.archivedAt).not.toBeNull();
+      const summary = await http().get('/users/me/summary').set(auth(chi.token)).expect(200);
+      expect(summary.body.groups).toEqual([
+        expect.objectContaining({ id: groupId, archived: true }),
+      ]);
+
+      expect((await spend(an, chi, 1000).expect(409)).body.message).toContain('đã lưu trữ');
+      const { body: expenses } = await http()
+        .get(`/groups/${groupId}/expenses`)
+        .set(auth(an.token))
+        .expect(200);
+      await http()
+        .delete(`/groups/${groupId}/expenses/${expenses[0].id}`)
+        .set(auth(binh.token))
+        .expect(409);
+      await befriend(an, `ngoai-${groupId}`);
+      const add = () =>
+        http().post(`/groups/${groupId}/members`).set(auth(an.token)).send({ userId: outsider.id });
+      await add().expect(409);
+
+      expect((await archive(chi, false).expect(200)).body.archivedAt).toBeNull();
+      await add().expect(201);
+      await spend(an, chi, 1000).expect(201);
+    });
+
+    it('link xem nợ: chỉ người nhận tiền tạo được, trang hiện số tiền và tài khoản của họ', async () => {
+      await spend(an, binh, 50000).expect(201);
+      await makeLink(binh, an.id).expect(409);
+      await makeLink(chi, binh.id).expect(409);
+      await makeLink(an, chi.id).expect(409);
+
+      const { body: link } = await makeLink(an, binh.id).expect(201);
+      expect(pathOf(link.url)).toMatch(/^\/no\/[\w-]{32}$/);
+      const days = (Date.parse(link.expiresAt) - Date.now()) / 86_400_000;
+      expect(days).toBeGreaterThan(6.9);
+      expect(days).toBeLessThanOrEqual(7);
+
+      const open = () => http().get(pathOf(link.url));
+      const noBank = await open().expect(200);
+      expect(noBank.text).toContain('chưa thêm tài khoản ngân hàng');
+      await http()
+        .put('/users/me/bank-account')
+        .set(auth(an.token))
+        .send({ bankBin: '970436', accountNumber: '0123456789', accountHolder: 'AN DEMO' })
+        .expect(200);
+      const page = await open().expect(200).expect('Content-Type', /html/);
+      expect(page.headers['cache-control']).toBe('no-store');
+      for (const text of ['50.000đ', '0123456789', 'AN DEMO', 'Vietcombank', 'data:image/png'])
+        expect(page.text).toContain(text);
+      expect(page.text).toContain('&lt;b&gt;Lẩu');
+      expect(page.text).not.toContain('<b>');
+
+      // Gửi lại thì vẫn là link cũ, chỉ gia hạn; chỉ người tạo thấy link.
+      expect(pathOf((await makeLink(an, binh.id).expect(201)).body.url)).toBe(pathOf(link.url));
+      expect((await listLinks(an)).body).toHaveLength(1);
+      expect((await listLinks(binh)).body).toEqual([]);
+
+      // Báo đã chuyển là trang thôi hiện số tiền và số tài khoản.
+      await pay(binh, binh, an, 50000).expect(201);
+      const settled = await open().expect(200);
+      expect(settled.text).toContain('không còn khoản nào');
+      expect(settled.text).not.toContain('0123456789');
+    });
+
+    it('link xem nợ: tắt, hết hạn hoặc sai mã đều ra trang 404', async () => {
+      await spend(an, binh, 50000).expect(201);
+      const path = pathOf((await makeLink(an, binh.id).expect(201)).body.url);
+      const remove = (u: User) =>
+        http().delete(`/groups/${groupId}/debt-links/${binh.id}`).set(auth(u.token)).expect(204);
+      await remove(chi);
+      await http().get(path).expect(200);
+      await remove(an);
+      const gone = await http().get(path).expect(404);
+      expect(gone.text).toContain('không dùng được nữa');
+      expect((await listLinks(an)).body).toEqual([]);
+      await http().get('/no/sai-ma').expect(404).expect('Content-Type', /html/);
+
+      const renewed = pathOf((await makeLink(an, binh.id).expect(201)).body.url);
+      expect(renewed).not.toBe(path);
+      const stored = app.get(DebtLinksRepository) as InMemoryDebtLinksRepository;
+      stored.items.forEach((l) => (l.expiresAt = new Date(Date.now() - 1)));
+      await http().get(renewed).expect(404);
+      expect((await listLinks(an)).body).toEqual([]);
+      expect(pathOf((await makeLink(an, binh.id).expect(201)).body.url)).not.toBe(renewed);
     });
   });
 });

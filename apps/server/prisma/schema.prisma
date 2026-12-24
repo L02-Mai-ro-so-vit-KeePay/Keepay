@@ -39,6 +39,8 @@ model User {
   sentRequests    FriendRequest[] @relation("RequestFrom")
   gotRequests     FriendRequest[] @relation("RequestTo")
   notifications   Notification[]
+  owedLinks       DebtLink[]      @relation("LinkDebtor")
+  sentLinks       DebtLink[]      @relation("LinkCreditor")
 }
 
 enum EmailCodePurpose {
@@ -121,14 +123,32 @@ model BankAccount {
 }
 
 model Group {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   name        String
   createdById String
-  createdAt   DateTime @default(now())
+  createdAt   DateTime  @default(now())
+  /// Có giá trị = đã lưu trữ: chỉ xem, mở lại mới ghi tiếp được.
+  archivedAt  DateTime?
 
   members     GroupMember[]
   expenses    Expense[]
   settlements Settlement[]
+  debtLinks   DebtLink[]
+}
+
+/// Link web xem nợ mà người nhận tiền gửi cho người nợ; ai có token đều mở được trang.
+model DebtLink {
+  token      String   @id
+  groupId    String
+  debtorId   String
+  creditorId String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  group      Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  debtor     User     @relation("LinkDebtor", fields: [debtorId], references: [id], onDelete: Cascade)
+  creditor   User     @relation("LinkCreditor", fields: [creditorId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, debtorId, creditorId])
 }
 
 model GroupMember {

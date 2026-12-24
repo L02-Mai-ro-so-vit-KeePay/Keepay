@@ -191,6 +191,7 @@ apps/server/
 │       ├── balances/       debt-simplifier.ts — thuật toán rút gọn nợ (greedy: ghép con nợ lớn
 │       │                    nhất với chủ nợ lớn nhất mỗi vòng) — có property-based test 200 vòng
 │       │                    ngẫu nhiên để đảm bảo số dư luôn về 0 sau khi áp dụng kết quả
+│       ├── debt-links/      link web xem nợ: người nhận tiền tạo, có hạn 7 ngày, tắt được
 │       ├── settlements/     ghi nhận đã thanh toán + sinh payload VietQR (đọc tài khoản ngân
 │       │                    hàng của người NHẬN). Người nợ báo chuyển → PENDING, người nhận
 │       │                    xác nhận → CONFIRMED; số dư chỉ trừ lần trả đã xác nhận
@@ -221,6 +222,8 @@ erDiagram
     User ||--o{ Friendship : "kết bạn"
     User ||--o{ FriendRequest : "mời (from) / được mời (to)"
     User ||--o{ Notification : "nhận"
+    Group ||--o{ DebtLink : "link xem nợ"
+    User ||--o{ DebtLink : "người nợ / người nhận"
     User ||--o{ PushToken : "thiết bị"
     User ||--o{ EmailCode : "mã 6 số"
 ```
@@ -277,6 +280,11 @@ Tất cả endpoint có prefix `/api/v1`. Route có 🔒 yêu cầu header `Auth
 | 🔒 DELETE | `/groups/:groupId/expenses/:id`                        | Người trả hộ xoá khoản chi, cùng điều kiện như sửa                                              |
 | 🔒 GET    | `/groups/:groupId/balances`                            | `{ net, debts, payable, pending }` — `payable`: nợ còn phải chuyển sau khi trừ lần trả đang chờ |
 | 🔒 POST   | `/groups/:groupId/payment-qr`                          | Sinh payload VietQR (`{ toUserId, amount }`)                                                    |
+| 🔒 PUT    | `/groups/:groupId/archived`                            | Lưu trữ nhóm khi cả nhóm đã huề, hoặc mở lại: `{ archived }`                                    |
+| 🔒 GET    | `/groups/:groupId/debt-links`                          | Link xem nợ tôi đã gửi trong nhóm và còn dùng được                                              |
+| 🔒 POST   | `/groups/:groupId/debt-links`                          | Tạo hoặc gia hạn link 7 ngày cho người đang nợ tôi: `{ debtorId }` → `{ url }`                  |
+| 🔒 DELETE | `/groups/:groupId/debt-links/:debtorId`                | Tắt link                                                                                        |
+| GET       | `/no/:token` (không có `/api/v1`)                      | Trang web cho người nhận link: số tiền, mã QR, số tài khoản của người gửi                       |
 | 🔒 POST   | `/groups/:groupId/settlements`                         | Ghi nhận đã thanh toán (`{ fromUserId, toUserId, amount, expenseId? }`)                         |
 | 🔒 POST   | `/groups/:groupId/settlements/:id/confirm` (`/reject`) | Người nhận xác nhận / báo chưa nhận                                                             |
 | 🔒 DELETE | `/groups/:groupId/settlements/:id`                     | Người báo chuyển huỷ lần báo nhầm khi còn chờ xác nhận                                          |

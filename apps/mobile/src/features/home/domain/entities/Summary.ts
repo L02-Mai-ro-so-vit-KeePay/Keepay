@@ -1,6 +1,8 @@
 export interface GroupSummary {
   id: string;
   name: string;
+  /** Nhóm đã lưu trữ luôn huề, nên không ảnh hưởng tổng nhận/trả. */
+  archived: boolean;
   memberCount: number;
   expenseCount: number;
   /** Dương = bạn được nhận, âm = bạn cần trả trong nhóm này. */

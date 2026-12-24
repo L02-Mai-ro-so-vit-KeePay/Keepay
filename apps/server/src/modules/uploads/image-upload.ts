@@ -3,7 +3,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBody, ApiConsumes } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { memoryStorage } from 'multer';
-import { loadEnv } from '../../config/env';
+import { publicUrl } from '../../common/http/public-url';
 import { detectImageType, type ImageExt } from './image-type';
 
 /** App đã nén ảnh trước khi gửi; giới hạn này chỉ chặn file bất thường. */
@@ -38,8 +38,6 @@ export function requireImage(file: Express.Multer.File | undefined): {
   return { data: file.buffer, ext };
 }
 
-/** Không cấu hình PUBLIC_BASE_URL thì dùng đúng host mà điện thoại vừa gọi tới (IP LAN khi dev). */
 export function publicFileUrl(req: Request, path: string): string {
-  const base = loadEnv().PUBLIC_BASE_URL ?? `${req.protocol}://${req.get('host')}`;
-  return `${base.replace(/\/$/, '')}/uploads/${path}`;
+  return publicUrl(req, `/uploads/${path}`);
 }

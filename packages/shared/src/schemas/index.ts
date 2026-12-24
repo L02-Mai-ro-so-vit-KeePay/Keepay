@@ -71,6 +71,8 @@ export const createGroupSchema = z.object({
 
 export const renameGroupSchema = z.object({ name: z.string().trim().min(1).max(80) });
 
+export const archiveGroupSchema = z.object({ archived: z.boolean() });
+
 export const createExpenseSchema = z
   .object({
     description: z.string().min(1).max(200),
@@ -146,6 +148,9 @@ export const readNotificationsSchema = z.object({
     .transform((v) => new Date(v)),
 });
 
+/** Người nhận tiền tạo link web để người nợ xem số tiền và mã QR. */
+export const createDebtLinkSchema = z.object({ debtorId: z.string().min(1) });
+
 export const paymentQrSchema = z.object({
   toUserId: z.string().min(1),
   amount: vnd,
@@ -171,6 +176,8 @@ export type ConfirmEmailInput = z.infer<typeof confirmEmailSchema>;
 export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
 export type BankAccountInput = z.infer<typeof bankAccountSchema>;
 export type CreateGroupInput = z.infer<typeof createGroupSchema>;
+export type ArchiveGroupInput = z.infer<typeof archiveGroupSchema>;
+export type CreateDebtLinkInput = z.infer<typeof createDebtLinkSchema>;
 export type RenameGroupInput = z.infer<typeof renameGroupSchema>;
 export type CreateExpenseInput = z.infer<typeof createExpenseSchema>;
 export type CreateSettlementInput = z.infer<typeof createSettlementSchema>;

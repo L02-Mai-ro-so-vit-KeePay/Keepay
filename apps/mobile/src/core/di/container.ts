@@ -36,9 +36,10 @@ import {
   GetGroupActivityUseCase,
   GetGroupBalancesUseCase,
   GetGroupDetailUseCase,
-  ListGroupsUseCase,
+  ListOpenGroupsUseCase,
   LeaveGroupUseCase,
   RenameGroupUseCase,
+  SetGroupArchivedUseCase,
 } from '@/features/group/domain/usecases/group.usecases';
 import { SummaryRepositoryImpl } from '@/features/home/data/SummaryRepositoryImpl';
 import { GetSummaryUseCase } from '@/features/home/domain/usecases/summary.usecases';
@@ -58,6 +59,11 @@ import {
 } from '@/features/profile/domain/usecases/profile.usecases';
 import { PayingBankStoreImpl } from '@/features/settlement/data/PayingBankStoreImpl';
 import { SettlementRepositoryImpl } from '@/features/settlement/data/SettlementRepositoryImpl';
+import {
+  CreateDebtLinkUseCase,
+  FindDebtLinkUseCase,
+  RemoveDebtLinkUseCase,
+} from '@/features/settlement/domain/usecases/debtLink.usecases';
 import {
   GetPayingBankUseCase,
   SavePayingBankUseCase,
@@ -96,13 +102,14 @@ export const container = {
     restore: new RestoreSessionUseCase(authRepo, sessionStore),
   },
   group: {
-    list: new ListGroupsUseCase(groupRepo),
+    listOpen: new ListOpenGroupsUseCase(groupRepo),
     create: new CreateGroupUseCase(groupRepo),
     detail: new GetGroupDetailUseCase(groupRepo),
     balances: new GetGroupBalancesUseCase(groupRepo),
     addMember: new AddMemberUseCase(groupRepo),
     rename: new RenameGroupUseCase(groupRepo),
     leave: new LeaveGroupUseCase(groupRepo),
+    setArchived: new SetGroupArchivedUseCase(groupRepo),
     activity: new GetGroupActivityUseCase(groupRepo),
   },
   friend: {
@@ -135,6 +142,9 @@ export const container = {
     record: new RecordSettlementUseCase(settlementRepo),
     respond: new RespondSettlementUseCase(settlementRepo),
     cancel: new CancelSettlementUseCase(settlementRepo),
+    findDebtLink: new FindDebtLinkUseCase(settlementRepo),
+    createDebtLink: new CreateDebtLinkUseCase(settlementRepo),
+    removeDebtLink: new RemoveDebtLinkUseCase(settlementRepo),
     payingBank: new GetPayingBankUseCase(payingBankStore, profileRepo),
     savePayingBank: new SavePayingBankUseCase(payingBankStore),
   },

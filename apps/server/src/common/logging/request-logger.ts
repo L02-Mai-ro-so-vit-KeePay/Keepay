@@ -5,10 +5,11 @@ import type { AuthUser } from '../decorators/current-user.decorator';
 
 const logger = new Logger('HTTP');
 
-/** Bỏ query string; che tên file ảnh hoá đơn vì ai có link đều xem được ảnh. */
+/** Bỏ query string; che tên file ảnh hoá đơn và token link xem nợ vì ai có link đều mở được. */
 export function loggedPath(url: string): string {
   const path = (url.split('?')[0] ?? '').slice(0, 200);
-  return path.startsWith('/uploads/') ? '/uploads/***' : path;
+  // Express không phân biệt hoa thường khi khớp route.
+  return path.replace(/^\/(uploads|no)\/.*/is, '/$1/***');
 }
 
 /** Ghi mỗi request một dòng. Không ghi body, header hay IP vì chứa mật khẩu, token và dữ liệu cá nhân. */

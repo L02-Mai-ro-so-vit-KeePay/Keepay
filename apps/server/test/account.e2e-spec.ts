@@ -5,6 +5,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { EmailCodesRepository } from '../src/modules/auth/email-codes.repository';
 import { CODE_TTL_MS, MAX_CODE_ATTEMPTS } from '../src/modules/auth/email-codes.service';
+import { DebtLinksRepository } from '../src/modules/debt-links/debt-links.repository';
 import { ExpensesRepository } from '../src/modules/expenses/expenses.repository';
 import { FriendsRepository } from '../src/modules/friends/friends.repository';
 import { GroupsRepository } from '../src/modules/groups/groups.repository';
@@ -18,6 +19,7 @@ import { PrismaService } from '../src/prisma/prisma.service';
 import {
   FakeMailSender,
   InMemoryEmailCodesRepository,
+  InMemoryDebtLinksRepository,
   InMemoryExpensesRepository,
   InMemoryFileStorage,
   InMemoryFriendsRepository,
@@ -112,6 +114,8 @@ describe('Tài khoản (e2e, in-memory repositories)', () => {
       .useClass(InMemoryPushTokensRepository)
       .overrideProvider(FriendsRepository)
       .useClass(InMemoryFriendsRepository)
+      .overrideProvider(DebtLinksRepository)
+      .useClass(InMemoryDebtLinksRepository)
       .overrideProvider(GroupsRepository)
       .useClass(InMemoryGroupsRepository)
       .overrideProvider(ExpensesRepository)

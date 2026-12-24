@@ -58,6 +58,7 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
   const [qr, setQr] = useState<PaymentQr | null>(null);
   const [bankMissing, setBankMissing] = useState(false);
   const [cancelling, setCancelling] = useState<CancelTarget | null>(null);
+  const [archived, setArchived] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [remind, setRemind] = useState<ReminderTarget | null>(null);
@@ -77,6 +78,7 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
         setExpense(e);
         setBalances(b);
         setMembers(everyone(g));
+        setArchived(!!g.archivedAt);
         setFormerIds(g.formerMembers.map((m) => m.id));
         const role = roleIn(e, meId, owedInGroup(b, meId));
         if (role.kind !== 'debtor' || role.remaining === 0) return;
@@ -315,7 +317,7 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
         </AppText>
       ) : null}
 
-      {role.kind !== 'payer' ? null : isExpenseLocked(expense.settlements) ? (
+      {role.kind !== 'payer' || archived ? null : isExpenseLocked(expense.settlements) ? (
         <AppText variant="caption" color={colors.textSecondary}>
           Đã có người báo chuyển hoặc đã trả nên không sửa, xoá khoản này được nữa.
         </AppText>

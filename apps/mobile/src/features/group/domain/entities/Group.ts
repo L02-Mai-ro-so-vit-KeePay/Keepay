@@ -5,6 +5,8 @@ export interface Group {
   name: string;
   createdById: string;
   memberIds: string[];
+  /** Có giá trị = đã lưu trữ: chỉ xem, mở lại mới ghi tiếp được. */
+  archivedAt: string | null;
 }
 export interface GroupMember {
   id: string;

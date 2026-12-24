@@ -12,6 +12,8 @@ import { Tam } from '@/shared/components/Tam';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { colors, radius, space } from '@/shared/theme';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
+import { shortDate } from '@/shared/utils/timeAgo';
+import type { DebtLink } from '../../domain/entities/DebtLink';
 import { composeReminder, reminderTexts } from '../../domain/reminder';
 
 export interface ReminderTarget {
@@ -20,6 +22,8 @@ export interface ReminderTarget {
   amount: number;
   /** Tên khoản chi hoặc tên nhóm, điền vào lời nhắn. */
   about: string;
+  /** Có thì gửi kèm được link web xem nợ của người này trong nhóm. */
+  groupId?: string;
 }
 
 interface Props {
@@ -32,19 +36,48 @@ export function ReminderSheet({ target, onClose }: Props) {
   const [picked, setPicked] = useState(0);
   const [bank, setBank] = useState<BankAccountInput | null>(null);
   const [withBank, setWithBank] = useState(true);
+  const [link, setLink] = useState<DebtLink | null>(null);
+  const [withLink, setWithLink] = useState(true);
   const load = useAsyncAction();
   const send = useAsyncAction();
   const texts = useMemo(() => (target ? reminderTexts(target.amount, target.about) : []), [target]);
 
   useEffect(() => {
     if (!target) return;
+    const { groupId, userId } = target;
     setPicked(0);
-    void load.run(async () => setBank((await container.profile.get.execute()).bankAccount));
+    setLink(null);
+    setWithLink(true);
+    void load.run(async () => {
+      const [profile, current] = await Promise.all([
+        container.profile.get.execute(),
+        groupId ? container.settlement.findDebtLink.execute(groupId, userId) : null,
+      ]);
+      setBank(profile.bankAccount);
+      setLink(current);
+    });
   }, [target, load.run]);
 
   const share = async () => {
-    const message = composeReminder(texts[picked]!, withBank ? bank : null);
-    if (await send.run(() => Share.share({ message }))) onClose();
+    if (!target) return;
+    const { groupId, userId } = target;
+    const sent = await send.run(async () => {
+      const sending =
+        groupId && withLink
+          ? await container.settlement.createDebtLink.execute(groupId, userId)
+          : null;
+      const message = composeReminder(texts[picked]!, withBank ? bank : null, sending?.url ?? null);
+      return Share.share({ message });
+    });
+    if (sent) onClose();
+  };
+  const turnOffLink = async () => {
+    if (!target?.groupId) return;
+    const { groupId, userId } = target;
+    const done = await send.run(() => container.settlement.removeDebtLink.execute(groupId, userId));
+    if (!done) return;
+    setLink(null);
+    setWithLink(false);
   };
 
   return (
@@ -87,6 +120,40 @@ export function ReminderSheet({ target, onClose }: Props) {
               );
             })}
           </View>
+          {target.groupId ? (
+            <View>
+              <View style={styles.row}>
+                <View style={styles.flex}>
+                  <AppText variant="bodyStrong">Gửi kèm link xem nợ</AppText>
+                  <AppText variant="caption" color={colors.textSecondary}>
+                    Mở bằng trình duyệt, có số tiền và mã QR. Ai có link cũng thấy số tài khoản của
+                    bạn.
+                  </AppText>
+                </View>
+                <Switch
+                  accessibilityLabel="Gửi kèm link xem nợ"
+                  value={withLink}
+                  onValueChange={setWithLink}
+                  trackColor={{ true: colors.brand, false: colors.disabled }}
+                  thumbColor={colors.surface}
+                />
+              </View>
+              {link ? (
+                <View style={styles.row}>
+                  <AppText variant="caption" color={colors.textSecondary} style={styles.flex}>
+                    Link đã gửi còn mở được tới {shortDate(link.expiresAt)}
+                  </AppText>
+                  <Button
+                    compact
+                    variant="danger"
+                    title="Tắt link"
+                    disabled={send.loading}
+                    onPress={() => void turnOffLink()}
+                  />
+                </View>
+              ) : null}
+            </View>
+          ) : null}
           {bank ? (
             <View style={styles.row}>
               <View style={styles.flex}>

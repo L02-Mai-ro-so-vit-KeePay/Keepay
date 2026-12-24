@@ -58,6 +58,9 @@ export class PrismaUsersRepository extends UsersRepository {
         where: { OR: [{ fromUserId: userId }, { toUserId: userId }] },
       }),
       this.prisma.notification.deleteMany({ where: { userId } }),
+      this.prisma.debtLink.deleteMany({
+        where: { OR: [{ debtorId: userId }, { creditorId: userId }] },
+      }),
       this.prisma.friendship.deleteMany({ where: { OR: [{ userId }, { friendId: userId }] } }),
       this.prisma.bankAccount.deleteMany({ where: { userId } }),
       this.prisma.pushToken.deleteMany({ where: { userId } }),

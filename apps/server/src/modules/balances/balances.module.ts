@@ -10,5 +10,6 @@ import { BalancesService } from './balances.service';
   imports: [SecurityModule, GroupsModule, ExpensesModule, SettlementsModule],
   controllers: [BalancesController],
   providers: [BalancesService],
+  exports: [BalancesService],
 })
 export class BalancesModule {}

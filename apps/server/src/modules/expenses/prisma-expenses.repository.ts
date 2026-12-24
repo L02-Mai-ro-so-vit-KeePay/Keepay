@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type { CreateExpenseInput } from '@keepay/shared';
-import { lockGroup } from '../../prisma/lock-group';
+import { lockOpenGroup } from '../../prisma/lock-group';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { PageCursor } from '../../common/paging/cursor';
 import { ExpensesRepository } from './expenses.repository';
@@ -34,7 +34,7 @@ export class PrismaExpensesRepository extends ExpensesRepository {
     assertAllowed: (memberIds: string[]) => void,
   ): Promise<ExpenseRecord> {
     const e = await this.prisma.$transaction(async (tx) => {
-      assertAllowed(await lockGroup(tx, groupId));
+      assertAllowed(await lockOpenGroup(tx, groupId));
       return tx.expense.create({
         data: {
           groupId,
@@ -96,7 +96,7 @@ export class PrismaExpensesRepository extends ExpensesRepository {
     ) => Promise<ExpenseRecord>,
   ): Promise<ExpenseRecord | null> {
     return this.prisma.$transaction(async (tx) => {
-      const memberIds = await lockGroup(tx, groupId);
+      const memberIds = await lockOpenGroup(tx, groupId);
       const e = await tx.expense.findFirst({ where: { id, groupId }, include });
       return e ? run(tx, this.map(e), memberIds) : null;
     });

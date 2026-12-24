@@ -98,6 +98,7 @@ export class OverviewService {
       return {
         id: g.id,
         name: g.name,
+        archived: !!g.archivedAt,
         memberCount: g.memberIds.length,
         expenseCount: ge.length,
         net: mine,
