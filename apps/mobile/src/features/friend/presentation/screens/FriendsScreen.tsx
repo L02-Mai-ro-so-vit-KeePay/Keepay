@@ -98,7 +98,7 @@ export function FriendsScreen() {
       {!friends && load.loading ? <SkeletonList /> : null}
       {friends && friends.length === 0 ? (
         <EmptyState
-          icon="user-plus"
+          mood="nofriend"
           title="Chưa có bạn bè"
           message="Bấm dấu cộng để thêm bằng số điện thoại hoặc mã QR."
         />

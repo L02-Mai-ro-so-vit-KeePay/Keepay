@@ -6,7 +6,7 @@ import { Button } from '@/shared/components/Button';
 import { Card } from '@/shared/components/Card';
 import { Screen } from '@/shared/components/Screen';
 import { StatusBadge } from '@/shared/components/StatusBadge';
-import { SuccessMark } from '@/shared/components/SuccessMark';
+import { Tam } from '@/shared/components/Tam';
 import { colors, space } from '@/shared/theme';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
 import type { Expense } from '../../domain/entities/Expense';
@@ -55,7 +55,7 @@ export function ExpenseCreatedView({
       }
     >
       <View style={styles.head}>
-        <SuccessMark />
+        <Tam mood="split" size={150} pop />
         <AppText variant="h1" color={colors.onBrand}>
           Xong!{'\n'}
           {friends > 0 ? `Đã chia cho ${friends} bạn.` : 'Đã ghi khoản chi.'}

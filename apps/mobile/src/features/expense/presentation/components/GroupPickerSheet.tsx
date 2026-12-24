@@ -35,7 +35,7 @@ export function GroupPickerSheet({ visible, onClose, onPick, onCreateGroup }: Pr
       <ErrorText message={error} onRetry={() => void reload()} />
       {loading && !groups ? <SkeletonList count={2} /> : null}
       {groups && groups.length === 0 ? (
-        <EmptyState icon="users" title="Bạn chưa có nhóm nào" />
+        <EmptyState mood="nogroup" title="Bạn chưa có nhóm nào" />
       ) : null}
       {groups?.map((g) => (
         <ListRow

@@ -189,7 +189,7 @@ export function HomeScreen() {
         ) : null}
         {summary && summary.groups.length === 0 ? (
           <EmptyState
-            icon="users"
+            mood="nogroup"
             title="Chưa có nhóm nào"
             message="Kết bạn trước, rồi tạo nhóm để bắt đầu ghi khoản chi chung."
           />

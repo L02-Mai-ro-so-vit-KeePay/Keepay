@@ -14,7 +14,7 @@ import { Card } from '@/shared/components/Card';
 import { ProgressBar } from '@/shared/components/ProgressBar';
 import { ErrorText, Screen } from '@/shared/components/Screen';
 import { StatusBadge } from '@/shared/components/StatusBadge';
-import { SuccessMark } from '@/shared/components/SuccessMark';
+import { Tam } from '@/shared/components/Tam';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { colors, radius, space } from '@/shared/theme';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
@@ -77,7 +77,7 @@ export function ReceivedScreen({ groupId, fromUserId, amount, expenseId }: Props
       }
     >
       <View style={styles.head}>
-        <SuccessMark />
+        <Tam mood="paid" size={170} pop />
         <AppText variant="h1" color={colors.onBrand} align="center">
           {receipt?.full ? 'Đã nhận đủ' : 'Đã nhận'} {formatCurrency(amount)}
         </AppText>

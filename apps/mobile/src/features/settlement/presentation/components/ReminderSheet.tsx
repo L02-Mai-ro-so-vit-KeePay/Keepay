@@ -8,6 +8,7 @@ import { Avatar } from '@/shared/components/Avatar';
 import { Button } from '@/shared/components/Button';
 import { ErrorText } from '@/shared/components/Screen';
 import { Sheet } from '@/shared/components/Sheet';
+import { Tam } from '@/shared/components/Tam';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { colors, radius, space } from '@/shared/theme';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
@@ -53,13 +54,14 @@ export function ReminderSheet({ target, onClose }: Props) {
           <View style={styles.row}>
             <Avatar id={target.userId} name={target.name} />
             <View style={styles.flex}>
-              <AppText variant="h2" numberOfLines={1}>
+              <AppText variant="h2" numberOfLines={2}>
                 Nhắc khéo {target.name}
               </AppText>
               <AppText variant="caption" color={colors.textSecondary} numberOfLines={1}>
                 {target.about} · {formatCurrency(target.amount)}
               </AppText>
             </View>
+            <Tam mood="remind" size={88} />
           </View>
           <AppText variant="captionStrong" color={colors.textSecondary}>
             Chọn lời nhắn

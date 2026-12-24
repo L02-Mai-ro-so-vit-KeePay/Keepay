@@ -1,12 +1,12 @@
-import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import appIcon from '../../../../../assets/icon.png';
 import { AppText } from '@/shared/components/AppText';
 import { Button } from '@/shared/components/Button';
+import { Tam } from '@/shared/components/Tam';
 import { colors, radius, space } from '@/shared/theme';
-import { ReceiptArt } from '../components/ReceiptArt';
 
 /** Màn đầu tiên khi chưa đăng nhập (thiết kế 01). */
 export function WelcomeScreen() {
@@ -16,9 +16,7 @@ export function WelcomeScreen() {
       <StatusBar style="dark" />
       <SafeAreaView edges={['top']} style={styles.top}>
         <View style={styles.brand}>
-          <View style={styles.logo}>
-            <Feather name="file-text" size={20} color={colors.onBrand} />
-          </View>
+          <Image source={appIcon} style={styles.logo} accessible={false} />
           <AppText variant="h2">
             Kee
             <AppText variant="h2" color={colors.brand}>
@@ -27,7 +25,8 @@ export function WelcomeScreen() {
           </AppText>
         </View>
         <View style={styles.art}>
-          <ReceiptArt />
+          <View style={styles.sun} />
+          <Tam mood="hello" size={300} />
         </View>
       </SafeAreaView>
       <SafeAreaView edges={['bottom']} style={styles.panel}>
@@ -61,12 +60,16 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.brand,
   },
   // Màn thấp thì hình bị cắt bớt thay vì đẩy nút ra ngoài.
   art: { flex: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  sun: {
+    position: 'absolute',
+    width: 260,
+    height: 260,
+    borderRadius: radius.full,
+    backgroundColor: colors.accentSoft,
+  },
   panel: {
     gap: space.md,
     paddingHorizontal: space.xl,

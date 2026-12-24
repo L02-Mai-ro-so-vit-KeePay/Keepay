@@ -71,7 +71,7 @@ export function CreateGroupScreen() {
       {friends && friends.length === 0 ? (
         <>
           <EmptyState
-            icon="user-plus"
+            mood="nofriend"
             title="Bạn chưa có bạn bè nào"
             message="Kết bạn trước để thêm vào nhóm. Vẫn có thể tạo nhóm rồi thêm sau."
           />
