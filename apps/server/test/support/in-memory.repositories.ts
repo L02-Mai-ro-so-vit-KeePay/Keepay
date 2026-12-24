@@ -1,10 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import type { BankAccountInput, CreateExpenseInput, SettlementStatus } from '@keepay/shared';
+import { assertNotArchived } from '../../src/prisma/lock-group';
+import type { PageCursor } from '../../src/common/paging/cursor';
 import {
-  ExpensesRepository,
-  type PageCursor,
-} from '../../src/modules/expenses/expenses.repository';
+  DebtLinksRepository,
+  type DebtLinkKey,
+  type DebtLinkRecord,
+} from '../../src/modules/debt-links/debt-links.repository';
+import { ExpensesRepository } from '../../src/modules/expenses/expenses.repository';
 import { FriendsRepository } from '../../src/modules/friends/friends.repository';
+import { toFriend, type RequestOutcome } from '../../src/modules/friends/friends.types';
 import type { ExpenseRecord } from '../../src/modules/expenses/expenses.types';
 import { GroupsRepository } from '../../src/modules/groups/groups.repository';
 import type { GroupRecord } from '../../src/modules/groups/groups.types';
@@ -14,11 +19,29 @@ import type {
   NewSettlement,
   SettlementRecord,
 } from '../../src/modules/settlements/settlements.types';
+import {
+  NotificationsRepository,
+  type NewNotification,
+  type NotificationRecord,
+} from '../../src/modules/notifications/notifications.repository';
 import { PushSender, type PushMessage } from '../../src/modules/notifications/push-sender';
 import { PushTokensRepository } from '../../src/modules/notifications/push-tokens.repository';
-import { FileStorage } from '../../src/modules/uploads/file-storage';
+import {
+  EmailCodesRepository,
+  type EmailCodePurpose,
+  type EmailCodeRecord,
+} from '../../src/modules/auth/email-codes.repository';
+import { MailSender, type MailMessage } from '../../src/modules/mail/mail-sender';
+import { deletedIdentity } from '../../src/modules/users/deleted-user';
+import { FileStorage, type FileFolder } from '../../src/modules/uploads/file-storage';
 import { UsersRepository } from '../../src/modules/users/users.repository';
-import type { BankAccountRecord, NewUser, UserRecord } from '../../src/modules/users/users.types';
+import {
+  toPublicUser,
+  type BankAccountRecord,
+  type NewUser,
+  type ProfileChanges,
+  type UserRecord,
+} from '../../src/modules/users/users.types';
 
 let counter = 0;
 
@@ -37,6 +60,7 @@ const settlementStore: SettlementRecord[] = [];
 const expenseStore: ExpenseRecord[] = [];
 const groupStore: GroupRecord[] = [];
 const memberIdsOf = (groupId: string) => groupStore.find((g) => g.id === groupId)?.memberIds ?? [];
+const assertOpen = (groupId: string) => assertNotArchived(groupStore.find((g) => g.id === groupId));
 const ledgerOf = (groupId: string): GroupLedger => ({
   memberIds: memberIdsOf(groupId),
   expenses: expenseStore.filter((e) => e.groupId === groupId),
@@ -55,6 +79,10 @@ export class InMemoryUsersRepository extends UsersRepository {
       ...data,
       inviteCode: `INV${String(counter).padStart(5, '0')}`,
       notificationsEnabled: true,
+      email: null,
+      avatarUrl: null,
+      tokenVersion: 0,
+      deletedAt: null,
     };
     this.users.push(u);
     return u;
@@ -84,13 +112,28 @@ export class InMemoryUsersRepository extends UsersRepository {
     const u = this.users.find((x) => x.id === userId);
     if (u) u.notificationsEnabled = data.notificationsEnabled;
   }
+  async update(userId: string, data: ProfileChanges) {
+    Object.assign(
+      this.users.find((x) => x.id === userId)!,
+      data,
+    );
+  }
+  async setPassword(userId: string, passwordHash: string) {
+    const u = this.users.find((x) => x.id === userId)!;
+    return Object.assign(u, { passwordHash, tokenVersion: u.tokenVersion + 1 });
+  }
+  async anonymize(userId: string) {
+    const u = this.users.find((x) => x.id === userId)!;
+    Object.assign(u, deletedIdentity(userId), { tokenVersion: u.tokenVersion + 1 });
+    this.banks = this.banks.filter((b) => b.userId !== userId);
+  }
 }
 
 @Injectable()
 export class InMemoryGroupsRepository extends GroupsRepository {
   groups = groupStore;
   async create(data: { name: string; createdById: string; memberIds: string[] }) {
-    const g = { id: nextId('group'), ...data, formerMemberIds: [] };
+    const g = { id: nextId('group'), ...data, formerMemberIds: [], archivedAt: null };
     this.groups.push(g);
     return g;
   }
@@ -100,7 +143,15 @@ export class InMemoryGroupsRepository extends GroupsRepository {
   async listForUser(userId: string) {
     return this.groups.filter((g) => g.memberIds.includes(userId));
   }
+  async archive(groupId: string, assertAllowed: (ledger: GroupLedger) => void) {
+    assertAllowed(ledgerOf(groupId));
+    this.groups.find((g) => g.id === groupId)!.archivedAt ??= new Date();
+  }
+  async unarchive(groupId: string) {
+    this.groups.find((g) => g.id === groupId)!.archivedAt = null;
+  }
   async addMember(groupId: string, userId: string) {
+    assertOpen(groupId);
     const g = this.groups.find((x) => x.id === groupId);
     if (!g || g.memberIds.includes(userId)) return;
     g.memberIds.push(userId);
@@ -117,6 +168,11 @@ export class InMemoryGroupsRepository extends GroupsRepository {
     g.memberIds = g.memberIds.filter((id) => id !== userId);
     g.formerMemberIds.push(userId);
   }
+  async leaveAll(userId: string, assertAllowed: (ledger: GroupLedger, groupName: string) => void) {
+    const mine = this.groups.filter((g) => g.memberIds.includes(userId));
+    for (const g of mine) assertAllowed(ledgerOf(g.id), g.name);
+    for (const g of mine) await this.leave(g.id, userId, () => {});
+  }
 }
 
 @Injectable()
@@ -127,6 +183,7 @@ export class InMemoryExpensesRepository extends ExpensesRepository {
     data: CreateExpenseInput,
     assertAllowed: (memberIds: string[]) => void,
   ) {
+    assertOpen(groupId);
     assertAllowed(memberIdsOf(groupId));
     const e: ExpenseRecord = {
       id: nextId('expense'),
@@ -150,6 +207,7 @@ export class InMemoryExpensesRepository extends ExpensesRepository {
   ) {
     const i = this.items.findIndex((e) => e.id === id && e.groupId === groupId);
     if (i < 0) return null;
+    assertOpen(groupId);
     assertAllowed(this.withSettlements(this.items[i]!), memberIdsOf(groupId));
     this.items[i] = {
       ...this.items[i]!,
@@ -168,6 +226,7 @@ export class InMemoryExpensesRepository extends ExpensesRepository {
   ) {
     const i = this.items.findIndex((e) => e.id === id && e.groupId === groupId);
     if (i < 0) return null;
+    assertOpen(groupId);
     const current = this.withSettlements(this.items[i]!);
     assertAllowed(current, memberIdsOf(groupId));
     this.items.splice(i, 1);
@@ -217,6 +276,7 @@ export class InMemoryExpensesRepository extends ExpensesRepository {
 export class InMemorySettlementsRepository extends SettlementsRepository {
   items = settlementStore;
   async create(groupId: string, data: NewSettlement, assertAllowed: (ledger: GroupLedger) => void) {
+    assertOpen(groupId);
     assertAllowed(ledgerOf(groupId));
     const s: SettlementRecord = {
       id: nextId('settlement'),
@@ -272,24 +332,130 @@ export class InMemoryFriendsRepository extends FriendsRepository {
       .filter((p) => p.startsWith(`${userId}>`))
       .map((p) => p.split('>')[1]!);
     const users = await this.users.findManyByIds(ids);
-    return users.map((u) => ({ id: u.id, displayName: u.displayName, phone: u.phone }));
+    return users.map(toFriend);
   }
   async filterFriendIds(userId: string, candidateIds: string[]) {
     return candidateIds.filter((id) => this.pairs.has(`${userId}>${id}`));
   }
-  async addPair(userId: string, friendId: string) {
-    this.pairs.add(`${userId}>${friendId}`);
-    this.pairs.add(`${friendId}>${userId}`);
+  /** Mới gửi nằm cuối. */
+  private pending = new Set<string>();
+  async relation(userId: string, otherId: string) {
+    if (userId === otherId) return 'self';
+    if (this.pairs.has(`${userId}>${otherId}`)) return 'friend';
+    if (this.pending.has(`${userId}>${otherId}`)) return 'outgoing';
+    return this.pending.has(`${otherId}>${userId}`) ? 'incoming' : 'none';
+  }
+  async requests(userId: string) {
+    const all = [...this.pending].reverse().map((p) => p.split('>') as [string, string]);
+    const people = async (ids: string[]) => {
+      const users = await this.users.findManyByIds(ids);
+      return ids.map((id) => toPublicUser(users.find((u) => u.id === id)!));
+    };
+    return {
+      incoming: await people(all.filter(([, to]) => to === userId).map(([from]) => from)),
+      outgoing: await people(all.filter(([from]) => from === userId).map(([, to]) => to)),
+    };
+  }
+  async request(from: string, to: string): Promise<RequestOutcome> {
+    const relation = await this.relation(from, to);
+    if (relation === 'friend') return 'already-friends';
+    if (relation === 'outgoing') return 'already-sent';
+    if (relation === 'incoming') {
+      await this.accept(from, to);
+      return 'accepted';
+    }
+    this.pending.add(`${from}>${to}`);
+    return 'sent';
+  }
+  async accept(userId: string, from: string) {
+    if (!this.pending.delete(`${from}>${userId}`)) return false;
+    this.pairs.add(`${userId}>${from}`);
+    this.pairs.add(`${from}>${userId}`);
+    return true;
+  }
+  async removeRequest(userId: string, otherId: string) {
+    this.pending.delete(`${userId}>${otherId}`);
+    this.pending.delete(`${otherId}>${userId}`);
+  }
+  async unfriend(userId: string, friendId: string) {
+    this.pairs.delete(`${userId}>${friendId}`);
+    this.pairs.delete(`${friendId}>${userId}`);
+  }
+}
+
+@Injectable()
+export class InMemoryNotificationsRepository extends NotificationsRepository {
+  items: (NotificationRecord & { userId: string })[] = [];
+  async createMany(items: NewNotification[]) {
+    for (const n of items)
+      this.items.push({ ...n, id: nextId('notice'), readAt: null, createdAt: new Date() });
+  }
+  async page(userId: string, before: PageCursor | null, take: number) {
+    return this.items
+      .filter((n) => n.userId === userId)
+      .filter(after(before))
+      .sort(byNewest)
+      .slice(0, take)
+      .map(({ id, title, body, data, readAt, createdAt }) => ({
+        id,
+        title,
+        body,
+        data,
+        readAt,
+        createdAt,
+      }));
+  }
+  async countUnread(userId: string) {
+    return this.items.filter((n) => n.userId === userId && !n.readAt).length;
+  }
+  async markRead(userId: string, until: Date) {
+    for (const n of this.items)
+      if (n.userId === userId && !n.readAt && n.createdAt <= until) n.readAt = new Date();
   }
 }
 
 @Injectable()
 export class InMemoryFileStorage extends FileStorage {
   files = new Map<string, Buffer>();
-  async save(data: Buffer, ext: string) {
-    const path = `bills/${nextId('file')}.${ext}`;
+  async save(folder: FileFolder, data: Buffer, ext: string) {
+    const path = `${folder}/${nextId('file')}.${ext}`;
     this.files.set(path, data);
     return path;
+  }
+  async removeByUrl(folder: FileFolder, url: string) {
+    this.files.delete(`${folder}/${url.split('/').at(-1)}`);
+  }
+}
+
+@Injectable()
+export class InMemoryEmailCodesRepository extends EmailCodesRepository {
+  codes = new Map<string, EmailCodeRecord>();
+  async find(userId: string, purpose: EmailCodePurpose) {
+    const c = this.codes.get(`${userId}|${purpose}`);
+    return c ? { ...c } : null;
+  }
+  async save(record: EmailCodeRecord) {
+    this.codes.set(`${record.userId}|${record.purpose}`, { ...record });
+  }
+  async takeAttempt(userId: string, purpose: EmailCodePurpose, max: number, now: Date) {
+    const c = this.codes.get(`${userId}|${purpose}`);
+    if (!c || c.attempts >= max || c.expiresAt <= now) return null;
+    c.attempts++;
+    return { ...c };
+  }
+  async consume({ userId, purpose, codeHash }: EmailCodeRecord) {
+    const key = `${userId}|${purpose}`;
+    return this.codes.get(key)?.codeHash === codeHash && this.codes.delete(key);
+  }
+}
+
+/** Ghi lại email thay vì gửi thật. */
+@Injectable()
+export class FakeMailSender extends MailSender {
+  sent: MailMessage[] = [];
+  assertReady() {}
+  async send(message: MailMessage) {
+    this.sent.push(message);
   }
 }
 
@@ -325,5 +491,31 @@ export class FakePushSender extends PushSender {
   async send(messages: PushMessage[]) {
     this.sent.push(...messages);
     return { invalidTokens: [] };
+  }
+}
+
+@Injectable()
+export class InMemoryDebtLinksRepository extends DebtLinksRepository {
+  items: DebtLinkRecord[] = [];
+  private same = (a: DebtLinkKey) => (b: DebtLinkKey) =>
+    a.groupId === b.groupId && a.debtorId === b.debtorId && a.creditorId === b.creditorId;
+  async save(data: DebtLinkRecord, now: Date) {
+    const current = this.items.find(this.same(data));
+    const token = current && current.expiresAt > now ? current.token : data.token;
+    await this.remove(data);
+    const link = { ...data, token };
+    this.items.push(link);
+    return link;
+  }
+  async findByToken(token: string) {
+    return this.items.find((l) => l.token === token) ?? null;
+  }
+  async listActive(groupId: string, creditorId: string, now: Date) {
+    return this.items.filter(
+      (l) => l.groupId === groupId && l.creditorId === creditorId && l.expiresAt > now,
+    );
+  }
+  async remove(key: DebtLinkKey) {
+    this.items = this.items.filter((l) => !this.same(key)(l));
   }
 }

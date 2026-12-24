@@ -1,5 +1,6 @@
 import type { AxiosInstance } from 'axios';
 import type { CreateExpenseInput } from '@keepay/shared';
+import { IMAGE_UPLOAD, imageForm } from '@/shared/utils/imageForm';
 import type { Expense } from '../domain/entities/Expense';
 import type { ExpenseRepository } from '../domain/repositories/ExpenseRepository';
 
@@ -23,13 +24,11 @@ export class ExpenseRepositoryImpl implements ExpenseRepository {
     return this.http.get<Expense>(`/groups/${groupId}/expenses/${expenseId}`).then((r) => r.data);
   }
   async uploadBill(localUri: string) {
-    const form = new FormData();
-    // React Native nhận object {uri, name, type} làm file trong FormData.
-    form.append('file', { uri: localUri, name: 'bill.jpg', type: 'image/jpeg' } as unknown as Blob);
-    const res = await this.http.post<{ url: string }>('/uploads/bills', form, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-      timeout: 60_000,
-    });
+    const res = await this.http.post<{ url: string }>(
+      '/uploads/bills',
+      imageForm(localUri, 'bill.jpg'),
+      IMAGE_UPLOAD,
+    );
     return res.data.url;
   }
 }

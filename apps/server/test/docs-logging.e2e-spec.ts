@@ -5,6 +5,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
+import { loggedPath } from '../src/common/logging/request-logger';
 import { loadEnv } from '../src/config/env';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { UsersRepository } from '../src/modules/users/users.repository';
@@ -66,15 +67,17 @@ describe('Tài liệu API và log (e2e)', () => {
         expect([name, ok.length]).toEqual([name, 1]);
         if (ok[0] !== '204')
           expect([name, op.responses[ok[0]!]!.content]).toEqual([name, expect.any(Object)]);
-        if (['post', 'put', 'patch'].includes(method) && !/(confirm|reject)$/.test(path))
+        if (['post', 'put', 'patch'].includes(method) && !/(confirm|reject|accept)$/.test(path))
           expect([name, op.requestBody]).toEqual([name, expect.any(Object)]);
         if (!op.security) open.push(name);
       }
     expect(count).toBeGreaterThan(0);
     expect(open.sort()).toEqual([
       'GET /api/v1/health',
+      'POST /api/v1/auth/forgot-password',
       'POST /api/v1/auth/login',
       'POST /api/v1/auth/register',
+      'POST /api/v1/auth/reset-password',
     ]);
   });
 
@@ -104,6 +107,13 @@ describe('Tài liệu API và log (e2e)', () => {
 
     await http().get('/api/v1/users/me').set('Authorization', `Bearer ${res.body.accessToken}`);
     expect(await logged(/users\/me/)).toContain(`user=${res.body.user.id}`);
+  });
+
+  it('che tên ảnh và token link xem nợ', () => {
+    expect(loggedPath('/no/bi-mat?x=1')).toBe('/no/***');
+    expect(loggedPath('/NO/bi-mat')).toBe('/NO/***');
+    expect(loggedPath('/uploads/bills/a.jpg')).toBe('/uploads/***');
+    expect(loggedPath('/api/v1/groups')).toBe('/api/v1/groups');
   });
 
   it('không ghi log health', async () => {

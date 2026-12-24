@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { lockGroup } from '../../prisma/lock-group';
+import { lockGroup, lockOpenGroup } from '../../prisma/lock-group';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { GroupLedger } from '../settlements/settlements.types';
 import { readLedger } from '../settlements/read-ledger';
@@ -10,6 +10,7 @@ type GroupWithMembers = {
   id: string;
   name: string;
   createdById: string;
+  archivedAt: Date | null;
   members: { userId: string; leftAt: Date | null }[];
 };
 const toRecord = (g: GroupWithMembers): GroupRecord => ({
@@ -18,6 +19,7 @@ const toRecord = (g: GroupWithMembers): GroupRecord => ({
   createdById: g.createdById,
   memberIds: g.members.filter((m) => !m.leftAt).map((m) => m.userId),
   formerMemberIds: g.members.filter((m) => m.leftAt).map((m) => m.userId),
+  archivedAt: g.archivedAt,
 });
 
 @Injectable()
@@ -49,11 +51,27 @@ export class PrismaGroupsRepository extends GroupsRepository {
     return groups.map(toRecord);
   }
   async addMember(groupId: string, userId: string) {
-    await this.prisma.groupMember.upsert({
-      where: { groupId_userId: { groupId, userId } },
-      create: { groupId, userId },
-      update: { leftAt: null },
+    await this.prisma.$transaction(async (tx) => {
+      await lockOpenGroup(tx, groupId);
+      await tx.groupMember.upsert({
+        where: { groupId_userId: { groupId, userId } },
+        create: { groupId, userId },
+        update: { leftAt: null },
+      });
     });
+  }
+  async archive(groupId: string, assertAllowed: (ledger: GroupLedger) => void) {
+    await this.prisma.$transaction(async (tx) => {
+      const memberIds = await lockGroup(tx, groupId);
+      assertAllowed(await readLedger(tx, groupId, memberIds));
+      await tx.group.updateMany({
+        where: { id: groupId, archivedAt: null },
+        data: { archivedAt: new Date() },
+      });
+    });
+  }
+  async unarchive(groupId: string) {
+    await this.prisma.group.update({ where: { id: groupId }, data: { archivedAt: null } });
   }
   async rename(groupId: string, name: string) {
     await this.prisma.group.update({ where: { id: groupId }, data: { name } });
@@ -64,6 +82,24 @@ export class PrismaGroupsRepository extends GroupsRepository {
       assertAllowed(await readLedger(tx, groupId, memberIds));
       await tx.groupMember.update({
         where: { groupId_userId: { groupId, userId } },
+        data: { leftAt: new Date() },
+      });
+    });
+  }
+  async leaveAll(userId: string, assertAllowed: (ledger: GroupLedger, groupName: string) => void) {
+    await this.prisma.$transaction(async (tx) => {
+      // Khoá theo một thứ tự cố định để hai người cùng xoá tài khoản không khoá chéo nhau.
+      const groups = await tx.group.findMany({
+        where: { members: { some: { userId, leftAt: null } } },
+        select: { id: true, name: true },
+        orderBy: { id: 'asc' },
+      });
+      for (const g of groups) {
+        const memberIds = await lockGroup(tx, g.id);
+        assertAllowed(await readLedger(tx, g.id, memberIds), g.name);
+      }
+      await tx.groupMember.updateMany({
+        where: { userId, groupId: { in: groups.map((g) => g.id) } },
         data: { leftAt: new Date() },
       });
     });

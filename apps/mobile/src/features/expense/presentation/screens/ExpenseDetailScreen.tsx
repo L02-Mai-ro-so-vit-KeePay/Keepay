@@ -9,7 +9,7 @@ import type { Balances, GroupMember } from '@/features/group/domain/entities/Gro
 import { everyone } from '@/features/group/domain/membership';
 import type { PaymentQr } from '@/features/settlement/domain/entities/PaymentQr';
 import { BankInfoCard } from '@/features/settlement/presentation/components/BankInfoCard';
-import { PaymentQrCard } from '@/features/settlement/presentation/components/PaymentQrCard';
+import { PayByBank } from '@/features/settlement/presentation/components/PayByBank';
 import { receivedRoute } from '@/features/settlement/domain/receivedRoute';
 import {
   CancelReportSheet,
@@ -58,6 +58,7 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
   const [qr, setQr] = useState<PaymentQr | null>(null);
   const [bankMissing, setBankMissing] = useState(false);
   const [cancelling, setCancelling] = useState<CancelTarget | null>(null);
+  const [archived, setArchived] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [remind, setRemind] = useState<ReminderTarget | null>(null);
@@ -77,6 +78,7 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
         setExpense(e);
         setBalances(b);
         setMembers(everyone(g));
+        setArchived(!!g.archivedAt);
         setFormerIds(g.formerMembers.map((m) => m.id));
         const role = roleIn(e, meId, owedInGroup(b, meId));
         if (role.kind !== 'debtor' || role.remaining === 0) return;
@@ -165,7 +167,12 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
 
   const footer =
     role.kind === 'debtor' && role.remaining > 0 ? (
-      <Button icon="check" title="Tôi đã chuyển" onPress={() => setReportOpen(true)} />
+      <Button
+        variant={qr ? 'secondary' : 'primary'}
+        icon="check"
+        title="Tôi đã chuyển"
+        onPress={() => setReportOpen(true)}
+      />
     ) : undefined;
 
   return (
@@ -241,7 +248,7 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
           </Card>
         ) : qr ? (
           <>
-            <PaymentQrCard qr={qr} />
+            <PayByBank qr={qr} onTransferred={() => void report(qr.amount)} />
             <BankInfoCard recipient={qr.recipient} title={`Chuyển khoản cho ${payerName}`} />
           </>
         ) : null
@@ -310,7 +317,7 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
         </AppText>
       ) : null}
 
-      {role.kind !== 'payer' ? null : isExpenseLocked(expense.settlements) ? (
+      {role.kind !== 'payer' || archived ? null : isExpenseLocked(expense.settlements) ? (
         <AppText variant="caption" color={colors.textSecondary}>
           Đã có người báo chuyển hoặc đã trả nên không sửa, xoá khoản này được nữa.
         </AppText>

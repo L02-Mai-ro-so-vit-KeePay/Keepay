@@ -1,5 +1,4 @@
-import { formatCurrency, type BankAccountInput } from '@keepay/shared';
-import { bankNameOf } from '@/features/expense/domain/expenseRole';
+import { bankNameOf, formatCurrency, type BankAccountInput } from '@keepay/shared';
 
 /** Các lời nhắc soạn sẵn; `about` là tên khoản chi hoặc tên nhóm. */
 export function reminderTexts(amount: number, about: string): string[] {
@@ -11,8 +10,17 @@ export function reminderTexts(amount: number, about: string): string[] {
   ];
 }
 
-/** Lời nhắc kèm số tài khoản để người nhận chép và chuyển ngay. */
-export function composeReminder(text: string, bank: BankAccountInput | null): string {
-  if (!bank) return text;
-  return `${text}\n\n${bankNameOf(bank.bankBin)}: ${bank.accountNumber}\n${bank.accountHolder}`;
+/** Lời nhắc kèm link xem nợ và số tài khoản để người nhận chuyển ngay. */
+export function composeReminder(
+  text: string,
+  bank: BankAccountInput | null,
+  linkUrl: string | null = null,
+): string {
+  return [
+    text,
+    linkUrl && `Xem số tiền và mã QR: ${linkUrl}`,
+    bank && `${bankNameOf(bank.bankBin)}: ${bank.accountNumber}\n${bank.accountHolder}`,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
 }

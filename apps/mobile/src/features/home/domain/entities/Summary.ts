@@ -1,6 +1,8 @@
 export interface GroupSummary {
   id: string;
   name: string;
+  /** Nhóm đã lưu trữ luôn huề, nên không ảnh hưởng tổng nhận/trả. */
+  archived: boolean;
   memberCount: number;
   expenseCount: number;
   /** Dương = bạn được nhận, âm = bạn cần trả trong nhóm này. */
@@ -30,6 +32,9 @@ export interface PayAction {
 export interface Summary {
   toReceive: number;
   toPay: number;
+  unreadNotifications: number;
   groups: GroupSummary[];
+  /** Những người có trong `actions`. */
+  people: { id: string; displayName: string; avatarUrl: string | null }[];
   actions: { toConfirm: ConfirmAction[]; toPay: PayAction[] };
 }

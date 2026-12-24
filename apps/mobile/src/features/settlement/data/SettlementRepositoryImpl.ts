@@ -1,5 +1,6 @@
 import type { AxiosInstance } from 'axios';
 import type { CreateSettlementInput, PaymentQrInput } from '@keepay/shared';
+import type { DebtLink } from '../domain/entities/DebtLink';
 import type { PaymentQr } from '../domain/entities/PaymentQr';
 import type { Settlement } from '../domain/entities/Settlement';
 import type { SettlementRepository } from '../domain/repositories/SettlementRepository';
@@ -19,5 +20,16 @@ export class SettlementRepositoryImpl implements SettlementRepository {
   }
   async cancel(groupId: string, settlementId: string) {
     await this.http.delete(`/groups/${groupId}/settlements/${settlementId}`);
+  }
+  debtLinks(groupId: string) {
+    return this.http.get<DebtLink[]>(`/groups/${groupId}/debt-links`).then((r) => r.data);
+  }
+  createDebtLink(groupId: string, debtorId: string) {
+    return this.http
+      .post<DebtLink>(`/groups/${groupId}/debt-links`, { debtorId })
+      .then((r) => r.data);
+  }
+  async removeDebtLink(groupId: string, debtorId: string) {
+    await this.http.delete(`/groups/${groupId}/debt-links/${debtorId}`);
   }
 }

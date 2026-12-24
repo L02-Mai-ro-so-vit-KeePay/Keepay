@@ -1,5 +1,5 @@
 import { Feather } from '@expo/vector-icons';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { ActivityIndicator, Animated, Pressable, StyleSheet, View } from 'react-native';
 import { usePressScale } from '../motion/motion';
 import { colors, radius, size, space } from '../theme';
@@ -38,6 +38,8 @@ interface Props {
   onPress: () => void;
   variant?: ButtonVariant;
   icon?: ComponentProps<typeof Feather>['name'];
+  /** Hình thay cho icon, ví dụ logo ngân hàng. */
+  leading?: ReactNode;
   loading?: boolean;
   disabled?: boolean;
   compact?: boolean;
@@ -48,6 +50,7 @@ export function Button({
   onPress,
   variant = 'primary',
   icon,
+  leading,
   loading,
   disabled,
   compact,
@@ -79,7 +82,9 @@ export function Button({
             <ActivityIndicator color={p.fg} />
           ) : icon ? (
             <Feather name={icon} size={20} color={disabled ? colors.textSecondary : p.fg} />
-          ) : null}
+          ) : (
+            leading
+          )}
           <AppText
             variant={compact ? 'captionStrong' : 'button'}
             color={disabled ? colors.textSecondary : p.fg}

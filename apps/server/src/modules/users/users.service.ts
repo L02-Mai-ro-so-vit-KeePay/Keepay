@@ -14,6 +14,8 @@ export class UsersService {
       id: user.id,
       phone: user.phone,
       displayName: user.displayName,
+      avatarUrl: user.avatarUrl,
+      email: user.email,
       inviteCode: user.inviteCode,
       notificationsEnabled: user.notificationsEnabled,
       bankAccount,

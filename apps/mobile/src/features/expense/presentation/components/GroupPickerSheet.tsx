@@ -23,7 +23,7 @@ export function GroupPickerSheet({ visible, onClose, onPick, onCreateGroup }: Pr
   const { loading, error, run } = useAsyncAction();
 
   const reload = useCallback(
-    () => run(async () => setGroups(await container.group.list.execute())),
+    () => run(async () => setGroups(await container.group.listOpen.execute())),
     [run],
   );
   useEffect(() => {

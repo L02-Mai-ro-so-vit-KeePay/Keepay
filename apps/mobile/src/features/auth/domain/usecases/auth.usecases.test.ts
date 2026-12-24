@@ -1,13 +1,22 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AppError } from '@/core/error/AppError';
 import type { AuthRepository, SessionStore } from '../repositories/AuthRepository';
-import { LoginUseCase, RegisterUseCase, RestoreSessionUseCase } from './auth.usecases';
+import {
+  ChangePasswordUseCase,
+  ResetPasswordUseCase,
+  LoginUseCase,
+  RegisterUseCase,
+  RestoreSessionUseCase,
+} from './auth.usecases';
 
 const user = { id: 'u1', displayName: 'An' };
 function fakes(overrides: Partial<AuthRepository> = {}, hasSession = true) {
   const repo: AuthRepository = {
     login: vi.fn(async () => ({ accessToken: 'tok', user })),
     register: vi.fn(async () => ({ accessToken: 'tok2', user })),
+    forgotPassword: vi.fn(async () => {}),
+    resetPassword: vi.fn(async () => ({ accessToken: 'tok3', user })),
+    changePassword: vi.fn(async () => ({ accessToken: 'tok4', user })),
     me: vi.fn(async () => user),
     ...overrides,
   };
@@ -49,6 +58,43 @@ describe('RegisterUseCase', () => {
       }),
     ).rejects.toBeInstanceOf(AppError);
     expect(repo.register).not.toHaveBeenCalled();
+  });
+});
+
+describe('ChangePasswordUseCase', () => {
+  const input = { currentPassword: 'cu', newPassword: 'matkhaumoi', repeat: 'matkhaumoi' };
+  it('đổi xong thì lưu phiên mới, vì phiên cũ đã bị huỷ', async () => {
+    const { repo, store } = fakes();
+    await new ChangePasswordUseCase(repo, store).execute(input);
+    expect(repo.changePassword).toHaveBeenCalledWith({
+      currentPassword: 'cu',
+      newPassword: 'matkhaumoi',
+    });
+    expect(store.save).toHaveBeenCalledWith('tok4');
+  });
+  it('nhập lại không khớp thì không gọi API', async () => {
+    const { repo, store } = fakes();
+    await expect(
+      new ChangePasswordUseCase(repo, store).execute({ ...input, repeat: 'khac' }),
+    ).rejects.toThrow('chưa khớp');
+    expect(repo.changePassword).not.toHaveBeenCalled();
+  });
+});
+
+describe('ResetPasswordUseCase', () => {
+  it('chuẩn hoá số, lưu phiên mới; mã thiếu số bị chặn ở client', async () => {
+    const { repo, store } = fakes();
+    const reset = new ResetPasswordUseCase(repo, store);
+    await reset.execute({ phone: '+84 901 234 567', code: ' 012345 ', newPassword: 'matkhaumoi' });
+    expect(repo.resetPassword).toHaveBeenCalledWith({
+      phone: '0901234567',
+      code: '012345',
+      newPassword: 'matkhaumoi',
+    });
+    expect(store.save).toHaveBeenCalledWith('tok3');
+    await expect(
+      reset.execute({ phone: '0901234567', code: '123', newPassword: 'matkhaumoi' }),
+    ).rejects.toThrow('Mã gồm 6 chữ số');
   });
 });
 

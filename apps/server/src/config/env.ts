@@ -15,6 +15,9 @@ const envSchema = z
     PUBLIC_BASE_URL: z.string().url().optional(),
     /** Chỉ cần khi bật "enhanced push security" trên Expo; bỏ trống vẫn gửi được. */
     EXPO_ACCESS_TOKEN: z.string().min(1).optional(),
+    /** Khoá API của Brevo và địa chỉ gửi đã xác minh; thiếu thì production tắt quên mật khẩu và email khôi phục. */
+    BREVO_API_KEY: z.string().min(1).optional(),
+    MAIL_FROM: z.string().email().optional(),
     /** Header chứa IP thật do proxy đặt (Railway: x-real-ip). Chỉ đặt khi server chắc chắn chạy sau proxy đó. */
     CLIENT_IP_HEADER: z.string().min(1).optional(),
     /** Các origin web được gọi API, cách nhau bằng dấu phẩy. */

@@ -2,10 +2,18 @@ import { addMemberSchema, createGroupSchema, renameGroupSchema } from '@keepay/s
 import { parseOrThrow } from '@/core/validation/parseOrThrow';
 import type { GroupRepository } from '../repositories/GroupRepository';
 
-export class ListGroupsUseCase {
+/** Nhóm còn ghi được khoản chi, tức là chưa lưu trữ. */
+export class ListOpenGroupsUseCase {
   constructor(private readonly repo: GroupRepository) {}
-  execute() {
-    return this.repo.list();
+  async execute() {
+    return (await this.repo.list()).filter((g) => !g.archivedAt);
+  }
+}
+/** Chỉ lưu trữ được khi cả nhóm đã huề (server kiểm tra lại). */
+export class SetGroupArchivedUseCase {
+  constructor(private readonly repo: GroupRepository) {}
+  execute(groupId: string, archived: boolean) {
+    return this.repo.setArchived(groupId, archived);
   }
 }
 /** Nhóm tạo từ danh sách bạn bè; người tạo tự động là thành viên (server thêm). */

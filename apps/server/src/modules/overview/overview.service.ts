@@ -7,9 +7,11 @@ import {
 } from '../balances/debt-simplifier';
 import { ExpensesService } from '../expenses/expenses.service';
 import { GroupsService } from '../groups/groups.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { SettlementsService } from '../settlements/settlements.service';
 import { UsersService } from '../users/users.service';
-import { compareDesc, decodeCursor, encodeCursor } from './activity-cursor';
+import { toPublicUser } from '../users/users.types';
+import { compareDesc, decodeCursor, encodeCursor } from '../../common/paging/cursor';
 
 @Injectable()
 export class OverviewService {
@@ -18,6 +20,7 @@ export class OverviewService {
     private readonly expenses: ExpensesService,
     private readonly settlements: SettlementsService,
     private readonly users: UsersService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /**
@@ -61,14 +64,15 @@ export class OverviewService {
 
   /**
    * Trang chủ: tổng nhận/trả trên mọi nhóm và việc cần làm.
-   * Chỉ 3 truy vấn chính (nhóm, khoản chi, lần trả) + 1 truy vấn tên, dù có bao nhiêu nhóm.
+   * Số truy vấn cố định, dù có bao nhiêu nhóm.
    */
   async summary(userId: string) {
     const groups = await this.groups.listForUser(userId);
     const ids = groups.map((g) => g.id);
-    const [expenses, settlements] = await Promise.all([
+    const [expenses, settlements, unreadNotifications] = await Promise.all([
       this.expenses.listForGroups(ids),
       this.settlements.listForGroups(ids),
+      this.notifications.countUnread(userId),
     ]);
 
     let toReceive = 0;
@@ -94,6 +98,7 @@ export class OverviewService {
       return {
         id: g.id,
         name: g.name,
+        archived: !!g.archivedAt,
         memberCount: g.memberIds.length,
         expenseCount: ge.length,
         net: mine,
@@ -122,6 +127,8 @@ export class OverviewService {
     return {
       toReceive,
       toPay,
+      unreadNotifications,
+      people: people.map(toPublicUser),
       groups: groupRows,
       actions: {
         toConfirm: toConfirm.map((a) => ({

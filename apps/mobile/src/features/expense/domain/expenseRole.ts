@@ -1,4 +1,3 @@
-import { BANK_BINS } from '@keepay/shared';
 import type { Expense, ExpenseSettlement } from './entities/Expense';
 
 export type ExpenseRole =
@@ -42,8 +41,4 @@ export function roleIn(e: Expense, meId: string, owed: number): ExpenseRole {
     waiting,
     remaining: Math.max(0, Math.min(owed, mine.amount - total(sent('CONFIRMED')) - pending)),
   };
-}
-
-export function bankNameOf(bin: string): string {
-  return Object.values(BANK_BINS).find((b) => b.bin === bin)?.name ?? `Ngân hàng ${bin}`;
 }

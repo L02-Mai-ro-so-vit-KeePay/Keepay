@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
 import { useAppSelector } from '@/core/store/hooks';
+import { badgeText } from '@/features/notification/domain/usecases/notification.usecases';
 import { receivedRoute } from '@/features/settlement/domain/receivedRoute';
 import { AppText } from '@/shared/components/AppText';
 import { Avatar } from '@/shared/components/Avatar';
@@ -28,6 +29,7 @@ export function HomeScreen() {
   const router = useRouter();
   const user = useAppSelector((s) => s.auth.user);
   const [summary, setSummary] = useState<Summary | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
   const load = useAsyncAction();
   const confirm = useAsyncAction();
   const runLoad = load.run;
@@ -65,6 +67,9 @@ export function HomeScreen() {
   };
 
   const net = summary ? summary.toReceive - summary.toPay : 0;
+  const unread = summary?.unreadNotifications ?? 0;
+  const openGroups = summary?.groups.filter((g) => !g.archived) ?? [];
+  const archivedGroups = summary?.groups.filter((g) => g.archived) ?? [];
   const count = summary ? pendingCount(summary) : 0;
 
   return (
@@ -79,6 +84,20 @@ export function HomeScreen() {
             <AppText variant="title" color={colors.onBrand}>
               {user?.displayName}
             </AppText>
+          </View>
+          <View>
+            <IconButton
+              tone="brand"
+              accessibilityLabel={unread > 0 ? `Thông báo, ${unread} mới` : 'Thông báo'}
+              onPress={() => router.push('/notifications')}
+            >
+              <Feather name="bell" size={20} color={colors.onBrand} />
+            </IconButton>
+            {unread > 0 ? (
+              <View style={styles.badge} pointerEvents="none">
+                <AppText variant="microLabel">{badgeText(unread)}</AppText>
+              </View>
+            ) : null}
           </View>
           <IconButton
             tone="brand"
@@ -106,13 +125,13 @@ export function HomeScreen() {
             </AppText>
           </View>
         </View>
-        {summary && summary.groups.length > 0 ? (
+        {openGroups.length > 0 ? (
           <View style={styles.netRow}>
             <View style={styles.netPill}>
               <AppText variant="captionStrong">Ròng {formatSignedCurrency(net)}</AppText>
             </View>
             <AppText variant="caption" color={colors.positiveSoft}>
-              sau khi bù trừ {summary.groups.length} nhóm
+              sau khi bù trừ {openGroups.length} nhóm
             </AppText>
           </View>
         ) : null}
@@ -187,14 +206,14 @@ export function HomeScreen() {
             right={<Button compact title="Nhóm mới" onPress={() => router.push('/group/create')} />}
           />
         ) : null}
-        {summary && summary.groups.length === 0 ? (
+        {summary && openGroups.length === 0 ? (
           <EmptyState
             mood="nogroup"
-            title="Chưa có nhóm nào"
+            title={archivedGroups.length > 0 ? 'Không có nhóm đang mở' : 'Chưa có nhóm nào'}
             message="Kết bạn trước, rồi tạo nhóm để bắt đầu ghi khoản chi chung."
           />
         ) : null}
-        {summary?.groups.map((g) => (
+        {openGroups.map((g) => (
           <Card key={g.id} onPress={() => router.push(`/group/${g.id}`)}>
             <ListRow
               leading={<Avatar kind="group" id={g.id} name={g.name} />}
@@ -205,6 +224,29 @@ export function HomeScreen() {
             />
           </Card>
         ))}
+        {archivedGroups.length > 0 ? (
+          <Button
+            variant="ghost"
+            icon={showArchived ? 'chevron-up' : 'chevron-down'}
+            title={`Đã lưu trữ (${archivedGroups.length})`}
+            onPress={() => {
+              animateNextLayout();
+              setShowArchived((v) => !v);
+            }}
+          />
+        ) : null}
+        {showArchived
+          ? archivedGroups.map((g) => (
+              <Card key={g.id} onPress={() => router.push(`/group/${g.id}`)}>
+                <ListRow
+                  leading={<Avatar kind="group" id={g.id} name={g.name} />}
+                  title={g.name}
+                  subtitle={`${g.memberCount} người · ${g.expenseCount} khoản`}
+                  trailing={<Feather name="archive" size={20} color={colors.textSecondary} />}
+                />
+              </Card>
+            ))
+          : null}
       </View>
     </Screen>
   );
@@ -222,6 +264,18 @@ const styles = StyleSheet.create({
     gap: space.lg,
   },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  badge: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: space.xs,
+    borderRadius: radius.full,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   totals: { flexDirection: 'row', gap: space.md },
   totalCard: {
     flex: 1,

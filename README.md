@@ -138,7 +138,7 @@ packages/shared/src/
 ├── vietqr/
 │   ├── crc16.ts           CRC-16/CCITT-FALSE — thuật toán checksum bắt buộc của chuẩn EMVCo
 │   ├── text.ts             Bỏ dấu tiếng Việt (nội dung chuyển khoản phải là ASCII)
-│   ├── bank-bins.ts        Danh sách mã BIN ngân hàng (NAPAS) — rút gọn, cần đối chiếu lại khi lên production
+│   ├── banks.ts            Ngân hàng và ví nhận được VietQR (mã BIN, tên) — theo api.vietqr.io
 │   └── vietqr.builder.ts   buildVietQrPayload() — dựng chuỗi TLV theo chuẩn VietQR/EMVCo
 │                           parseTlv() / verifyVietQrPayload() — để test và debug
 ├── money/
@@ -179,20 +179,24 @@ apps/server/
 │   │   ├── decorators/         @CurrentUser() — lấy user đang đăng nhập trong controller
 │   │   └── pipes/               ZodValidationPipe — validate body bằng schema từ @keepay/shared
 │   └── modules/
-│       ├── auth/         register/login bằng số điện thoại, phát JWT (7 ngày), hash bằng bcrypt
+│       ├── auth/         register/login bằng số điện thoại, phát JWT (7 ngày), hash bằng bcrypt;
+│       │                    quên mật khẩu bằng mã 6 số gửi qua email
+│       ├── account/       đổi tên, ảnh đại diện, mật khẩu, email khôi phục; xoá tài khoản
+│       ├── mail/          gửi email qua HTTP API của Brevo
 │       ├── users/         hồ sơ cá nhân + tài khoản ngân hàng nhận tiền (dùng để sinh VietQR)
-│       ├── friends/        kết bạn bằng SĐT hoặc mã mời (QR / link keepay://invite/<mã>)
+│       ├── friends/        mời kết bạn bằng SĐT hoặc mã mời (QR / link keepay://invite/<mã>), chờ đồng ý
 │       ├── groups/         tạo nhóm từ bạn bè, thêm bạn, đổi tên, rời nhóm; phân quyền
 │       │                    "chỉ thành viên nhóm mới xem/sửa được" nằm ở requireMember()
 │       ├── expenses/       tạo khoản chi + splits trong 1 transaction (nested write của Prisma)
 │       ├── balances/       debt-simplifier.ts — thuật toán rút gọn nợ (greedy: ghép con nợ lớn
 │       │                    nhất với chủ nợ lớn nhất mỗi vòng) — có property-based test 200 vòng
 │       │                    ngẫu nhiên để đảm bảo số dư luôn về 0 sau khi áp dụng kết quả
+│       ├── debt-links/      link web xem nợ: người nhận tiền tạo, có hạn 7 ngày, tắt được
 │       ├── settlements/     ghi nhận đã thanh toán + sinh payload VietQR (đọc tài khoản ngân
 │       │                    hàng của người NHẬN). Người nợ báo chuyển → PENDING, người nhận
 │       │                    xác nhận → CONFIRMED; số dư chỉ trừ lần trả đã xác nhận
-│       ├── uploads/         nhận ảnh bill (≤ 5MB, kiểm tra chữ ký jpg/png/webp), lưu ở UPLOAD_DIR
-│       ├── notifications/   push qua Expo; lỗi gửi chỉ ghi log, không làm hỏng request
+│       ├── uploads/         nhận ảnh bill, lưu file (≤ 5MB, kiểm tra chữ ký jpg/png/webp), lưu ở UPLOAD_DIR
+│       ├── notifications/   danh sách thông báo trong app + push qua Expo; lỗi gửi chỉ ghi log, không làm hỏng request
 │       └── overview/        tổng quan trang chủ (/users/me/summary) + lịch sử nhóm phân trang
 └── test/
     ├── app.e2e-spec.ts       Test nguyên luồng qua HTTP thật (supertest), nhưng override Prisma
@@ -216,7 +220,12 @@ erDiagram
     User ||--o{ Settlement : "trả (from) / nhận (to)"
     Expense |o--o{ Settlement : "trả cho khoản"
     User ||--o{ Friendship : "kết bạn"
+    User ||--o{ FriendRequest : "mời (from) / được mời (to)"
+    User ||--o{ Notification : "nhận"
+    Group ||--o{ DebtLink : "link xem nợ"
+    User ||--o{ DebtLink : "người nợ / người nhận"
     User ||--o{ PushToken : "thiết bị"
+    User ||--o{ EmailCode : "mã 6 số"
 ```
 
 Toàn bộ số tiền lưu dạng **số nguyên VND** (không dùng float) để tránh sai số làm tròn khi chia.
@@ -234,14 +243,28 @@ Tất cả endpoint có prefix `/api/v1`. Route có 🔒 yêu cầu header `Auth
 | GET       | `/health`                                              | Kiểm tra server sống                                                                            |
 | POST      | `/auth/register`                                       | Đăng ký `{ phone, password, displayName }` → `{ accessToken, user }`                            |
 | POST      | `/auth/login`                                          | Đăng nhập `{ phone, password }`                                                                 |
+| POST      | `/auth/forgot-password`                                | Gửi mã 6 số tới email khôi phục `{ phone }`; luôn 204, không lộ số nào có tài khoản             |
+| POST      | `/auth/reset-password`                                 | Đặt lại mật khẩu `{ phone, code, newPassword }` → phiên mới, các phiên cũ hết hiệu lực          |
 | 🔒 GET    | `/users/me`                                            | Hồ sơ + tài khoản ngân hàng của chính mình                                                      |
+| 🔒 PATCH  | `/users/me`                                            | Đổi tên `{ displayName }`                                                                       |
+| 🔒 POST   | `/users/me/avatar`                                     | Đổi ảnh đại diện (multipart, field `file`); `DELETE` để bỏ ảnh                                  |
+| 🔒 POST   | `/users/me/password`                                   | Đổi mật khẩu `{ currentPassword, newPassword }` → phiên mới                                     |
+| 🔒 POST   | `/users/me/email`                                      | Gửi mã tới email khôi phục mới `{ email, password }`                                            |
+| 🔒 POST   | `/users/me/email/confirm`                              | Xác nhận email bằng `{ code }`                                                                  |
+| 🔒 POST   | `/users/me/delete`                                     | Xoá tài khoản `{ password }`; còn nợ ở nhóm nào thì 409                                         |
 | 🔒 PUT    | `/users/me/bank-account`                               | Lưu/cập nhật tài khoản nhận tiền (để sinh VietQR)                                               |
 | 🔒 PATCH  | `/users/me/settings`                                   | `{ notificationsEnabled }`                                                                      |
 | 🔒 POST   | `/users/me/push-tokens` (`/remove`)                    | Đăng ký / gỡ Expo push token `{ token }`                                                        |
 | 🔒 GET    | `/users/me/summary`                                    | Tổng cần nhận / cần trả, nhóm, việc cần xử lý (trang chủ)                                       |
 | 🔒 GET    | `/friends`                                             | Danh sách bạn bè                                                                                |
-| 🔒 POST   | `/friends`                                             | Kết bạn bằng `{ phone }`                                                                        |
-| 🔒 POST   | `/friends/invite`                                      | Kết bạn bằng mã mời `{ code }`                                                                  |
+| 🔒 DELETE | `/friends/:userId`                                     | Huỷ kết bạn; nhóm chung và khoản nợ giữ nguyên                                                  |
+| 🔒 POST   | `/friends/lookup`                                      | Xem người có `{ phone }` hoặc `{ code }` là ai, chưa gửi lời mời                                |
+| 🔒 GET    | `/friends/requests`                                    | Lời mời đang chờ → `{ incoming, outgoing }`                                                     |
+| 🔒 POST   | `/friends/requests`                                    | Gửi lời mời bằng `{ phone }` hoặc `{ code }`                                                    |
+| 🔒 POST   | `/friends/requests/:userId/accept`                     | Đồng ý lời mời                                                                                  |
+| 🔒 DELETE | `/friends/requests/:userId`                            | Từ chối hoặc thu hồi lời mời                                                                    |
+| 🔒 GET    | `/users/me/notifications`                              | Thông báo của tôi, phân trang `?limit=&cursor=`                                                 |
+| 🔒 POST   | `/users/me/notifications/read`                         | Đánh dấu đã xem tới thời điểm `{ until }`                                                       |
 | 🔒 POST   | `/uploads/bills`                                       | Tải ảnh bill (multipart, field `file`) → `{ url }`                                              |
 | 🔒 POST   | `/groups`                                              | Tạo nhóm (`{ name, memberIds }`)                                                                |
 | 🔒 GET    | `/groups`                                              | Danh sách nhóm mình tham gia                                                                    |
@@ -257,6 +280,11 @@ Tất cả endpoint có prefix `/api/v1`. Route có 🔒 yêu cầu header `Auth
 | 🔒 DELETE | `/groups/:groupId/expenses/:id`                        | Người trả hộ xoá khoản chi, cùng điều kiện như sửa                                              |
 | 🔒 GET    | `/groups/:groupId/balances`                            | `{ net, debts, payable, pending }` — `payable`: nợ còn phải chuyển sau khi trừ lần trả đang chờ |
 | 🔒 POST   | `/groups/:groupId/payment-qr`                          | Sinh payload VietQR (`{ toUserId, amount }`)                                                    |
+| 🔒 PUT    | `/groups/:groupId/archived`                            | Lưu trữ nhóm khi cả nhóm đã huề, hoặc mở lại: `{ archived }`                                    |
+| 🔒 GET    | `/groups/:groupId/debt-links`                          | Link xem nợ tôi đã gửi trong nhóm và còn dùng được                                              |
+| 🔒 POST   | `/groups/:groupId/debt-links`                          | Tạo hoặc gia hạn link 7 ngày cho người đang nợ tôi: `{ debtorId }` → `{ url }`                  |
+| 🔒 DELETE | `/groups/:groupId/debt-links/:debtorId`                | Tắt link                                                                                        |
+| GET       | `/no/:token` (không có `/api/v1`)                      | Trang web cho người nhận link: số tiền, mã QR, số tài khoản của người gửi                       |
 | 🔒 POST   | `/groups/:groupId/settlements`                         | Ghi nhận đã thanh toán (`{ fromUserId, toUserId, amount, expenseId? }`)                         |
 | 🔒 POST   | `/groups/:groupId/settlements/:id/confirm` (`/reject`) | Người nhận xác nhận / báo chưa nhận                                                             |
 | 🔒 DELETE | `/groups/:groupId/settlements/:id`                     | Người báo chuyển huỷ lần báo nhầm khi còn chờ xác nhận                                          |

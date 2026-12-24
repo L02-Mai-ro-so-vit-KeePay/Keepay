@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { SettlementStatus } from '@keepay/shared';
-import { lockGroup } from '../../prisma/lock-group';
+import { lockOpenGroup } from '../../prisma/lock-group';
 import { PrismaService } from '../../prisma/prisma.service';
-import type { PageCursor } from '../expenses/expenses.repository';
+import type { PageCursor } from '../../common/paging/cursor';
 import { readLedger } from './read-ledger';
 import { SettlementsRepository } from './settlements.repository';
 import type { GroupLedger, NewSettlement, SettlementRecord } from './settlements.types';
@@ -19,7 +19,7 @@ export class PrismaSettlementsRepository extends SettlementsRepository {
   ): Promise<SettlementRecord> {
     return this.prisma.$transaction(async (tx) => {
       // Khoá dòng nhóm: lần báo chuyển thứ hai phải chờ và sẽ thấy lần thứ nhất.
-      const memberIds = await lockGroup(tx, groupId);
+      const memberIds = await lockOpenGroup(tx, groupId);
       assertAllowed(await readLedger(tx, groupId, memberIds));
       return tx.settlement.create({ data: { groupId, ...data } });
     });

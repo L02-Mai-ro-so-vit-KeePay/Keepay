@@ -1,10 +1,10 @@
-import { BANK_BINS } from '@keepay/shared';
+import { BANKS } from '@keepay/shared';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { container } from '@/core/di/container';
+import { BankSelect } from '@/shared/bank/BankSelect';
 import { AppText } from '@/shared/components/AppText';
 import { Button } from '@/shared/components/Button';
-import { Chip, ChipGroup } from '@/shared/components/Chip';
 import { ErrorText, Screen } from '@/shared/components/Screen';
 import { SkeletonList } from '@/shared/components/Skeleton';
 import { TextField } from '@/shared/components/TextField';
@@ -12,8 +12,6 @@ import { showToast } from '@/shared/components/Toast';
 import { TopBar } from '@/shared/components/TopBar';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { colors } from '@/shared/theme';
-
-const banks = Object.values(BANK_BINS);
 
 /** Tài khoản ngân hàng dùng để tạo VietQR khi bạn bè trả tiền cho tôi. */
 export function BankAccountScreen() {
@@ -72,16 +70,7 @@ export function BankAccountScreen() {
       {load.loading ? <SkeletonList /> : null}
       {loaded ? (
         <>
-          <ChipGroup>
-            {banks.map((b) => (
-              <Chip
-                key={b.bin}
-                label={b.name}
-                selected={bankBin === b.bin}
-                onPress={() => setBankBin(b.bin)}
-              />
-            ))}
-          </ChipGroup>
+          <BankSelect banks={BANKS} value={bankBin} onChange={setBankBin} />
           <TextField
             label="Số tài khoản"
             value={accountNumber}

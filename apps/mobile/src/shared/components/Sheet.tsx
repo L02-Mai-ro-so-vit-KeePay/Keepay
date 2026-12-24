@@ -33,6 +33,9 @@ const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: 'flex-end' },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
   sheet: {
+    // Co lại khi bàn phím mở, để phần đầu bảng không bị đẩy khỏi màn hình.
+    flexShrink: 1,
+    maxHeight: '94%',
     backgroundColor: colors.canvas,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,

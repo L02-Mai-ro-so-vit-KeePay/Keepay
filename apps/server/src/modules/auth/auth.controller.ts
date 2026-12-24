@@ -1,10 +1,19 @@
 import { Controller, HttpCode, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { loginSchema, registerSchema, type LoginInput, type RegisterInput } from '@keepay/shared';
+import {
+  forgotPasswordSchema,
+  loginSchema,
+  registerSchema,
+  resetPasswordSchema,
+  type ForgotPasswordInput,
+  type LoginInput,
+  type RegisterInput,
+  type ResetPasswordInput,
+} from '@keepay/shared';
 import { Throttle } from '@nestjs/throttler';
 import { ClientIp } from '../../common/http/client-ip';
 import { sessionResult } from '../../common/openapi/responses';
-import { ApiResult, ZodBody } from '../../common/openapi/zod-openapi';
+import { ApiNoContent, ApiResult, ZodBody } from '../../common/openapi/zod-openapi';
 import { AuthService } from './auth.service';
 
 @ApiTags('Tài khoản')
@@ -36,5 +45,31 @@ export class AuthController {
     @ClientIp() ip: string,
   ) {
     return this.auth.login(body, ip);
+  }
+
+  @Throttle({ default: { ttl: 60 * 60_000, limit: 20 } })
+  @Post('forgot-password')
+  @HttpCode(204)
+  @ApiNoContent('Gửi mã đặt lại mật khẩu tới email khôi phục, nếu tài khoản có email')
+  forgotPassword(
+    @ZodBody(forgotPasswordSchema, { phone: '0901234567' }) body: ForgotPasswordInput,
+  ) {
+    return this.auth.forgotPassword(body.phone);
+  }
+
+  @Throttle({ default: { ttl: 15 * 60_000, limit: 30 } })
+  @Post('reset-password')
+  @HttpCode(200)
+  @ApiResult('Đặt lại mật khẩu bằng mã trong email rồi đăng nhập luôn', 200, sessionResult)
+  resetPassword(
+    @ZodBody(resetPasswordSchema, {
+      phone: '0901234567',
+      code: '123456',
+      newPassword: 'matkhaumoi456',
+    })
+    body: ResetPasswordInput,
+    @ClientIp() ip: string,
+  ) {
+    return this.auth.resetPassword(body, ip);
   }
 }

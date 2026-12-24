@@ -2,16 +2,15 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
-import { container } from '@/core/di/container';
+import { toErrorMessage } from '@/core/error/errorMessage';
 import { AppText } from '@/shared/components/AppText';
 import { Button } from '@/shared/components/Button';
 import { Card } from '@/shared/components/Card';
 import { ErrorText, Screen } from '@/shared/components/Screen';
 import { TextField } from '@/shared/components/TextField';
-import { showToast } from '@/shared/components/Toast';
 import { TopBar } from '@/shared/components/TopBar';
-import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { colors, radius, space } from '@/shared/theme';
+import { readInviteCode } from '../../domain/usecases/friend.usecases';
 
 /**
  * Giải thích trước khi xin quyền camera; bị từ chối thì vẫn nhập mã tay được,
@@ -21,19 +20,18 @@ export function ScanInviteScreen() {
   const router = useRouter();
   const [permission, requestPermission] = useCameraPermissions();
   const [manual, setManual] = useState('');
-  const { loading, error, run } = useAsyncAction();
-  // onBarcodeScanned bắn nhiều lần mỗi giây; khoá lại trong lúc đang gửi.
-  const busy = useRef(false);
+  const [error, setError] = useState<string | null>(null);
+  // onBarcodeScanned bắn nhiều lần mỗi giây; đọc được mã rồi thì bỏ qua các lần sau.
+  const done = useRef(false);
 
-  const accept = async (raw: string) => {
-    if (busy.current) return;
-    busy.current = true;
-    const friend = await run(() => container.friend.acceptInvite.execute(raw));
-    if (friend) {
-      showToast(`Đã kết bạn với ${friend.displayName}`);
-      router.back();
-    } else {
-      busy.current = false;
+  const open = (raw: string) => {
+    if (done.current) return;
+    try {
+      const code = readInviteCode(raw);
+      done.current = true;
+      router.replace(`/invite/${code}`);
+    } catch (e) {
+      setError(toErrorMessage(e));
     }
   };
 
@@ -46,7 +44,7 @@ export function ScanInviteScreen() {
             style={StyleSheet.absoluteFill}
             facing="back"
             barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-            onBarcodeScanned={({ data }) => void accept(data)}
+            onBarcodeScanned={({ data }) => open(data)}
           />
         </View>
       ) : (
@@ -81,10 +79,11 @@ export function ScanInviteScreen() {
         placeholder="VD: 3F9A2C1B"
       />
       <Button
-        title="Kết bạn"
+        title="Tìm"
+        icon="search"
         variant="secondary"
-        loading={loading}
-        onPress={() => void accept(manual)}
+        disabled={!manual.trim()}
+        onPress={() => open(manual)}
       />
     </Screen>
   );
