@@ -23,8 +23,9 @@ export class ExpoPushSender extends PushSender {
       const tickets = await this.post(chunk);
       // Vé trả về cùng thứ tự với tin gửi đi.
       tickets.forEach((t, idx) => {
-        if (t.status === 'error' && t.details?.error === 'DeviceNotRegistered')
-          invalidTokens.push(chunk[idx]!.to);
+        if (t.status !== 'error') return;
+        if (t.details?.error === 'DeviceNotRegistered') invalidTokens.push(chunk[idx]!.to);
+        else this.logger.warn(`Expo từ chối tin push: ${t.details?.error ?? 'unknown'}`);
       });
     }
     return { invalidTokens };
