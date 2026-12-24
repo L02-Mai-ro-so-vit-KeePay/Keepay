@@ -40,7 +40,12 @@ import {
   SaveBankAccountUseCase,
   UpdateSettingsUseCase,
 } from '@/features/profile/domain/usecases/profile.usecases';
+import { PayingBankStoreImpl } from '@/features/settlement/data/PayingBankStoreImpl';
 import { SettlementRepositoryImpl } from '@/features/settlement/data/SettlementRepositoryImpl';
+import {
+  GetPayingBankUseCase,
+  SavePayingBankUseCase,
+} from '@/features/settlement/domain/usecases/payingBank.usecases';
 import {
   GetPaymentQrUseCase,
   RecordSettlementUseCase,
@@ -58,6 +63,7 @@ const authRepo = new AuthRepositoryImpl(httpClient);
 const groupRepo = new GroupRepositoryImpl(httpClient);
 const expenseRepo = new ExpenseRepositoryImpl(httpClient);
 const settlementRepo = new SettlementRepositoryImpl(httpClient);
+const payingBankStore = new PayingBankStoreImpl();
 const profileRepo = new ProfileRepositoryImpl(httpClient);
 const friendRepo = new FriendRepositoryImpl(httpClient);
 const summaryRepo = new SummaryRepositoryImpl(httpClient);
@@ -101,6 +107,8 @@ export const container = {
     record: new RecordSettlementUseCase(settlementRepo),
     respond: new RespondSettlementUseCase(settlementRepo),
     cancel: new CancelSettlementUseCase(settlementRepo),
+    payingBank: new GetPayingBankUseCase(payingBankStore, profileRepo),
+    savePayingBank: new SavePayingBankUseCase(payingBankStore),
   },
   profile: {
     get: new GetProfileUseCase(profileRepo),
