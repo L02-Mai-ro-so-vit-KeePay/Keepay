@@ -123,6 +123,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
       {tab === 'debts' && balances ? (
         <DebtsTab
           groupId={groupId}
+          groupName={detail?.name ?? ''}
           meId={meId}
           balances={balances}
           nameOf={nameOf}

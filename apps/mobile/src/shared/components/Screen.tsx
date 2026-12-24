@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useIsFocused } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, space } from '../theme';
 import { Banner } from './Banner';
@@ -16,6 +18,10 @@ interface Props {
   bleed?: boolean;
   /** Màn hình trong tab: chừa chỗ cho thanh điều hướng nổi. */
   tabBarSpace?: boolean;
+  /** Màn có đầu trang xanh: tô xanh cả vùng status bar và đổi chữ status bar sang sáng. */
+  brandTop?: boolean;
+  /** Cả màn nền xanh, cho màn báo thành công. */
+  brand?: boolean;
 }
 
 export function Screen({
@@ -26,12 +32,19 @@ export function Screen({
   onRefresh,
   bleed,
   tabBarSpace,
+  brandTop,
+  brand,
 }: Props) {
+  const focused = useIsFocused();
   return (
-    <SafeAreaView style={styles.root} edges={tabBarSpace ? ['top'] : ['top', 'bottom']}>
+    <SafeAreaView
+      style={[styles.root, (brandTop || brand) && styles.brandTop]}
+      edges={tabBarSpace ? ['top'] : ['top', 'bottom']}
+    >
+      {(brandTop || brand) && focused ? <StatusBar style="light" /> : null}
       {header}
       <ScrollView
-        style={styles.root}
+        style={[styles.root, brand && styles.brandTop]}
         contentContainerStyle={[
           styles.content,
           bleed && styles.bleed,
@@ -57,6 +70,7 @@ export function ErrorText({ message }: { message?: string | null }) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
   content: { padding: space.screen, gap: space.lg, paddingBottom: space.xxl },
+  brandTop: { backgroundColor: colors.brand },
   bleed: { paddingHorizontal: 0, paddingTop: 0 },
   tabBar: { paddingBottom: 120 },
   footer: { paddingHorizontal: space.screen, paddingVertical: space.md, gap: space.sm },

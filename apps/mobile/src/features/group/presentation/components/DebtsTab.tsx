@@ -1,5 +1,11 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { container } from '@/core/di/container';
+import { receivedRoute } from '@/features/settlement/domain/receivedRoute';
+import {
+  ReminderSheet,
+  type ReminderTarget,
+} from '@/features/settlement/presentation/components/ReminderSheet';
 import { AppText } from '@/shared/components/AppText';
 import { Avatar } from '@/shared/components/Avatar';
 import { Button } from '@/shared/components/Button';
@@ -11,6 +17,7 @@ import { SectionHeader } from '@/shared/components/SectionHeader';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { showToast } from '@/shared/components/Toast';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
+import { hapticSuccess } from '@/shared/motion/haptics';
 import { colors } from '@/shared/theme';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
 import { timeAgo } from '@/shared/utils/timeAgo';
@@ -18,6 +25,7 @@ import type { Balances } from '../../domain/entities/Group';
 
 interface Props {
   groupId: string;
+  groupName: string;
   meId: string;
   balances: Balances;
   nameOf: (id: string) => string;
@@ -25,15 +33,22 @@ interface Props {
 }
 
 /** Công nợ đã rút gọn + các lần trả đang chờ người nhận xác nhận. */
-export function DebtsTab({ groupId, meId, balances, nameOf, onChanged }: Props) {
+export function DebtsTab({ groupId, groupName, meId, balances, nameOf, onChanged }: Props) {
   const router = useRouter();
+  const [remind, setRemind] = useState<ReminderTarget | null>(null);
   const { loading, error, run } = useAsyncAction();
   const who = (id: string) => (id === meId ? 'Bạn' : nameOf(id));
 
   const respond = async (settlementId: string, action: 'confirm' | 'reject') => {
-    const ok = await run(() => container.settlement.respond.execute(groupId, settlementId, action));
-    if (ok) {
-      showToast(action === 'confirm' ? 'Đã xác nhận nhận tiền' : 'Đã báo chưa nhận được tiền');
+    const done = await run(() =>
+      container.settlement.respond.execute(groupId, settlementId, action),
+    );
+    if (!done) return;
+    if (action === 'confirm') {
+      hapticSuccess();
+      router.push(receivedRoute(groupId, done));
+    } else {
+      showToast('Đã báo chưa nhận được tiền');
       onChanged();
     }
   };
@@ -107,6 +122,20 @@ export function DebtsTab({ groupId, meId, balances, nameOf, onChanged }: Props) 
                       )
                     }
                   />
+                ) : d.toUserId === meId ? (
+                  <Button
+                    compact
+                    variant="accent"
+                    title="Nhắc khéo"
+                    onPress={() =>
+                      setRemind({
+                        userId: d.fromUserId,
+                        name: nameOf(d.fromUserId),
+                        amount: d.amount,
+                        about: groupName,
+                      })
+                    }
+                  />
                 ) : undefined
               }
             />
@@ -125,6 +154,7 @@ export function DebtsTab({ groupId, meId, balances, nameOf, onChanged }: Props) 
           onPress={() => router.push(`/group/${groupId}/share`)}
         />
       ) : null}
+      <ReminderSheet target={remind} onClose={() => setRemind(null)} />
     </>
   );
 }

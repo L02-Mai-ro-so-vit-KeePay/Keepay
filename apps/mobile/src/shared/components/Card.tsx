@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Animated, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { usePressScale } from '../motion/motion';
 import { colors, radius, shadow, space } from '../theme';
 
 interface Props {
@@ -20,6 +21,7 @@ const bg = {
 
 /** Thẻ nội dung bo 24. Có onPress thì cả thẻ là một vùng chạm. */
 export function Card({ children, onPress, tone = 'surface', style, accessibilityLabel }: Props) {
+  const press = usePressScale(0.98);
   const base = [
     styles.card,
     { backgroundColor: bg[tone] },
@@ -32,9 +34,13 @@ export function Card({ children, onPress, tone = 'surface', style, accessibility
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      style={({ pressed }) => [...base, pressed && { opacity: 0.85 }]}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
+      style={({ pressed }) => pressed && { opacity: 0.85 }}
     >
-      {children}
+      <Animated.View style={[...base, { transform: [{ scale: press.scale }] }]}>
+        {children}
+      </Animated.View>
     </Pressable>
   );
 }

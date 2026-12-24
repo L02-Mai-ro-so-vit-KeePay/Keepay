@@ -3,8 +3,9 @@ import type { Expense } from '@/features/expense/domain/entities/Expense';
 import { AppText } from '@/shared/components/AppText';
 import { Avatar } from '@/shared/components/Avatar';
 import { Card } from '@/shared/components/Card';
+import { ProgressBar } from '@/shared/components/ProgressBar';
 import { StatusBadge } from '@/shared/components/StatusBadge';
-import { colors, radius, space } from '@/shared/theme';
+import { colors, space } from '@/shared/theme';
 import { formatCurrency, formatSignedCurrency } from '@/shared/utils/formatCurrency';
 import { shortDate } from '@/shared/utils/timeAgo';
 import { viewExpense } from '../../domain/expenseView';
@@ -48,9 +49,7 @@ export function ExpenseCard({ expense: e, meId, payerName, onPress }: Props) {
         </View>
       </View>
       <View style={styles.bottom}>
-        <View style={styles.track}>
-          <View style={[styles.fill, { width: `${Math.round(v.ratio * 100)}%` }]} />
-        </View>
+        <ProgressBar value={v.ratio} />
         <StatusBadge label={v.badge.label} tone={v.badge.tone} />
       </View>
     </Card>
@@ -62,6 +61,4 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   right: { alignItems: 'flex-end' },
   bottom: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.md },
-  track: { flex: 1, height: 6, borderRadius: radius.full, backgroundColor: colors.subtle },
-  fill: { height: 6, borderRadius: radius.full, backgroundColor: colors.brand },
 });

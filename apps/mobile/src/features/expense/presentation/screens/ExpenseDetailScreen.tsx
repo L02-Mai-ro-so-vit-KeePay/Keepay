@@ -1,36 +1,36 @@
+import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Image, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
 import { useAppSelector } from '@/core/store/hooks';
-import type { GroupMember } from '@/features/group/domain/entities/Group';
+import type { Balances, GroupMember } from '@/features/group/domain/entities/Group';
 import type { PaymentQr } from '@/features/settlement/domain/entities/PaymentQr';
 import { BankInfoCard } from '@/features/settlement/presentation/components/BankInfoCard';
+import { receivedRoute } from '@/features/settlement/domain/receivedRoute';
+import {
+  ReminderSheet,
+  type ReminderTarget,
+} from '@/features/settlement/presentation/components/ReminderSheet';
 import { ReportPaidSheet } from '@/features/settlement/presentation/components/ReportPaidSheet';
 import { AppText } from '@/shared/components/AppText';
-import { Avatar } from '@/shared/components/Avatar';
 import { Button } from '@/shared/components/Button';
 import { Card } from '@/shared/components/Card';
-import { ListRow } from '@/shared/components/ListRow';
 import { ErrorText, Screen } from '@/shared/components/Screen';
 import { SkeletonList } from '@/shared/components/Skeleton';
-import { StatusBadge } from '@/shared/components/StatusBadge';
 import { TopBar } from '@/shared/components/TopBar';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
+import { hapticSuccess } from '@/shared/motion/haptics';
 import { colors, radius, space } from '@/shared/theme';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
 import { shortDate } from '@/shared/utils/timeAgo';
 import type { Expense } from '../../domain/entities/Expense';
 import { roleIn } from '../../domain/expenseRole';
+import { isEvenSplit } from '../../domain/expenseStats';
 import { applyGroupOffset, owedInGroup } from '../../domain/groupOffset';
-
-const splitBadge = {
-  payer: { label: 'Người trả', tone: 'neutral' },
-  paid: { label: 'Đã trả', tone: 'done' },
-  offset: { label: 'Đã bù trừ', tone: 'done' },
-  pending: { label: 'Chờ xác nhận', tone: 'pending' },
-  unpaid: { label: 'Chưa trả', tone: 'rejected' },
-} as const;
+import { DebtorSummaryCard } from '../components/DebtorSummaryCard';
+import { ParticipantCard } from '../components/ParticipantCard';
+import { PayerSummaryCard } from '../components/PayerSummaryCard';
 
 interface Props {
   groupId: string;
@@ -42,11 +42,12 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
   const router = useRouter();
   const meId = useAppSelector((s) => s.auth.user?.id) ?? '';
   const [expense, setExpense] = useState<Expense | null>(null);
-  const [owed, setOwed] = useState(0);
+  const [balances, setBalances] = useState<Balances | null>(null);
   const [members, setMembers] = useState<GroupMember[]>([]);
   const [recipient, setRecipient] = useState<PaymentQr['recipient'] | null>(null);
   const [bankMissing, setBankMissing] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [remind, setRemind] = useState<ReminderTarget | null>(null);
   const [billOpen, setBillOpen] = useState(false);
   const load = useAsyncAction();
   const act = useAsyncAction();
@@ -54,17 +55,16 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
   const refresh = useCallback(
     () =>
       load.run(async () => {
-        const [raw, g, balances] = await Promise.all([
+        const [raw, g, b] = await Promise.all([
           container.expense.get.execute(groupId, expenseId),
           container.group.detail.execute(groupId),
           container.group.balances.execute(groupId),
         ]);
-        const e = applyGroupOffset(raw, balances);
-        const myOwed = owedInGroup(balances, meId);
+        const e = applyGroupOffset(raw, b);
         setExpense(e);
-        setOwed(myOwed);
+        setBalances(b);
         setMembers(g.members);
-        const role = roleIn(e, meId, myOwed);
+        const role = roleIn(e, meId, owedInGroup(b, meId));
         if (role.kind !== 'debtor' || role.remaining === 0) return;
         // Lấy thông tin ngân hàng của người trả hộ qua API QR; lỗi = họ chưa thêm tài khoản.
         try {
@@ -90,16 +90,25 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
   const nameOf = (id: string) =>
     id === meId ? 'Bạn' : (members.find((m) => m.id === id)?.displayName ?? '…');
 
-  if (!expense)
+  if (!expense || !balances)
     return (
       <Screen header={<TopBar title="Khoản chi" />}>
         {load.loading ? <SkeletonList /> : <ErrorText message={load.error} />}
       </Screen>
     );
 
-  const role = roleIn(expense, meId, owed);
+  const role = roleIn(expense, meId, owedInGroup(balances, meId));
   const payerName = nameOf(expense.paidById);
   const myStatus = expense.splits.find((s) => s.userId === meId)?.status;
+  const due = role.kind === 'debtor' && role.remaining > 0;
+  const title =
+    role.kind === 'payer' ? 'Khoản chi của bạn' : due ? 'Khoản chi cần trả' : 'Chi tiết khoản chi';
+  const paidAtOf = (userId: string) =>
+    expense.settlements
+      .filter((x) => x.fromUserId === userId && x.status === 'CONFIRMED')
+      .map((x) => x.createdAt)
+      .sort()
+      .at(-1);
 
   const report = async (amount: number) => {
     const ok = await act.run(() =>
@@ -111,13 +120,20 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
       }),
     );
     if (ok) {
+      hapticSuccess();
       setReportOpen(false);
       void refresh();
     }
   };
   const respond = async (settlementId: string, action: 'confirm' | 'reject') => {
-    if (await act.run(() => container.settlement.respond.execute(groupId, settlementId, action)))
-      void refresh();
+    const done = await act.run(() =>
+      container.settlement.respond.execute(groupId, settlementId, action),
+    );
+    if (!done) return;
+    if (action === 'confirm') {
+      hapticSuccess();
+      router.push(receivedRoute(groupId, done));
+    } else void refresh();
   };
 
   const footer =
@@ -125,7 +141,7 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
       <>
         <Button
           variant="action"
-          icon="maximize"
+          icon="arrow-right"
           title={`Trả ${formatCurrency(role.remaining)} ngay`}
           disabled={bankMissing}
           onPress={() =>
@@ -134,39 +150,54 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
             )
           }
         />
-        <Button variant="secondary" title="Tôi đã chuyển" onPress={() => setReportOpen(true)} />
+        <Button
+          variant="secondary"
+          icon="check"
+          title="Tôi đã chuyển"
+          onPress={() => setReportOpen(true)}
+        />
       </>
     ) : undefined;
 
   return (
     <Screen
-      header={<TopBar title={expense.description} />}
+      header={<TopBar title={title} />}
       footer={footer}
       refreshing={load.loading}
       onRefresh={() => void refresh()}
     >
-      <Card tone={role.kind === 'debtor' && role.remaining > 0 ? 'negative' : 'positive'}>
-        <AppText variant="caption" color={colors.textSecondary}>
-          {role.kind === 'debtor'
-            ? role.remaining > 0
-              ? `Bạn cần trả ${payerName}`
-              : role.pending > 0
-                ? `Đang chờ ${payerName} xác nhận`
-                : myStatus === 'pending'
-                  ? 'Đang chờ xác nhận trong công nợ nhóm'
-                  : myStatus === 'offset'
-                    ? 'Đã bù trừ trong công nợ nhóm'
-                    : 'Bạn đã trả xong'
-            : `${payerName} đã trả · ${shortDate(expense.createdAt)}`}
-        </AppText>
-        <AppText variant="amountL">
-          {formatCurrency(role.kind === 'debtor' ? role.remaining || role.share : expense.amount)}
-        </AppText>
-        <AppText variant="caption" color={colors.textSecondary}>
-          Tổng {formatCurrency(expense.amount)} · {expense.progress.paid}/{expense.progress.total}{' '}
-          người đã trả
-        </AppText>
-      </Card>
+      {role.kind === 'payer' ? (
+        <PayerSummaryCard expense={expense} />
+      ) : (
+        <DebtorSummaryCard
+          expense={expense}
+          payerName={payerName}
+          due={due}
+          caption={
+            role.kind === 'viewer'
+              ? 'Bạn không có phần trong khoản này'
+              : due
+                ? 'Bạn cần trả'
+                : role.pending > 0
+                  ? `Đang chờ ${payerName} xác nhận`
+                  : myStatus === 'pending'
+                    ? 'Đang chờ xác nhận trong công nợ nhóm'
+                    : myStatus === 'offset'
+                      ? 'Đã bù trừ trong công nợ nhóm'
+                      : 'Bạn đã trả xong'
+          }
+          amount={role.kind === 'debtor' ? role.remaining || role.share : expense.amount}
+          badge={
+            role.kind === 'viewer'
+              ? undefined
+              : due
+                ? { label: 'Chưa trả', tone: 'rejected' }
+                : role.pending > 0 || myStatus === 'pending'
+                  ? { label: 'Chờ xác nhận', tone: 'pending' }
+                  : { label: myStatus === 'offset' ? 'Đã bù trừ' : 'Đã trả', tone: 'done' }
+          }
+        />
+      )}
 
       <ErrorText message={load.error ?? act.error} />
 
@@ -177,12 +208,13 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
         >
           <View style={styles.billRow}>
             <Image source={{ uri: expense.billImageUrl }} style={styles.billThumb} />
-            <AppText variant="bodyStrong" style={styles.flex}>
-              Bill {payerName} đính kèm
-            </AppText>
-            <AppText variant="captionStrong" color={colors.brand}>
-              Xem
-            </AppText>
+            <View style={styles.flex}>
+              <AppText variant="bodyStrong">Bill {payerName} đính kèm</AppText>
+              <AppText variant="caption" color={colors.textSecondary}>
+                Chạm để xem ảnh
+              </AppText>
+            </View>
+            <Feather name="chevron-right" size={20} color={colors.textSecondary} />
           </View>
         </Card>
       ) : null}
@@ -196,61 +228,51 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
             </AppText>
           </Card>
         ) : recipient ? (
-          <>
-            <BankInfoCard recipient={recipient} />
-            <AppText variant="caption" color={colors.textSecondary} align="center">
-              Bấm “Trả ngay” để mở mã VietQR đã điền sẵn số tiền.
-            </AppText>
-          </>
+          <BankInfoCard
+            recipient={recipient}
+            title={`Chuyển khoản cho ${payerName}`}
+            hint="Bấm nút trả bên dưới để mở mã VietQR đã điền sẵn số tiền."
+          />
         ) : null
       ) : null}
 
-      {role.kind === 'payer' && role.toConfirm.length > 0 ? (
-        <>
-          <AppText variant="h3">Cần bạn xác nhận</AppText>
-          {role.toConfirm.map((s) => (
-            <Card key={s.id} tone="accent">
-              <ListRow
-                leading={<Avatar id={s.fromUserId} name={nameOf(s.fromUserId)} />}
-                title={`${nameOf(s.fromUserId)} báo đã chuyển`}
-                subtitle={`${formatCurrency(s.amount)} · ${shortDate(s.createdAt)}`}
-              />
-              <View style={styles.actions}>
-                <View style={styles.flex}>
-                  <Button
-                    compact
-                    variant="secondary"
-                    title="Chưa nhận"
-                    disabled={act.loading}
-                    onPress={() => void respond(s.id, 'reject')}
-                  />
-                </View>
-                <View style={styles.flex}>
-                  <Button
-                    compact
-                    title="Đã nhận"
-                    loading={act.loading}
-                    onPress={() => void respond(s.id, 'confirm')}
-                  />
-                </View>
-              </View>
-            </Card>
+      <AppText variant="h3">{role.kind === 'payer' ? 'Ai đã trả' : 'Phần của từng người'}</AppText>
+      <View style={styles.list}>
+        {expense.splits
+          .filter((s) => role.kind !== 'payer' || s.userId !== meId)
+          .map((s) => (
+            <ParticipantCard
+              key={s.userId}
+              userId={s.userId}
+              name={nameOf(s.userId)}
+              amount={s.amount}
+              status={s.status}
+              paidAt={s.status === 'paid' ? paidAtOf(s.userId) : undefined}
+              toConfirm={
+                role.kind === 'payer' ? role.toConfirm.filter((x) => x.fromUserId === s.userId) : []
+              }
+              busy={act.loading}
+              onRespond={(id, action) => void respond(id, action)}
+              onRemind={
+                role.kind === 'payer' && s.status === 'unpaid'
+                  ? () =>
+                      setRemind({
+                        userId: s.userId,
+                        name: nameOf(s.userId),
+                        amount: Math.min(s.amount - s.paidAmount, owedInGroup(balances, s.userId)),
+                        about: expense.description,
+                      })
+                  : undefined
+              }
+            />
           ))}
-        </>
+      </View>
+      {role.kind === 'payer' ? (
+        <AppText variant="caption" color={colors.textSecondary}>
+          {isEvenSplit(expense) ? 'Chia đều' : 'Chia riêng từng người'} · {expense.splits.length}{' '}
+          người · {shortDate(expense.createdAt)}
+        </AppText>
       ) : null}
-
-      <AppText variant="h3">Phần của từng người</AppText>
-      <Card>
-        {expense.splits.map((s) => (
-          <ListRow
-            key={s.userId}
-            leading={<Avatar id={s.userId} name={nameOf(s.userId)} size={36} />}
-            title={nameOf(s.userId)}
-            subtitle={formatCurrency(s.amount)}
-            trailing={<StatusBadge {...splitBadge[s.status]} />}
-          />
-        ))}
-      </Card>
 
       <Modal
         visible={billOpen}
@@ -273,6 +295,8 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
         </Pressable>
       </Modal>
 
+      <ReminderSheet target={remind} onClose={() => setRemind(null)} />
+
       <ReportPaidSheet
         visible={reportOpen}
         remaining={role.kind === 'debtor' ? role.remaining : 0}
@@ -290,7 +314,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   billRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   billThumb: { width: 48, height: 48, borderRadius: radius.sm, backgroundColor: colors.subtle },
-  actions: { flexDirection: 'row', gap: space.sm },
+  list: { gap: space.sm },
   viewer: { flex: 1, backgroundColor: colors.ink, justifyContent: 'center' },
   full: { width: '100%', height: '80%' },
 });
