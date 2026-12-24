@@ -54,8 +54,9 @@ cứng vào APK lúc build, nên đổi domain thì phải build lại.
 
 ## Kiểm tra giới hạn đăng nhập sau khi deploy
 
-Server giới hạn theo IP lấy từ header `X-Real-IP` của Railway. Tài liệu Railway không nói rõ người dùng có giả được
-header này không, nên thử một lần sau khi deploy: chạy lệnh dưới 6 lần, mỗi lần đổi số ở `X-Real-IP`.
+Server giới hạn theo IP lấy từ header `X-Real-IP` của Railway. Đã thử ngày 24/12/2026: Railway ghi đè header này nên
+người dùng không giả được. Tài liệu Railway không cam kết điều đó, nên thử lại nếu đổi nền tảng hoặc đổi domain: chạy
+lệnh dưới 6 lần, mỗi lần đổi số ở `X-Real-IP`.
 
 ```bash
 curl -i -X POST https://<domain>/api/v1/auth/login -H "Content-Type: application/json" -H "X-Real-IP: 9.9.9.1" -d '{"phone":"0999999999","password":"sai-mat-khau"}'
