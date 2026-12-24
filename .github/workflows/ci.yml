@@ -32,3 +32,25 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  server-image:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: keepay
+          POSTGRES_PASSWORD: keepay
+          POSTGRES_DB: keepay
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U keepay" --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f apps/server/Dockerfile -t keepay-server .
+      - name: Chạy migration và gọi health
+        run: |
+          docker run -d --name server --network host \
+            -e DATABASE_URL=postgresql://keepay:keepay@localhost:5432/keepay \
+            -e JWT_SECRET=ci-only-secret-not-for-production-use keepay-server
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors http://localhost:3000/api/v1/health || { docker logs server; exit 1; }
