@@ -13,15 +13,17 @@ import { IconButton } from '@/shared/components/IconButton';
 import { ListRow } from '@/shared/components/ListRow';
 import { ErrorText, Screen } from '@/shared/components/Screen';
 import { SearchField } from '@/shared/components/SearchField';
-import { Sheet } from '@/shared/components/Sheet';
 import { SkeletonList } from '@/shared/components/Skeleton';
 import { showToast } from '@/shared/components/Toast';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { colors, space } from '@/shared/theme';
 import type { Friend } from '../../domain/entities/Friend';
 import type { FriendDebt, FriendDebtGroup } from '../../domain/entities/FriendDebt';
+import type { FriendRequests } from '../../domain/entities/FriendRequest';
 import { filterFriends, type FriendFilter } from '../../domain/friendDebts';
 import { AddFriendSheet } from '../components/AddFriendSheet';
+import { FriendRequestList } from '../components/FriendRequestList';
+import { FriendSheet } from '../components/FriendSheet';
 
 const filters: { value: FriendFilter; label: string }[] = [
   { value: 'all', label: 'Tất cả' },
@@ -49,6 +51,7 @@ export function FriendsScreen() {
   const [friends, setFriends] = useState<Friend[] | null>(null);
   /** null = chưa tải được công nợ: không hiện số để khỏi báo nhầm là hết nợ. */
   const [debts, setDebts] = useState<Record<string, FriendDebt> | null>(null);
+  const [requests, setRequests] = useState<FriendRequests>({ incoming: [], outgoing: [] });
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<FriendFilter>('all');
   const [adding, setAdding] = useState(false);
@@ -59,7 +62,12 @@ export function FriendsScreen() {
   const reload = useCallback(
     () =>
       runLoad(async () => {
-        setFriends(await container.friend.list.execute());
+        const [list, pending] = await Promise.all([
+          container.friend.list.execute(),
+          container.friend.requests.execute(),
+        ]);
+        setFriends(list);
+        setRequests(pending);
         setDebts(await container.friend.debts.execute(meId));
       }),
     [runLoad, meId],
@@ -77,13 +85,7 @@ export function FriendsScreen() {
       router.push(`/group/${g.groupId}/settle?toUserId=${friendId}&amount=${-g.amount}`);
     else router.push(`/group/${g.groupId}`);
   };
-  const openFriend = (f: Friend, debt: FriendDebt) => {
-    if (debt.groups.length === 1) openGroupDebt(f.id, debt.groups[0]!, debt.pending);
-    else setPicking(f);
-  };
-
   const shown = friends ? filterFriends(friends, debts ?? {}, query, filter) : [];
-  const pickedDebt = picking ? debts?.[picking.id] : undefined;
 
   return (
     <Screen tabBarSpace refreshing={load.loading && !!friends} onRefresh={() => void reload()}>
@@ -95,6 +97,7 @@ export function FriendsScreen() {
       </View>
 
       <ErrorText message={load.error} onRetry={() => void reload()} />
+      <FriendRequestList requests={requests} onChanged={() => void reload()} />
       {!friends && load.loading ? <SkeletonList /> : null}
       {friends && friends.length === 0 ? (
         <EmptyState
@@ -127,7 +130,7 @@ export function FriendsScreen() {
                 <Card
                   key={f.id}
                   style={styles.item}
-                  onPress={debt ? () => openFriend(f, debt) : undefined}
+                  onPress={() => setPicking(f)}
                   accessibilityLabel={`${f.displayName}, ${debts ? debtLine(f.displayName, debt) : f.phone}`}
                 >
                   <ListRow
@@ -151,33 +154,22 @@ export function FriendsScreen() {
 
       <AddFriendSheet
         visible={adding}
-        onClose={() => setAdding(false)}
-        onAdded={(friend) => {
+        onClose={() => {
           setAdding(false);
-          showToast(`Đã kết bạn với ${friend.displayName}`);
           void reload();
         }}
       />
-      <Sheet
-        visible={!!picking}
+      <FriendSheet
+        friend={picking}
+        debt={picking ? debts?.[picking.id] : undefined}
         onClose={() => setPicking(null)}
-        title={`Bạn và ${picking?.displayName ?? ''}`}
-      >
-        {picking && pickedDebt
-          ? pickedDebt.groups.map((g) => (
-              <Card
-                key={g.groupId}
-                onPress={() => openGroupDebt(picking.id, g, pickedDebt.pending)}
-              >
-                <ListRow
-                  title={g.groupName}
-                  amount={g.amount}
-                  amountCaption={g.amount < 0 && !pickedDebt.pending ? 'Trả ngay' : 'Xem nhóm'}
-                />
-              </Card>
-            ))
-          : null}
-      </Sheet>
+        onOpenDebt={openGroupDebt}
+        onUnfriended={(friend) => {
+          setPicking(null);
+          showToast(`Đã huỷ kết bạn với ${friend.displayName}`);
+          void reload();
+        }}
+      />
     </Screen>
   );
 }

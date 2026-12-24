@@ -3,7 +3,8 @@ import type { Prisma } from '@prisma/client';
 import type { CreateExpenseInput } from '@keepay/shared';
 import { lockGroup } from '../../prisma/lock-group';
 import { PrismaService } from '../../prisma/prisma.service';
-import { ExpensesRepository, type PageCursor } from './expenses.repository';
+import type { PageCursor } from '../../common/paging/cursor';
+import { ExpensesRepository } from './expenses.repository';
 import type { ExpenseRecord, ExpenseSettlementRecord } from './expenses.types';
 
 const include = {

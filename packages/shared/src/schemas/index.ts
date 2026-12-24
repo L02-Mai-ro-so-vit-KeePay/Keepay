@@ -97,8 +97,6 @@ export const createSettlementSchema = z.object({
 /** Chỉ thêm được bạn bè vào nhóm, nên client gửi id lấy từ danh sách bạn. */
 export const addMemberSchema = z.object({ userId: z.string().min(1) });
 
-export const addFriendSchema = z.object({ phone: phoneSchema });
-
 /** Mã mời in hoa, không phân biệt hoa thường khi nhập tay. */
 export const inviteCodeSchema = z.object({
   code: z
@@ -107,6 +105,9 @@ export const inviteCodeSchema = z.object({
     .toUpperCase()
     .regex(/^[A-Z0-9]{6,12}$/, 'Mã mời không hợp lệ'),
 });
+
+/** Người muốn kết bạn: tìm theo số điện thoại hoặc theo mã mời (QR, link). */
+export const friendTargetSchema = z.union([z.object({ phone: phoneSchema }), inviteCodeSchema]);
 
 /** Link mời dạng keepay://invite/<code>; QR kết bạn mã hoá chính link này. */
 export const INVITE_LINK_PREFIX = 'keepay://invite/';
@@ -137,6 +138,14 @@ export const activityQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(ACTIVITY_PAGE_MAX).default(20),
 });
 
+/** `until` là thời điểm của thông báo mới nhất mà người dùng đã thấy. */
+export const readNotificationsSchema = z.object({
+  until: z
+    .string()
+    .datetime()
+    .transform((v) => new Date(v)),
+});
+
 export const paymentQrSchema = z.object({
   toUserId: z.string().min(1),
   amount: vnd,
@@ -145,8 +154,8 @@ export const paymentQrSchema = z.object({
 });
 
 export type AddMemberInput = z.infer<typeof addMemberSchema>;
-export type AddFriendInput = z.infer<typeof addFriendSchema>;
-export type InviteCodeInput = z.infer<typeof inviteCodeSchema>;
+export type FriendTargetInput = z.infer<typeof friendTargetSchema>;
+export type ReadNotificationsInput = z.infer<typeof readNotificationsSchema>;
 export type PaymentQrInput = z.infer<typeof paymentQrSchema>;
 export type ActivityQuery = z.infer<typeof activityQuerySchema>;
 export type UserSettingsInput = z.infer<typeof userSettingsSchema>;

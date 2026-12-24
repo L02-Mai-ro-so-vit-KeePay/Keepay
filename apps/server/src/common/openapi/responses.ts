@@ -1,5 +1,6 @@
 import { SETTLEMENT_STATUSES } from '@keepay/shared';
 import { z } from 'zod';
+import { FRIEND_RELATIONS } from '../../modules/friends/friends.types';
 
 const id = z.string();
 const money = z.number().int().describe('Số tiền VND');
@@ -24,6 +25,13 @@ export const profileResult = person.extend({
   bankAccount: bankAccountResult.nullable(),
 });
 export const friendResult = person.extend({ phone: z.string() });
+export const friendCandidateResult = person.extend({
+  relation: z.enum(FRIEND_RELATIONS).describe('outgoing: tôi đã mời; incoming: họ đã mời tôi'),
+});
+export const friendRequestsResult = z.object({
+  incoming: z.array(person),
+  outgoing: z.array(person),
+});
 
 export const groupResult = z.object({
   id,
@@ -102,10 +110,25 @@ export const activityResult = z.object({
   nextCursor: z.string().nullable().describe('Gửi lại ở query cursor để lấy trang sau'),
 });
 
+export const notificationsResult = z.object({
+  items: z.array(
+    z.object({
+      id,
+      title: z.string(),
+      body: z.string(),
+      data: z.record(z.string()).describe('Cho app biết mở màn nào, giống data của push'),
+      readAt: z.date().nullable(),
+      createdAt: z.date(),
+    }),
+  ),
+  nextCursor: z.string().nullable(),
+});
+
 const action = z.object({ groupId: id, groupName: z.string(), amount: money });
 export const summaryResult = z.object({
   toReceive: money,
   toPay: money,
+  unreadNotifications: z.number().int(),
   people: z.array(person).describe('Những người có trong actions'),
   groups: z.array(
     z.object({

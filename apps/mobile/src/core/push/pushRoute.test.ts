@@ -10,6 +10,10 @@ describe('routeForPush', () => {
   it('chỉ có nhóm thì mở nhóm', () => {
     expect(routeForPush({ type: 'settlement', groupId: 'g' })).toBe('/group/g');
   });
+  it('lời mời kết bạn và lời đồng ý thì mở tab Bạn bè', () => {
+    expect(routeForPush({ type: 'friend_request' })).toBe('/friends');
+    expect(routeForPush({ type: 'friend_accepted' })).toBe('/friends');
+  });
   it('dữ liệu lạ thì không điều hướng', () => {
     for (const d of [null, undefined, 'x', {}, { groupId: 1 }, { groupId: '' }])
       expect(routeForPush(d)).toBeNull();

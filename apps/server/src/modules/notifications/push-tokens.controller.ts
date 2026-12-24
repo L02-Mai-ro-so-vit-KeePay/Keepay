@@ -2,7 +2,6 @@ import { Controller, HttpCode, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { pushTokenSchema, type PushTokenInput } from '@keepay/shared';
 import { CurrentUser, type AuthUser } from '../../common/decorators/current-user.decorator';
-import {} from '../../common/openapi/responses';
 import { ApiNoContent, RequireAuth, ZodBody } from '../../common/openapi/zod-openapi';
 import { NotificationsService } from './notifications.service';
 

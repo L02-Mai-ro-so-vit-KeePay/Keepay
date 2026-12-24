@@ -1,11 +1,6 @@
+import type { PageCursor } from '../../common/paging/cursor';
 import type { CreateExpenseInput } from '@keepay/shared';
 import type { ExpenseRecord } from './expenses.types';
-
-/** Vị trí trong danh sách xếp theo (createdAt, id) giảm dần. */
-export interface PageCursor {
-  createdAt: Date;
-  id: string;
-}
 
 export abstract class ExpensesRepository {
   /**

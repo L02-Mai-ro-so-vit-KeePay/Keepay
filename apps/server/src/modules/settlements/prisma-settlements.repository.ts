@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { SettlementStatus } from '@keepay/shared';
 import { lockGroup } from '../../prisma/lock-group';
 import { PrismaService } from '../../prisma/prisma.service';
-import type { PageCursor } from '../expenses/expenses.repository';
+import type { PageCursor } from '../../common/paging/cursor';
 import { readLedger } from './read-ledger';
 import { SettlementsRepository } from './settlements.repository';
 import type { GroupLedger, NewSettlement, SettlementRecord } from './settlements.types';

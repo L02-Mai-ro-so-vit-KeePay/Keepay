@@ -1,9 +1,10 @@
-import { addFriendSchema, parseInviteCode } from '@keepay/shared';
+import { parseInviteCode, phoneSchema, type FriendTargetInput } from '@keepay/shared';
 import { AppError } from '@/core/error/AppError';
 import { parseOrThrow } from '@/core/validation/parseOrThrow';
 import type { GroupRepository } from '@/features/group/domain/repositories/GroupRepository';
 import type { SummaryRepository } from '@/features/home/domain/repositories/SummaryRepository';
 import { friendDebtsOf } from '../friendDebts';
+import type { FoundPerson } from '../entities/FriendRequest';
 import type { FriendRepository } from '../repositories/FriendRepository';
 
 export class ListFriendsUseCase {
@@ -13,20 +14,62 @@ export class ListFriendsUseCase {
   }
 }
 
-export class AddFriendByPhoneUseCase {
+/** Tìm rồi cho xem là ai; chỉ gửi lời mời khi người dùng bấm. */
+export class FindByPhoneUseCase {
   constructor(private readonly repo: FriendRepository) {}
-  execute(phone: string) {
-    return this.repo.addByPhone(parseOrThrow(addFriendSchema, { phone }).phone);
+  async execute(rawPhone: string): Promise<FoundPerson> {
+    const target = { phone: parseOrThrow(phoneSchema, rawPhone) };
+    return { target, candidate: await this.repo.lookup(target) };
   }
 }
 
-/** Nhận nội dung QR/link/mã gõ tay; chỉ gọi API khi đúng định dạng mã mời KeePay. */
-export class AcceptInviteUseCase {
+/** Đọc mã từ nội dung QR, link hoặc mã gõ tay. */
+export function readInviteCode(raw: string): string {
+  const code = parseInviteCode(raw);
+  if (!code) throw new AppError('Đây không phải mã mời KeePay');
+  return code;
+}
+
+export class FindByInviteUseCase {
   constructor(private readonly repo: FriendRepository) {}
-  execute(raw: string) {
-    const code = parseInviteCode(raw);
-    if (!code) throw new AppError('Đây không phải mã mời KeePay');
-    return this.repo.acceptInvite(code);
+  async execute(raw: string): Promise<FoundPerson> {
+    const target = { code: readInviteCode(raw) };
+    return { target, candidate: await this.repo.lookup(target) };
+  }
+}
+
+export class ListFriendRequestsUseCase {
+  constructor(private readonly repo: FriendRepository) {}
+  execute() {
+    return this.repo.requests();
+  }
+}
+
+export class SendFriendRequestUseCase {
+  constructor(private readonly repo: FriendRepository) {}
+  execute(target: FriendTargetInput) {
+    return this.repo.sendRequest(target);
+  }
+}
+
+export class AcceptFriendRequestUseCase {
+  constructor(private readonly repo: FriendRepository) {}
+  execute(userId: string) {
+    return this.repo.acceptRequest(userId);
+  }
+}
+
+export class RemoveFriendRequestUseCase {
+  constructor(private readonly repo: FriendRepository) {}
+  execute(userId: string) {
+    return this.repo.removeRequest(userId);
+  }
+}
+
+export class UnfriendUseCase {
+  constructor(private readonly repo: FriendRepository) {}
+  execute(userId: string) {
+    return this.repo.unfriend(userId);
   }
 }
 

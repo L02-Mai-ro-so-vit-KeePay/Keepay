@@ -1,10 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import type { BankAccountInput, CreateExpenseInput, SettlementStatus } from '@keepay/shared';
-import {
-  ExpensesRepository,
-  type PageCursor,
-} from '../../src/modules/expenses/expenses.repository';
+import type { PageCursor } from '../../src/common/paging/cursor';
+import { ExpensesRepository } from '../../src/modules/expenses/expenses.repository';
 import { FriendsRepository } from '../../src/modules/friends/friends.repository';
+import { toFriend, type RequestOutcome } from '../../src/modules/friends/friends.types';
 import type { ExpenseRecord } from '../../src/modules/expenses/expenses.types';
 import { GroupsRepository } from '../../src/modules/groups/groups.repository';
 import type { GroupRecord } from '../../src/modules/groups/groups.types';
@@ -14,6 +13,11 @@ import type {
   NewSettlement,
   SettlementRecord,
 } from '../../src/modules/settlements/settlements.types';
+import {
+  NotificationsRepository,
+  type NewNotification,
+  type NotificationRecord,
+} from '../../src/modules/notifications/notifications.repository';
 import { PushSender, type PushMessage } from '../../src/modules/notifications/push-sender';
 import { PushTokensRepository } from '../../src/modules/notifications/push-tokens.repository';
 import {
@@ -309,14 +313,85 @@ export class InMemoryFriendsRepository extends FriendsRepository {
       .filter((p) => p.startsWith(`${userId}>`))
       .map((p) => p.split('>')[1]!);
     const users = await this.users.findManyByIds(ids);
-    return users.map((u) => ({ ...toPublicUser(u), phone: u.phone }));
+    return users.map(toFriend);
   }
   async filterFriendIds(userId: string, candidateIds: string[]) {
     return candidateIds.filter((id) => this.pairs.has(`${userId}>${id}`));
   }
-  async addPair(userId: string, friendId: string) {
-    this.pairs.add(`${userId}>${friendId}`);
-    this.pairs.add(`${friendId}>${userId}`);
+  /** Mới gửi nằm cuối. */
+  private pending = new Set<string>();
+  async relation(userId: string, otherId: string) {
+    if (userId === otherId) return 'self';
+    if (this.pairs.has(`${userId}>${otherId}`)) return 'friend';
+    if (this.pending.has(`${userId}>${otherId}`)) return 'outgoing';
+    return this.pending.has(`${otherId}>${userId}`) ? 'incoming' : 'none';
+  }
+  async requests(userId: string) {
+    const all = [...this.pending].reverse().map((p) => p.split('>') as [string, string]);
+    const people = async (ids: string[]) => {
+      const users = await this.users.findManyByIds(ids);
+      return ids.map((id) => toPublicUser(users.find((u) => u.id === id)!));
+    };
+    return {
+      incoming: await people(all.filter(([, to]) => to === userId).map(([from]) => from)),
+      outgoing: await people(all.filter(([from]) => from === userId).map(([, to]) => to)),
+    };
+  }
+  async request(from: string, to: string): Promise<RequestOutcome> {
+    const relation = await this.relation(from, to);
+    if (relation === 'friend') return 'already-friends';
+    if (relation === 'outgoing') return 'already-sent';
+    if (relation === 'incoming') {
+      await this.accept(from, to);
+      return 'accepted';
+    }
+    this.pending.add(`${from}>${to}`);
+    return 'sent';
+  }
+  async accept(userId: string, from: string) {
+    if (!this.pending.delete(`${from}>${userId}`)) return false;
+    this.pairs.add(`${userId}>${from}`);
+    this.pairs.add(`${from}>${userId}`);
+    return true;
+  }
+  async removeRequest(userId: string, otherId: string) {
+    this.pending.delete(`${userId}>${otherId}`);
+    this.pending.delete(`${otherId}>${userId}`);
+  }
+  async unfriend(userId: string, friendId: string) {
+    this.pairs.delete(`${userId}>${friendId}`);
+    this.pairs.delete(`${friendId}>${userId}`);
+  }
+}
+
+@Injectable()
+export class InMemoryNotificationsRepository extends NotificationsRepository {
+  items: (NotificationRecord & { userId: string })[] = [];
+  async createMany(items: NewNotification[]) {
+    for (const n of items)
+      this.items.push({ ...n, id: nextId('notice'), readAt: null, createdAt: new Date() });
+  }
+  async page(userId: string, before: PageCursor | null, take: number) {
+    return this.items
+      .filter((n) => n.userId === userId)
+      .filter(after(before))
+      .sort(byNewest)
+      .slice(0, take)
+      .map(({ id, title, body, data, readAt, createdAt }) => ({
+        id,
+        title,
+        body,
+        data,
+        readAt,
+        createdAt,
+      }));
+  }
+  async countUnread(userId: string) {
+    return this.items.filter((n) => n.userId === userId && !n.readAt).length;
+  }
+  async markRead(userId: string, until: Date) {
+    for (const n of this.items)
+      if (n.userId === userId && !n.readAt && n.createdAt <= until) n.readAt = new Date();
   }
 }
 
