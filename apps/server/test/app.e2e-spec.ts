@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { ThrottlerStorage } from '@nestjs/throttler';
 import request from 'supertest';
 import { parseTlv, verifyVietQrPayload } from '@keepay/shared';
 import { AppModule } from '../src/app.module';
@@ -56,6 +57,17 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PrismaService)
       .useValue({})
+      // Mọi test gọi từ một IP nên tắt giới hạn ở đây; security.e2e-spec.ts kiểm tra phần đó.
+      .overrideProvider(ThrottlerStorage)
+      .useValue({
+        increment: () =>
+          Promise.resolve({
+            totalHits: 0,
+            timeToExpire: 0,
+            isBlocked: false,
+            timeToBlockExpire: 0,
+          }),
+      })
       .overrideProvider(UsersRepository)
       .useClass(InMemoryUsersRepository)
       .overrideProvider(PushTokensRepository)
