@@ -14,7 +14,7 @@ import { colors, space } from '@/shared/theme';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
 import type { PaymentQr } from '../../domain/entities/PaymentQr';
 import { BankInfoCard } from '../components/BankInfoCard';
-import { PaymentQrCard } from '../components/PaymentQrCard';
+import { PayByBank } from '../components/PayByBank';
 
 interface Props {
   groupId: string;
@@ -61,10 +61,11 @@ export function PaymentQrScreen({ groupId, toUserId, amount, expenseId }: Props)
 
   return (
     <Screen
-      header={<TopBar title="Quét mã để trả" />}
+      header={<TopBar title="Trả tiền" />}
       footer={
         qr ? (
           <Button
+            variant="secondary"
             title="Tôi đã chuyển tiền"
             loading={confirm.loading}
             onPress={() => void markPaid()}
@@ -87,7 +88,7 @@ export function PaymentQrScreen({ groupId, toUserId, amount, expenseId }: Props)
       {!qr && load.loading ? <SkeletonList /> : null}
       {qr ? (
         <>
-          <PaymentQrCard qr={qr} />
+          <PayByBank qr={qr} onTransferred={() => void markPaid()} />
           <BankInfoCard recipient={qr.recipient} />
           <AppText variant="caption" color={colors.textSecondary} align="center">
             Chuyển xong, bấm “Tôi đã chuyển tiền” để người nhận xác nhận.

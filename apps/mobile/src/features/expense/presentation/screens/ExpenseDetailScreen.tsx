@@ -9,7 +9,7 @@ import type { Balances, GroupMember } from '@/features/group/domain/entities/Gro
 import { everyone } from '@/features/group/domain/membership';
 import type { PaymentQr } from '@/features/settlement/domain/entities/PaymentQr';
 import { BankInfoCard } from '@/features/settlement/presentation/components/BankInfoCard';
-import { PaymentQrCard } from '@/features/settlement/presentation/components/PaymentQrCard';
+import { PayByBank } from '@/features/settlement/presentation/components/PayByBank';
 import { receivedRoute } from '@/features/settlement/domain/receivedRoute';
 import {
   CancelReportSheet,
@@ -165,7 +165,12 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
 
   const footer =
     role.kind === 'debtor' && role.remaining > 0 ? (
-      <Button icon="check" title="Tôi đã chuyển" onPress={() => setReportOpen(true)} />
+      <Button
+        variant={qr ? 'secondary' : 'primary'}
+        icon="check"
+        title="Tôi đã chuyển"
+        onPress={() => setReportOpen(true)}
+      />
     ) : undefined;
 
   return (
@@ -241,7 +246,7 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
           </Card>
         ) : qr ? (
           <>
-            <PaymentQrCard qr={qr} />
+            <PayByBank qr={qr} onTransferred={() => void report(qr.amount)} />
             <BankInfoCard recipient={qr.recipient} title={`Chuyển khoản cho ${payerName}`} />
           </>
         ) : null
