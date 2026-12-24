@@ -39,11 +39,14 @@ export const groupResult = z.object({
   createdById: id,
   memberIds: z.array(id),
   formerMemberIds: z.array(id),
+  archivedAt: z.date().nullable().describe('Có giá trị = đã lưu trữ, chỉ xem'),
 });
 export const groupDetailResult = groupResult.extend({
   members: z.array(person),
   formerMembers: z.array(person),
 });
+
+export const debtLinkResult = z.object({ debtorId: id, url: z.string(), expiresAt: z.date() });
 
 export const settlementResult = debt.extend({
   id,
@@ -134,6 +137,7 @@ export const summaryResult = z.object({
     z.object({
       id,
       name: z.string(),
+      archived: z.boolean(),
       memberCount: z.number().int(),
       expenseCount: z.number().int(),
       net: money,

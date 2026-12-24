@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Balances } from './entities/Group';
-import { everyone, leaveBlocker } from './membership';
+import { canArchive, everyone, leaveBlocker } from './membership';
 
 const balances = (over: Partial<Balances> = {}): Balances => ({
   net: {},
@@ -16,6 +16,12 @@ const pending = (fromUserId: string, toUserId: string) => ({
   amount: 10,
   expenseId: null,
   createdAt: '2026-12-24T00:00:00.000Z',
+});
+
+it('canArchive: chỉ khi cả nhóm đã huề và không còn lần chuyển đang chờ', () => {
+  expect(canArchive(balances({ net: { me: 0, a: 0 } }))).toBe(true);
+  expect(canArchive(balances({ net: { me: 0, a: 5, b: -5 } }))).toBe(false);
+  expect(canArchive(balances({ pending: [pending('a', 'b')] }))).toBe(false);
 });
 
 describe('leaveBlocker', () => {
@@ -44,6 +50,7 @@ it('everyone gồm cả người đã rời', () => {
     name: 'Nhóm',
     createdById: 'a',
     memberIds: ['a'],
+    archivedAt: null,
     members: [{ id: 'a', displayName: 'An', avatarUrl: null }],
     formerMembers: [{ id: 'b', displayName: 'Ben', avatarUrl: null }],
   };

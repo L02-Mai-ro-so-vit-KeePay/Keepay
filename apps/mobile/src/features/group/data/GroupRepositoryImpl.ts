@@ -24,6 +24,11 @@ export class GroupRepositoryImpl implements GroupRepository {
       .patch<GroupDetail>(`/groups/${groupId}`, { name })
       .then((r) => this.withPhotos(r.data));
   }
+  setArchived(groupId: string, archived: boolean) {
+    return this.http
+      .put<GroupDetail>(`/groups/${groupId}/archived`, { archived })
+      .then((r) => this.withPhotos(r.data));
+  }
   async leave(groupId: string) {
     await this.http.delete(`/groups/${groupId}/members/me`);
   }

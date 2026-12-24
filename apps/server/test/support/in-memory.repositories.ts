@@ -1,6 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import type { BankAccountInput, CreateExpenseInput, SettlementStatus } from '@keepay/shared';
+import { assertNotArchived } from '../../src/prisma/lock-group';
 import type { PageCursor } from '../../src/common/paging/cursor';
+import {
+  DebtLinksRepository,
+  type DebtLinkKey,
+  type DebtLinkRecord,
+} from '../../src/modules/debt-links/debt-links.repository';
 import { ExpensesRepository } from '../../src/modules/expenses/expenses.repository';
 import { FriendsRepository } from '../../src/modules/friends/friends.repository';
 import { toFriend, type RequestOutcome } from '../../src/modules/friends/friends.types';
@@ -54,6 +60,7 @@ const settlementStore: SettlementRecord[] = [];
 const expenseStore: ExpenseRecord[] = [];
 const groupStore: GroupRecord[] = [];
 const memberIdsOf = (groupId: string) => groupStore.find((g) => g.id === groupId)?.memberIds ?? [];
+const assertOpen = (groupId: string) => assertNotArchived(groupStore.find((g) => g.id === groupId));
 const ledgerOf = (groupId: string): GroupLedger => ({
   memberIds: memberIdsOf(groupId),
   expenses: expenseStore.filter((e) => e.groupId === groupId),
@@ -126,7 +133,7 @@ export class InMemoryUsersRepository extends UsersRepository {
 export class InMemoryGroupsRepository extends GroupsRepository {
   groups = groupStore;
   async create(data: { name: string; createdById: string; memberIds: string[] }) {
-    const g = { id: nextId('group'), ...data, formerMemberIds: [] };
+    const g = { id: nextId('group'), ...data, formerMemberIds: [], archivedAt: null };
     this.groups.push(g);
     return g;
   }
@@ -136,7 +143,15 @@ export class InMemoryGroupsRepository extends GroupsRepository {
   async listForUser(userId: string) {
     return this.groups.filter((g) => g.memberIds.includes(userId));
   }
+  async archive(groupId: string, assertAllowed: (ledger: GroupLedger) => void) {
+    assertAllowed(ledgerOf(groupId));
+    this.groups.find((g) => g.id === groupId)!.archivedAt ??= new Date();
+  }
+  async unarchive(groupId: string) {
+    this.groups.find((g) => g.id === groupId)!.archivedAt = null;
+  }
   async addMember(groupId: string, userId: string) {
+    assertOpen(groupId);
     const g = this.groups.find((x) => x.id === groupId);
     if (!g || g.memberIds.includes(userId)) return;
     g.memberIds.push(userId);
@@ -168,6 +183,7 @@ export class InMemoryExpensesRepository extends ExpensesRepository {
     data: CreateExpenseInput,
     assertAllowed: (memberIds: string[]) => void,
   ) {
+    assertOpen(groupId);
     assertAllowed(memberIdsOf(groupId));
     const e: ExpenseRecord = {
       id: nextId('expense'),
@@ -191,6 +207,7 @@ export class InMemoryExpensesRepository extends ExpensesRepository {
   ) {
     const i = this.items.findIndex((e) => e.id === id && e.groupId === groupId);
     if (i < 0) return null;
+    assertOpen(groupId);
     assertAllowed(this.withSettlements(this.items[i]!), memberIdsOf(groupId));
     this.items[i] = {
       ...this.items[i]!,
@@ -209,6 +226,7 @@ export class InMemoryExpensesRepository extends ExpensesRepository {
   ) {
     const i = this.items.findIndex((e) => e.id === id && e.groupId === groupId);
     if (i < 0) return null;
+    assertOpen(groupId);
     const current = this.withSettlements(this.items[i]!);
     assertAllowed(current, memberIdsOf(groupId));
     this.items.splice(i, 1);
@@ -258,6 +276,7 @@ export class InMemoryExpensesRepository extends ExpensesRepository {
 export class InMemorySettlementsRepository extends SettlementsRepository {
   items = settlementStore;
   async create(groupId: string, data: NewSettlement, assertAllowed: (ledger: GroupLedger) => void) {
+    assertOpen(groupId);
     assertAllowed(ledgerOf(groupId));
     const s: SettlementRecord = {
       id: nextId('settlement'),
@@ -472,5 +491,31 @@ export class FakePushSender extends PushSender {
   async send(messages: PushMessage[]) {
     this.sent.push(...messages);
     return { invalidTokens: [] };
+  }
+}
+
+@Injectable()
+export class InMemoryDebtLinksRepository extends DebtLinksRepository {
+  items: DebtLinkRecord[] = [];
+  private same = (a: DebtLinkKey) => (b: DebtLinkKey) =>
+    a.groupId === b.groupId && a.debtorId === b.debtorId && a.creditorId === b.creditorId;
+  async save(data: DebtLinkRecord, now: Date) {
+    const current = this.items.find(this.same(data));
+    const token = current && current.expiresAt > now ? current.token : data.token;
+    await this.remove(data);
+    const link = { ...data, token };
+    this.items.push(link);
+    return link;
+  }
+  async findByToken(token: string) {
+    return this.items.find((l) => l.token === token) ?? null;
+  }
+  async listActive(groupId: string, creditorId: string, now: Date) {
+    return this.items.filter(
+      (l) => l.groupId === groupId && l.creditorId === creditorId && l.expiresAt > now,
+    );
+  }
+  async remove(key: DebtLinkKey) {
+    this.items = this.items.filter((l) => !this.same(key)(l));
   }
 }

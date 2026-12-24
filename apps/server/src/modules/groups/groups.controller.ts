@@ -1,11 +1,13 @@
-import { Controller, Delete, Get, HttpCode, Param, Patch, Post } from '@nestjs/common';
+import { Controller, Delete, Get, HttpCode, Param, Patch, Post, Put } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import {
   addMemberSchema,
+  archiveGroupSchema,
   createGroupSchema,
   renameGroupSchema,
   type AddMemberInput,
+  type ArchiveGroupInput,
   type CreateGroupInput,
   type RenameGroupInput,
 } from '@keepay/shared';
@@ -50,6 +52,16 @@ export class GroupsController {
     @ZodBody(renameGroupSchema, { name: 'Đà Lạt 4N3Đ' }) body: RenameGroupInput,
   ) {
     return this.groups.rename(groupId, user.id, body.name);
+  }
+
+  @Put(':groupId/archived')
+  @ApiResult('Lưu trữ nhóm (khi cả nhóm đã huề) hoặc mở lại', 200, groupDetailResult)
+  setArchived(
+    @CurrentUser() user: AuthUser,
+    @Param('groupId') groupId: string,
+    @ZodBody(archiveGroupSchema, { archived: true }) body: ArchiveGroupInput,
+  ) {
+    return this.groups.setArchived(groupId, user.id, body.archived);
   }
 
   @Delete(':groupId/members/me')

@@ -40,6 +40,14 @@ function assertSettled(
     );
 }
 
+function assertAllSettled({ expenses, settlements }: GroupLedger) {
+  if (settlements.some((s) => s.status === 'PENDING'))
+    throw new ConflictException('Còn lần chuyển đang chờ xác nhận nên chưa lưu trữ nhóm được');
+  const confirmed = settlements.filter((s) => s.status === 'CONFIRMED');
+  if (Object.values(computeNetBalances(expenses, confirmed)).some((net) => net !== 0))
+    throw new ConflictException('Nhóm còn khoản nợ chưa trả nên chưa lưu trữ được');
+}
+
 @Injectable()
 export class GroupsService {
   constructor(
@@ -86,6 +94,14 @@ export class GroupsService {
   async rename(groupId: string, actorId: string, name: string) {
     await this.requireMember(groupId, actorId);
     await this.groups.rename(groupId, name);
+    return this.getDetail(groupId, actorId);
+  }
+
+  /** Lưu trữ cho cả nhóm nên mọi người đều phải huề; ai trong nhóm cũng mở lại được. */
+  async setArchived(groupId: string, actorId: string, archived: boolean) {
+    await this.requireMember(groupId, actorId);
+    if (archived) await this.groups.archive(groupId, assertAllSettled);
+    else await this.groups.unarchive(groupId);
     return this.getDetail(groupId, actorId);
   }
 

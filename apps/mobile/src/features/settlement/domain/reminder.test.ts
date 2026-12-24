@@ -18,4 +18,11 @@ describe('lời nhắc', () => {
       }),
     ).toBe('Nhắc nè\n\nVietcombank: 0123\nAN DEMO');
   });
+  it('link xem nợ đứng trước số tài khoản', () => {
+    const bank = { bankBin: '970436', accountNumber: '0123', accountHolder: 'AN DEMO' };
+    expect(composeReminder('Nhắc nè', null, 'https://k/no/x')).toBe(
+      'Nhắc nè\n\nXem số tiền và mã QR: https://k/no/x',
+    );
+    expect(composeReminder('Nhắc nè', bank, 'https://k/no/x')).toMatch(/no\/x\n\nVietcombank/);
+  });
 });

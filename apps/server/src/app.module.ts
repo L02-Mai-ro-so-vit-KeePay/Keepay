@@ -6,6 +6,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { AccountModule } from './modules/account/account.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { BalancesModule } from './modules/balances/balances.module';
+import { DebtLinksModule } from './modules/debt-links/debt-links.module';
 import { ExpensesModule } from './modules/expenses/expenses.module';
 import { FriendsModule } from './modules/friends/friends.module';
 import { GroupsModule } from './modules/groups/groups.module';
@@ -32,6 +33,7 @@ import { UsersModule } from './modules/users/users.module';
     ExpensesModule,
     BalancesModule,
     SettlementsModule,
+    DebtLinksModule,
     UploadsModule,
     NotificationsModule,
     OverviewModule,

@@ -2,9 +2,11 @@ import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { container } from '@/core/di/container';
 import { useAppSelector } from '@/core/store/hooks';
 import { AppText } from '@/shared/components/AppText';
 import { Avatar } from '@/shared/components/Avatar';
+import { Banner } from '@/shared/components/Banner';
 import { Button } from '@/shared/components/Button';
 import { Card } from '@/shared/components/Card';
 import { EmptyState } from '@/shared/components/EmptyState';
@@ -14,6 +16,7 @@ import { SegmentedControl } from '@/shared/components/SegmentedControl';
 import { SkeletonList } from '@/shared/components/Skeleton';
 import { showToast } from '@/shared/components/Toast';
 import { TopBar } from '@/shared/components/TopBar';
+import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { colors, space } from '@/shared/theme';
 import { formatCurrency, formatSignedCurrency } from '@/shared/utils/formatCurrency';
 import { AddMembersSheet } from '../components/AddMembersSheet';
@@ -39,6 +42,14 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
   const [adding, setAdding] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
+  const reopen = useAsyncAction();
+
+  const reopenGroup = async () => {
+    const ok = await reopen.run(() => container.group.setArchived.execute(groupId, false));
+    if (!ok) return;
+    showToast('Đã mở lại nhóm');
+    void reload();
+  };
   const people = detail ? everyone(detail) : [];
   const nameOf = (id: string) => people.find((m) => m.id === id)?.displayName ?? '?';
   const myNet = balances?.net[meId] ?? 0;
@@ -73,15 +84,28 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
         />
       }
       footer={
-        <Button
-          variant="action"
-          title="Ghi khoản chi"
-          icon="plus"
-          onPress={() => router.push(`/group/${groupId}/create-expense`)}
-        />
+        detail?.archivedAt ? (
+          <Button
+            variant="secondary"
+            title="Mở lại nhóm"
+            loading={reopen.loading}
+            onPress={() => void reopenGroup()}
+          />
+        ) : (
+          <Button
+            variant="action"
+            title="Ghi khoản chi"
+            icon="plus"
+            onPress={() => router.push(`/group/${groupId}/create-expense`)}
+          />
+        )
       }
     >
       <ErrorText message={error} onRetry={() => void reload()} />
+      <ErrorText message={reopen.error} />
+      {detail?.archivedAt ? (
+        <Banner message="Nhóm đã lưu trữ, chỉ xem được. Mở lại nhóm để ghi tiếp." />
+      ) : null}
       {detail ? (
         <View style={styles.titleBlock}>
           <AppText variant="h1">{detail.name}</AppText>
@@ -162,6 +186,11 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
           onRenamed={() => {
             setSettingsOpen(false);
             showToast('Đã đổi tên nhóm');
+            void reload();
+          }}
+          onArchived={() => {
+            setSettingsOpen(false);
+            showToast('Đã lưu trữ nhóm');
             void reload();
           }}
           onLeft={() => {
