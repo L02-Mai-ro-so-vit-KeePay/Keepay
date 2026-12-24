@@ -85,10 +85,11 @@ export class OverviewService {
         ge,
         gs.filter((s) => s.status === 'CONFIRMED'),
       );
-      const mine = net[userId] ?? 0;
-      if (mine > 0) toReceive += mine;
-      if (mine < 0) toPay -= mine;
-      for (const d of simplifyDebts(computeNetAfterPending(ge, gs))) {
+      const afterPending = computeNetAfterPending(ge, gs);
+      const open = afterPending[userId] ?? 0;
+      if (open > 0) toReceive += open;
+      if (open < 0) toPay -= open;
+      for (const d of simplifyDebts(afterPending)) {
         if (d.fromUserId === userId)
           toPayActions.push({ groupId: g.id, toUserId: d.toUserId, amount: d.amount });
       }
@@ -101,21 +102,23 @@ export class OverviewService {
         archived: !!g.archivedAt,
         memberCount: g.memberIds.length,
         expenseCount: ge.length,
-        net: mine,
+        net: net[userId] ?? 0,
+        open,
         lastActivityAt: lastActivity ? new Date(lastActivity) : null,
       };
     });
 
-    const toConfirm = settlements
-      .filter((s) => s.status === 'PENDING' && s.toUserId === userId)
-      .map((s) => ({
-        groupId: s.groupId,
-        settlementId: s.id,
-        fromUserId: s.fromUserId,
-        amount: s.amount,
-        expenseId: s.expenseId,
-        createdAt: s.createdAt,
-      }));
+    const pending = settlements.filter((s) => s.status === 'PENDING');
+    const sum = (items: typeof pending) => items.reduce((total, s) => total + s.amount, 0);
+    const toConfirmRaw = pending.filter((s) => s.toUserId === userId);
+    const toConfirm = toConfirmRaw.map((s) => ({
+      groupId: s.groupId,
+      settlementId: s.id,
+      fromUserId: s.fromUserId,
+      amount: s.amount,
+      expenseId: s.expenseId,
+      createdAt: s.createdAt,
+    }));
 
     const nameIds = [
       ...new Set([...toConfirm.map((a) => a.fromUserId), ...toPayActions.map((a) => a.toUserId)]),
@@ -127,6 +130,8 @@ export class OverviewService {
     return {
       toReceive,
       toPay,
+      pendingOut: sum(pending.filter((s) => s.fromUserId === userId)),
+      pendingIn: sum(toConfirmRaw),
       unreadNotifications,
       people: people.map(toPublicUser),
       groups: groupRows,

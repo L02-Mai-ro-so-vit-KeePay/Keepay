@@ -6,6 +6,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { AccountModule } from './modules/account/account.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { BalancesModule } from './modules/balances/balances.module';
+import { BankReturnController } from './modules/bank-return/bank-return.controller';
 import { DebtLinksModule } from './modules/debt-links/debt-links.module';
 import { ExpensesModule } from './modules/expenses/expenses.module';
 import { FriendsModule } from './modules/friends/friends.module';
@@ -38,7 +39,7 @@ import { UsersModule } from './modules/users/users.module';
     NotificationsModule,
     OverviewModule,
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, BankReturnController],
   providers: [{ provide: APP_GUARD, useClass: RateLimitGuard }],
 })
 export class AppModule {}

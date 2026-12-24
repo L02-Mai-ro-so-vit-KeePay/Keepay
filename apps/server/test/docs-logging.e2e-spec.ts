@@ -54,6 +54,13 @@ describe('Tài liệu API và log (e2e)', () => {
     return lines.join('\n');
   }
 
+  it('link quay về từ app ngân hàng chỉ mở lại KeePay', async () => {
+    await http()
+      .get('/bank-return?url=https://xau.vn')
+      .expect(302)
+      .expect('Location', 'keepay://bank-return');
+  });
+
   it('mọi route đều có mô tả, kết quả trả về và yêu cầu đăng nhập đúng', async () => {
     const doc = (await http().get('/docs/json').expect(200)).body as OpenAPIObject;
     const open: string[] = [];

@@ -162,6 +162,22 @@ describe('Tài khoản (e2e, in-memory repositories)', () => {
     expect(files.files.size).toBe(0);
   });
 
+  it('avatar có sẵn: chọn thì xoá ảnh cũ, mã lạ thì 400', async () => {
+    const a = await register('An');
+    const choose = (preset: string) =>
+      http().put('/users/me/avatar/preset').set(auth(a.token)).send({ preset });
+    await http()
+      .post('/users/me/avatar')
+      .set(auth(a.token))
+      .attach('file', png, 'a.png')
+      .expect(200);
+    expect((await choose('tam-03').expect(200)).body.avatarUrl).toBe('preset:tam-03');
+    expect(files.files.size).toBe(0);
+    await choose('tam-99').expect(400);
+    await choose('https://x.vn/a.png').expect(400);
+    expect((await choose('hero-10').expect(200)).body.avatarUrl).toBe('preset:hero-10');
+  });
+
   it('đổi mật khẩu: sai mật khẩu cũ 400, đổi xong thì phiên cũ hết hiệu lực', async () => {
     const a = await register('An');
     const change = (currentPassword: string) =>
