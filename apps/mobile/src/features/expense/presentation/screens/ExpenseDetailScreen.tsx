@@ -22,10 +22,12 @@ import { formatCurrency } from '@/shared/utils/formatCurrency';
 import { shortDate } from '@/shared/utils/timeAgo';
 import type { Expense } from '../../domain/entities/Expense';
 import { roleIn } from '../../domain/expenseRole';
+import { applyGroupOffset, owedInGroup } from '../../domain/groupOffset';
 
 const splitBadge = {
   payer: { label: 'Người trả', tone: 'neutral' },
   paid: { label: 'Đã trả', tone: 'done' },
+  offset: { label: 'Đã bù trừ', tone: 'done' },
   pending: { label: 'Chờ xác nhận', tone: 'pending' },
   unpaid: { label: 'Chưa trả', tone: 'rejected' },
 } as const;
@@ -40,6 +42,7 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
   const router = useRouter();
   const meId = useAppSelector((s) => s.auth.user?.id) ?? '';
   const [expense, setExpense] = useState<Expense | null>(null);
+  const [owed, setOwed] = useState(0);
   const [members, setMembers] = useState<GroupMember[]>([]);
   const [recipient, setRecipient] = useState<PaymentQr['recipient'] | null>(null);
   const [bankMissing, setBankMissing] = useState(false);
@@ -51,13 +54,17 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
   const refresh = useCallback(
     () =>
       load.run(async () => {
-        const [e, g] = await Promise.all([
+        const [raw, g, balances] = await Promise.all([
           container.expense.get.execute(groupId, expenseId),
           container.group.detail.execute(groupId),
+          container.group.balances.execute(groupId),
         ]);
+        const e = applyGroupOffset(raw, balances);
+        const myOwed = owedInGroup(balances, meId);
         setExpense(e);
+        setOwed(myOwed);
         setMembers(g.members);
-        const role = roleIn(e, meId);
+        const role = roleIn(e, meId, myOwed);
         if (role.kind !== 'debtor' || role.remaining === 0) return;
         // Lấy thông tin ngân hàng của người trả hộ qua API QR; lỗi = họ chưa thêm tài khoản.
         try {
@@ -90,8 +97,9 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
       </Screen>
     );
 
-  const role = roleIn(expense, meId);
+  const role = roleIn(expense, meId, owed);
   const payerName = nameOf(expense.paidById);
+  const myStatus = expense.splits.find((s) => s.userId === meId)?.status;
 
   const report = async (amount: number) => {
     const ok = await act.run(() =>
@@ -144,7 +152,11 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
               ? `Bạn cần trả ${payerName}`
               : role.pending > 0
                 ? `Đang chờ ${payerName} xác nhận`
-                : 'Bạn đã trả xong'
+                : myStatus === 'pending'
+                  ? 'Đang chờ xác nhận trong công nợ nhóm'
+                  : myStatus === 'offset'
+                    ? 'Đã bù trừ trong công nợ nhóm'
+                    : 'Bạn đã trả xong'
             : `${payerName} đã trả · ${shortDate(expense.createdAt)}`}
         </AppText>
         <AppText variant="amountL">

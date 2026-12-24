@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { container } from '@/core/di/container';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import type { Expense } from '@/features/expense/domain/entities/Expense';
+import { applyGroupOffset } from '@/features/expense/domain/groupOffset';
 import type { Balances, GroupDetail } from '../../domain/entities/Group';
 
 interface Data {
@@ -23,7 +24,11 @@ export function useGroupDetail(groupId: string) {
           container.group.balances.execute(groupId),
           container.expense.list.execute(groupId),
         ]);
-        setData({ detail, balances, expenses });
+        setData({
+          detail,
+          balances,
+          expenses: expenses.map((e) => applyGroupOffset(e, balances)),
+        });
       }),
     [groupId, run],
   );

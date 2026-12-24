@@ -12,13 +12,31 @@ import {
   type CreateSettlementInput,
   type PaymentQrInput,
 } from '@keepay/shared';
+import { computeNetAfterPending } from '../balances/debt-simplifier';
 import type { PageCursor } from '../expenses/expenses.repository';
 import { ExpensesService } from '../expenses/expenses.service';
+import type { ExpenseRecord } from '../expenses/expenses.types';
 import { GroupsService } from '../groups/groups.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { UsersService } from '../users/users.service';
 import { SettlementsRepository } from './settlements.repository';
 import type { SettlementRecord } from './settlements.types';
+
+/** Chặn trả trùng: không cho trả quá số còn nợ sau khi trừ cả các lần chuyển đang chờ. */
+function assertWithinDebt(
+  expenses: ExpenseRecord[],
+  settlements: SettlementRecord[],
+  fromUserId: string,
+  amount: number,
+) {
+  const owed = Math.max(0, -(computeNetAfterPending(expenses, settlements)[fromUserId] ?? 0));
+  if (amount <= owed) return;
+  throw new ConflictException(
+    owed === 0
+      ? 'Không còn khoản nào cần trả: đã trả đủ hoặc đang chờ xác nhận'
+      : `Chỉ còn ${formatCurrency(owed)} cần trả, tính cả các lần chuyển đang chờ xác nhận`,
+  );
+}
 
 @Injectable()
 export class SettlementsService {
@@ -50,14 +68,18 @@ export class SettlementsService {
         throw new BadRequestException('Khoản chi không khớp với người nhận tiền');
     }
     const confirmedByRecipient = actorId === input.toUserId;
-    const created = await this.settlements.create(groupId, {
+    const expenses = await this.expenses.listRaw(groupId);
+    const data = {
       fromUserId: input.fromUserId,
       toUserId: input.toUserId,
       amount: input.amount,
       expenseId: input.expenseId ?? null,
-      status: confirmedByRecipient ? 'CONFIRMED' : 'PENDING',
+      status: confirmedByRecipient ? ('CONFIRMED' as const) : ('PENDING' as const),
       respondedAt: confirmedByRecipient ? new Date() : null,
-    });
+    };
+    const created = await this.settlements.create(groupId, data, (existing) =>
+      assertWithinDebt(expenses, existing, input.fromUserId, input.amount),
+    );
     void this.notifyOther(created, actorId);
     return created;
   }
@@ -128,6 +150,12 @@ export class SettlementsService {
       throw new BadRequestException('Người nhận không thuộc nhóm');
     if (input.toUserId === fromUserId)
       throw new BadRequestException('Không thể tự thanh toán cho mình');
+
+    const [expenses, settlements] = await Promise.all([
+      this.expenses.listRaw(groupId),
+      this.settlements.listByGroup(groupId),
+    ]);
+    assertWithinDebt(expenses, settlements, fromUserId, input.amount);
 
     const bank = await this.users.findBankAccount(input.toUserId);
     if (!bank)

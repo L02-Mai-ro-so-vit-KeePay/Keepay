@@ -21,6 +21,7 @@ interface Data {
   total: number;
   names: Record<string, string>;
   summary: ShareSummary;
+  hasPending: boolean;
   /** QR không kèm số tiền: mỗi người tự nhập phần của mình khi quét. */
   myQr: { payload: string; holder: string } | null;
 }
@@ -41,13 +42,14 @@ export function ShareSummaryScreen({ groupId }: { groupId: string }) {
         container.expense.list.execute(groupId),
         container.profile.get.execute(),
       ]);
-      const summary = shareSummary(balances.debts, meId);
+      const summary = shareSummary(balances.payable, meId);
       const bank = profile.bankAccount;
       setData({
         groupName: g.name,
         total: expenses.reduce((s, e) => s + e.amount, 0),
         names: Object.fromEntries(g.members.map((m) => [m.id, m.displayName])),
         summary,
+        hasPending: balances.pending.length > 0,
         myQr:
           bank && summary.owedToMe > 0
             ? {
@@ -101,7 +103,11 @@ export function ShareSummaryScreen({ groupId }: { groupId: string }) {
           </AppText>
           <View style={styles.sheet}>
             {data.summary.lines.length === 0 ? (
-              <AppText variant="bodyStrong">Mọi người đã huề, không ai nợ ai.</AppText>
+              <AppText variant="bodyStrong">
+                {data.hasPending
+                  ? 'Không còn khoản cần chuyển, đang chờ xác nhận.'
+                  : 'Mọi người đã huề, không ai nợ ai.'}
+              </AppText>
             ) : (
               data.summary.lines.map((l) => (
                 <View key={`${l.fromUserId}-${l.toUserId}`} style={styles.line}>

@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import type { ActivityQuery } from '@keepay/shared';
-import { computeNetBalances, simplifyDebts } from '../balances/debt-simplifier';
+import {
+  computeNetAfterPending,
+  computeNetBalances,
+  simplifyDebts,
+} from '../balances/debt-simplifier';
 import { ExpensesService } from '../expenses/expenses.service';
 import { GroupsService } from '../groups/groups.service';
 import { SettlementsService } from '../settlements/settlements.service';
@@ -72,16 +76,19 @@ export class OverviewService {
     const toPayActions: { groupId: string; toUserId: string; amount: number }[] = [];
     const groupRows = groups.map((g) => {
       const ge = expenses.filter((e) => e.groupId === g.id);
-      const gs = settlements.filter((s) => s.groupId === g.id && s.status === 'CONFIRMED');
-      const net = computeNetBalances(ge, gs);
+      const gs = settlements.filter((s) => s.groupId === g.id);
+      const net = computeNetBalances(
+        ge,
+        gs.filter((s) => s.status === 'CONFIRMED'),
+      );
       const mine = net[userId] ?? 0;
       if (mine > 0) toReceive += mine;
       if (mine < 0) toPay -= mine;
-      for (const d of simplifyDebts(net)) {
+      for (const d of simplifyDebts(computeNetAfterPending(ge, gs))) {
         if (d.fromUserId === userId)
           toPayActions.push({ groupId: g.id, toUserId: d.toUserId, amount: d.amount });
       }
-      const lastActivity = [...ge, ...settlements.filter((s) => s.groupId === g.id)]
+      const lastActivity = [...ge, ...gs]
         .map((x) => x.createdAt.getTime())
         .reduce((a, b) => Math.max(a, b), 0);
       return {
