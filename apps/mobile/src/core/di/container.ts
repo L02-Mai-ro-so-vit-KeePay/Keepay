@@ -16,6 +16,7 @@ import { FriendRepositoryImpl } from '@/features/friend/data/FriendRepositoryImp
 import {
   AcceptInviteUseCase,
   AddFriendByPhoneUseCase,
+  GetFriendDebtsUseCase,
   ListFriendsUseCase,
 } from '@/features/friend/domain/usecases/friend.usecases';
 import { GroupRepositoryImpl } from '@/features/group/data/GroupRepositoryImpl';
@@ -73,6 +74,7 @@ export const container = {
   },
   friend: {
     list: new ListFriendsUseCase(friendRepo),
+    debts: new GetFriendDebtsUseCase(summaryRepo, groupRepo),
     addByPhone: new AddFriendByPhoneUseCase(friendRepo),
     acceptInvite: new AcceptInviteUseCase(friendRepo),
   },

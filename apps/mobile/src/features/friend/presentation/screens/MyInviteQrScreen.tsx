@@ -78,7 +78,7 @@ export function MyInviteQrScreen() {
         </View>
       </Card>
       <AppText variant="body" color={colors.textSecondary} align="center">
-        Nhờ bạn bè mở KeePay › Bạn bè › biểu tượng quét để quét mã này.
+        Nhờ bạn bè mở KeePay › Bạn bè › dấu cộng › Quét mã QR.
       </AppText>
     </Screen>
   );

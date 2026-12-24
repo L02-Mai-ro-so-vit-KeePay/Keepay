@@ -15,27 +15,31 @@ import { Sheet } from '@/shared/components/Sheet';
 import { TextField } from '@/shared/components/TextField';
 import { TopBar } from '@/shared/components/TopBar';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
+import { hapticSuccess } from '@/shared/motion/haptics';
 import { colors, space } from '@/shared/theme';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
-import { previewSplit, type SplitDraft } from '../../domain/splitDraft';
+import type { Expense } from '../../domain/entities/Expense';
+import { percentParts, previewSplit, type SplitDraft } from '../../domain/splitDraft';
 import type { SplitSpec } from '../../domain/usecases/expense.usecases';
 import { BillPicker } from '../components/BillPicker';
 import { SplitEditor } from '../components/SplitEditor';
+import { SplitStatus } from '../components/SplitStatus';
+import { ExpenseCreatedView } from './ExpenseCreatedView';
 
 type Step = 'amount' | 'split' | 'extras';
 const titles: Record<Step, string> = {
   amount: 'Ghi khoản chi',
-  split: 'Chia cho ai?',
+  split: 'Chia tiền',
   extras: 'Bill & người nhận',
 };
 
-function toSpec(d: SplitDraft, splits: { userId: string; amount: number }[]): SplitSpec {
+function toSpec(
+  total: number,
+  d: SplitDraft,
+  splits: { userId: string; amount: number }[],
+): SplitSpec {
   if (d.mode === 'equal') return { type: 'equal', userIds: d.selected };
-  if (d.mode === 'percent')
-    return {
-      type: 'percent',
-      parts: Object.entries(d.percents).map(([userId, percent]) => ({ userId, percent })),
-    };
+  if (d.mode === 'percent') return { type: 'percent', parts: percentParts(total, d) };
   return { type: 'custom', splits };
 }
 
@@ -57,7 +61,7 @@ export function CreateExpenseScreen({ groupId }: { groupId: string }) {
   });
   const [billUri, setBillUri] = useState<string | null>(null);
   const [payerOpen, setPayerOpen] = useState(false);
-  const [createdId, setCreatedId] = useState<string | null>(null);
+  const [created, setCreated] = useState<Expense | null>(null);
   const load = useAsyncAction();
   const save = useAsyncAction();
   const [localError, setLocalError] = useState<string | null>(null);
@@ -79,12 +83,9 @@ export function CreateExpenseScreen({ groupId }: { groupId: string }) {
   const nameOf = (id: string) => members.find((m) => m.id === id)?.displayName ?? '…';
   const payerName = paidById === meId ? 'Bạn' : nameOf(paidById);
 
-  const openDetail = (expenseId: string) =>
-    router.replace(`/group/${groupId}/expense/${expenseId}`);
-
   const submit = async () => {
     setLocalError(null);
-    const created = await save.run(async () => {
+    const expense = await save.run(async () => {
       const billImageUrl = billUri
         ? await container.expense.uploadBill.execute(billUri)
         : undefined;
@@ -93,14 +94,13 @@ export function CreateExpenseScreen({ groupId }: { groupId: string }) {
         description,
         amount,
         paidById,
-        split: toSpec(draft, preview.splits),
+        split: toSpec(amount, draft, preview.splits),
         billImageUrl,
       });
     });
-    if (!created) return;
-    // Người nhận tiền chưa có tài khoản ngân hàng thì bạn bè không quét QR được: nhắc ngay.
-    if (paidById === meId && !hasBank) setCreatedId(created.id);
-    else openDetail(created.id);
+    if (!expense) return;
+    hapticSuccess();
+    setCreated(expense);
   };
 
   const back = () => {
@@ -108,6 +108,19 @@ export function CreateExpenseScreen({ groupId }: { groupId: string }) {
     else if (step === 'split') setStep('amount');
     else router.back();
   };
+
+  if (created)
+    return (
+      <ExpenseCreatedView
+        expense={created}
+        meId={meId}
+        nameOf={nameOf}
+        bankMissing={created.paidById === meId && !hasBank}
+        onAddBank={() => router.replace('/bank-account')}
+        onOpenExpense={() => router.replace(`/group/${groupId}/expense/${created.id}`)}
+        onDone={() => router.dismissTo(`/group/${groupId}`)}
+      />
+    );
 
   const footer =
     step === 'amount' ? (
@@ -117,7 +130,10 @@ export function CreateExpenseScreen({ groupId }: { groupId: string }) {
         onPress={() => setStep('split')}
       />
     ) : step === 'split' ? (
-      <Button title="Tiếp tục" disabled={!!preview.problem} onPress={() => setStep('extras')} />
+      <>
+        <SplitStatus total={amount} draft={draft} preview={preview} />
+        <Button title="Tiếp tục" disabled={!!preview.problem} onPress={() => setStep('extras')} />
+      </>
     ) : (
       <Button
         variant="action"
@@ -153,10 +169,19 @@ export function CreateExpenseScreen({ groupId }: { groupId: string }) {
 
       {step === 'split' ? (
         <>
-          <AppText variant="bodyStrong" align="center">
-            {description} · {formatCurrency(amount)}
-          </AppText>
+          <View style={styles.summary}>
+            <AppText variant="h2">{formatCurrency(amount)}</AppText>
+            <AppText
+              variant="body"
+              color={colors.textSecondary}
+              numberOfLines={1}
+              style={styles.flex}
+            >
+              {description}
+            </AppText>
+          </View>
           <SplitEditor
+            total={amount}
             members={members}
             meId={meId}
             draft={draft}
@@ -213,28 +238,12 @@ export function CreateExpenseScreen({ groupId }: { groupId: string }) {
           />
         ))}
       </Sheet>
-
-      <Sheet
-        visible={!!createdId}
-        onClose={() => createdId && openDetail(createdId)}
-        title="Thêm tài khoản nhận tiền?"
-      >
-        <AppText variant="body" color={colors.textSecondary}>
-          Bạn chưa có tài khoản ngân hàng, nên mọi người chưa quét được mã QR để trả bạn.
-        </AppText>
-        <Button
-          title="Thêm tài khoản"
-          onPress={() => {
-            setCreatedId(null);
-            router.replace('/(main)/profile');
-          }}
-        />
-        <Button variant="ghost" title="Để sau" onPress={() => createdId && openDetail(createdId)} />
-      </Sheet>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  summary: { flexDirection: 'row', alignItems: 'baseline', gap: space.lg },
+  flex: { flex: 1 },
   amount: { alignItems: 'center', gap: space.xs, paddingVertical: space.lg },
 });

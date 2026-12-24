@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { previewSplit, type SplitDraft } from './splitDraft';
+import {
+  clearLocks,
+  doubleSharePercent,
+  lockShare,
+  previewSplit,
+  resolveShares,
+  toggleParticipant,
+  unlockShare,
+  type SplitDraft,
+} from './splitDraft';
 
 const draft = (p: Partial<SplitDraft>): SplitDraft => ({
   mode: 'equal',
@@ -46,5 +55,50 @@ describe('previewSplit', () => {
   it('chưa nhập tiền / chưa chọn ai', () => {
     expect(previewSplit(0, draft({ selected: ['a'] })).problem).toBe('Nhập số tiền trước');
     expect(previewSplit(100, draft({})).problem).toBe('Chọn ít nhất 1 người');
+  });
+});
+
+describe('khoá phần của từng người', () => {
+  const four = draft({ mode: 'percent', selected: ['a', 'b', 'c', 'd'] });
+
+  it('chưa khoá ai thì chia đều', () => {
+    expect(resolveShares(1000, four, 'percent')).toEqual({ a: 25, b: 25, c: 25, d: 25 });
+  });
+  it('khoá một người 40%, ba người còn lại mỗi người 20%', () => {
+    const d = lockShare(four, 'percent', 'c', 40, 1000);
+    expect(resolveShares(1000, d, 'percent')).toEqual({ a: 20, b: 20, c: 40, d: 20 });
+    expect(previewSplit(1000, d).problem).toBeNull();
+  });
+  it('mở khoá hoặc tự cân bằng thì về chia đều', () => {
+    const d = lockShare(four, 'percent', 'c', 40, 1000);
+    expect(resolveShares(1000, unlockShare(d, 'percent', 'c'), 'percent')).toEqual({
+      a: 25,
+      b: 25,
+      c: 25,
+      d: 25,
+    });
+    expect(clearLocks(d, 'percent').percents).toEqual({});
+  });
+  it('khoá vượt tổng: người chưa khoá về 0 và bị chặn', () => {
+    let d = lockShare(four, 'percent', 'a', 70, 1000);
+    d = lockShare(d, 'percent', 'b', 35, 1000);
+    expect(resolveShares(1000, d, 'percent')).toMatchObject({ c: 0, d: 0 });
+    expect(previewSplit(1000, d).problem).toBe('Tổng đang là 105%, cần đúng 100%');
+  });
+  it('theo số tiền: phần lẻ vẫn khớp tổng, giá trị không vượt tổng', () => {
+    const d = lockShare({ ...four, mode: 'amount' }, 'amount', 'a', 9999, 1000);
+    expect(d.amounts.a).toBe(1000);
+    const e = lockShare({ ...four, mode: 'amount' }, 'amount', 'a', 300, 1000);
+    const { splits, problem } = previewSplit(1000, e);
+    expect(problem).toBeNull();
+    expect(splits.reduce((sum, x) => sum + x.amount, 0)).toBe(1000);
+  });
+  it('bỏ một người thì xoá cả phần đã khoá', () => {
+    const d = toggleParticipant(lockShare(four, 'percent', 'c', 40, 1000), 'c');
+    expect(resolveShares(1000, d, 'percent')).toEqual({ a: 34, b: 33, d: 33 });
+  });
+  it('gánh gấp đôi: 4 người là 40%, 3 người là 50%', () => {
+    expect(doubleSharePercent(4)).toBe(40);
+    expect(doubleSharePercent(3)).toBe(50);
   });
 });
