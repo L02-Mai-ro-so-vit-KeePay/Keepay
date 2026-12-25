@@ -39,7 +39,7 @@ import { useAppRouter } from '@/shared/hooks/useAppRouter';
 import type { Expense } from '../../domain/entities/Expense';
 import { roleIn } from '../../domain/expenseRole';
 import { isEvenSplit } from '../../domain/expenseStats';
-import { applyGroupOffset, owedInGroup } from '../../domain/groupOffset';
+import { applyGroupOffset, owedTo } from '../../domain/groupOffset';
 import { DebtorSummaryCard } from '../components/DebtorSummaryCard';
 import { ParticipantCard } from '../components/ParticipantCard';
 import { PayerSummaryCard } from '../components/PayerSummaryCard';
@@ -61,6 +61,7 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
   const [bankMissing, setBankMissing] = useState(false);
   const [cancelling, setCancelling] = useState<CancelTarget | null>(null);
   const [archived, setArchived] = useState(false);
+  const [groupName, setGroupName] = useState('');
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [remind, setRemind] = useState<ReminderTarget | null>(null);
@@ -81,8 +82,9 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
         setBalances(b);
         setMembers(everyone(g));
         setArchived(!!g.archivedAt);
+        setGroupName(g.name);
         setFormerIds(g.formerMembers.map((m) => m.id));
-        const role = roleIn(e, meId, owedInGroup(b, meId));
+        const role = roleIn(e, meId, owedTo(b, meId, e.paidById));
         if (role.kind !== 'debtor' || role.remaining === 0) return;
         // API QR lỗi = người trả hộ chưa thêm tài khoản ngân hàng.
         try {
@@ -120,9 +122,14 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
       </Screen>
     );
 
-  const role = roleIn(expense, meId, owedInGroup(balances, meId));
+  const role = roleIn(expense, meId, owedTo(balances, meId, expense.paidById));
   const payerName = nameOf(expense.paidById);
   const myStatus = expense.splits.find((s) => s.userId === meId)?.status;
+  /** Phần đã gộp vào Công nợ, chỉ nói với người liên quan. */
+  const inGroup =
+    role.kind === 'payer'
+      ? expense.splits.some((s) => s.status === 'inGroup')
+      : myStatus === 'inGroup';
   const due = role.kind === 'debtor' && role.remaining > 0;
   const title =
     role.kind === 'payer' ? 'Khoản chi của bạn' : due ? 'Khoản chi cần trả' : 'Chi tiết khoản chi';
@@ -205,7 +212,9 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
                     ? 'Đang chờ xác nhận trong công nợ nhóm'
                     : myStatus === 'offset'
                       ? 'Đã bù trừ trong công nợ nhóm'
-                      : 'Bạn đã trả xong'
+                      : myStatus === 'inGroup'
+                        ? 'Phần của bạn, tính trong công nợ nhóm'
+                        : 'Bạn đã trả xong'
           }
           amount={role.kind === 'debtor' ? role.remaining || role.share : expense.amount}
           badge={
@@ -215,7 +224,9 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
                 ? { label: 'Chưa trả', tone: 'rejected' }
                 : role.pending > 0 || myStatus === 'pending'
                   ? { label: 'Chờ xác nhận', tone: 'pending' }
-                  : { label: myStatus === 'offset' ? 'Đã bù trừ' : 'Đã trả', tone: 'done' }
+                  : myStatus === 'inGroup'
+                    ? { label: 'Trong công nợ', tone: 'neutral' }
+                    : { label: myStatus === 'offset' ? 'Đã bù trừ' : 'Đã trả', tone: 'done' }
           }
         />
       )}
@@ -305,18 +316,36 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
               onResponded={() => void refresh()}
               onRemind={
                 role.kind === 'payer' && s.status === 'unpaid'
-                  ? () =>
+                  ? () => {
+                      const amount = owedTo(balances, s.userId, meId);
+                      // Nợ còn gồm khoản khác thì nhắc cả số ở Công nợ, khớp với trang chủ của họ.
+                      const only = amount === s.amount - s.paidAmount;
                       setRemind({
                         userId: s.userId,
                         name: nameOf(s.userId),
-                        amount: Math.min(s.amount - s.paidAmount, owedInGroup(balances, s.userId)),
-                        about: expense.description,
-                      })
+                        amount,
+                        groupId,
+                        groupName,
+                        ...(only ? { expenseId, expenseName: expense.description } : {}),
+                      });
+                    }
                   : undefined
               }
             />
           ))}
       </View>
+      {inGroup ? (
+        <>
+          <AppText variant="caption" color={colors.textSecondary}>
+            Nợ trong nhóm đã được bù trừ. Ai cần chuyển cho ai, bao nhiêu, xem ở Công nợ.
+          </AppText>
+          <Button
+            variant="secondary"
+            title="Xem công nợ nhóm"
+            onPress={() => router.push(`/group/${groupId}?tab=debts`)}
+          />
+        </>
+      ) : null}
       {role.kind === 'payer' ? (
         <AppText variant="caption" color={colors.textSecondary}>
           {isEvenSplit(expense) ? 'Chia đều' : 'Chia riêng'} {expense.splits.length} người, ngày{' '}
