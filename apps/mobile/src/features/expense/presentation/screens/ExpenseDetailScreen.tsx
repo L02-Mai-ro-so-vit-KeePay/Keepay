@@ -2,7 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { isExpenseLocked } from '@keepay/shared';
 import { useCallback, useState } from 'react';
-import { Image, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
 import { markPushUseful } from '@/core/push/pushPrompt';
 import { useAppSelector } from '@/core/store/hooks';
@@ -26,6 +26,7 @@ import { Card } from '@/shared/components/Card';
 import { ListRow } from '@/shared/components/ListRow';
 import { ErrorText, Screen } from '@/shared/components/Screen';
 import { Sheet } from '@/shared/components/Sheet';
+import { RemoteImage } from '@/shared/components/RemoteImage';
 import { SkeletonList } from '@/shared/components/Skeleton';
 import { showToast } from '@/shared/components/Toast';
 import { TopBar } from '@/shared/components/TopBar';
@@ -112,7 +113,7 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
     return (
       <Screen header={<TopBar title="Khoản chi" />}>
         {load.error ? (
-          <ErrorText message={load.error} onRetry={() => void refresh()} />
+          <ErrorText message={load.error} onRetry={() => refresh()} />
         ) : (
           <SkeletonList />
         )}
@@ -174,6 +175,7 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
         variant={qr ? 'secondary' : 'primary'}
         icon="check"
         title="Tôi đã chuyển"
+        loading={act.loading}
         onPress={() => setReportOpen(true)}
       />
     ) : undefined;
@@ -220,7 +222,7 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
 
       <ErrorText
         message={load.error ?? act.error}
-        onRetry={load.error ? () => void refresh() : undefined}
+        onRetry={load.error ? () => refresh() : undefined}
       />
 
       {expense.billImageUrl ? (
@@ -229,7 +231,7 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
           accessibilityLabel={`Xem bill ${payerName} đính kèm`}
         >
           <View style={styles.billRow}>
-            <Image source={{ uri: expense.billImageUrl }} style={styles.billThumb} />
+            <RemoteImage uri={expense.billImageUrl} style={styles.billThumb} />
             <View style={styles.flex}>
               <AppText variant="bodyStrong">Bill {payerName} đính kèm</AppText>
               <AppText variant="caption" color={colors.textSecondary}>
@@ -254,7 +256,9 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
             <PayByBank qr={qr} onTransferred={() => void report(qr.amount)} />
             <BankInfoCard qr={qr} title={`Chuyển khoản cho ${payerName}`} />
           </>
-        ) : null
+        ) : load.error ? null : (
+          <SkeletonList count={2} />
+        )
       ) : null}
 
       {role.kind === 'debtor'
@@ -375,10 +379,12 @@ export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
           onPress={() => setBillOpen(false)}
         >
           {expense.billImageUrl ? (
-            <Image
-              source={{ uri: expense.billImageUrl }}
+            <RemoteImage
+              uri={expense.billImageUrl}
               style={styles.full}
               resizeMode="contain"
+              tint={colors.paper}
+              accessibilityLabel="Ảnh bill"
             />
           ) : null}
         </Pressable>

@@ -32,7 +32,7 @@ export function GroupPickerSheet({ visible, onClose, onPick, onCreateGroup }: Pr
 
   return (
     <Sheet visible={visible} onClose={onClose} title="Ghi khoản chi cho nhóm nào?">
-      <ErrorText message={error} onRetry={() => void reload()} />
+      <ErrorText message={error} onRetry={() => reload()} />
       {loading && !groups ? <SkeletonList count={2} /> : null}
       {groups && groups.length === 0 ? (
         <EmptyState mood="nogroup" title="Bạn chưa có nhóm nào" />

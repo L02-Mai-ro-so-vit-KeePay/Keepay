@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
 import { useAppSelector } from '@/core/store/hooks';
+import { FirstGuide } from '@/features/guide/presentation/components/FirstGuide';
 import {
   ReminderSheet,
   type ReminderTarget,
@@ -17,7 +18,7 @@ import { IconButton } from '@/shared/components/IconButton';
 import { ListRow } from '@/shared/components/ListRow';
 import { ErrorText, Screen } from '@/shared/components/Screen';
 import { SearchField } from '@/shared/components/SearchField';
-import { SkeletonList } from '@/shared/components/Skeleton';
+import { Skeleton, SkeletonList } from '@/shared/components/Skeleton';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { showToast } from '@/shared/components/Toast';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
@@ -105,6 +106,7 @@ export function FriendsScreen() {
 
   return (
     <Screen tabBarSpace refreshing={load.loading && !!friends} onRefresh={() => void reload()}>
+      <FirstGuide id="friend" />
       <View style={styles.header}>
         <AppText variant="h1">Bạn bè</AppText>
         <IconButton tone="brand" accessibilityLabel="Thêm bạn" onPress={() => setAdding(true)}>
@@ -112,7 +114,7 @@ export function FriendsScreen() {
         </IconButton>
       </View>
 
-      <ErrorText message={load.error} onRetry={() => void reload()} />
+      <ErrorText message={load.error} onRetry={() => reload()} />
       <FriendRequestList requests={requests} onChanged={() => void reload()} />
       {!friends && load.loading ? <SkeletonList /> : null}
       {friends && friends.length === 0 ? (
@@ -163,6 +165,7 @@ export function FriendsScreen() {
                     subtitle={debts ? debtLine(debt) : f.phone}
                     amount={debt && debt.groups.length > 0 ? debt.net : undefined}
                     amountCaption={debt ? debtCaption(debt) : undefined}
+                    trailing={debts || load.error ? undefined : <Skeleton height={16} width={64} />}
                   />
                   {debt && debt.pendingIn + debt.pendingOut > 0 ? (
                     <View style={styles.badges}>

@@ -110,12 +110,13 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
             variant="action"
             title="Ghi khoản chi"
             icon="plus"
+            disabled={!detail}
             onPress={() => router.push(`/group/${groupId}/create-expense`)}
           />
         )
       }
     >
-      <ErrorText message={error} onRetry={() => void reload()} />
+      <ErrorText message={error} onRetry={() => reload()} />
       <ErrorText message={reopen.error} />
       {detail?.archivedAt ? (
         <Banner message="Nhóm đã lưu trữ, chỉ xem được. Mở lại nhóm để ghi tiếp." />

@@ -23,7 +23,12 @@ export function LoginScreen() {
     <Screen
       footer={
         <>
-          <Button title="Đăng nhập" loading={form.submitting} onPress={submit} />
+          <Button
+            title="Đăng nhập"
+            loading={form.submitting}
+            disabled={form.locked}
+            onPress={submit}
+          />
           <GoogleButton />
           <Button
             title="Chưa có tài khoản? Đăng ký"

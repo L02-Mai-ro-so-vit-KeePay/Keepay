@@ -52,7 +52,7 @@ export function HistoryTab({ groupId, meId, nameOf, onOpenExpense, parentFailed 
 
   if (!items)
     return error && parentFailed ? null : error ? (
-      <ErrorText message={error} onRetry={() => void loadPage(null)} />
+      <ErrorText message={error} onRetry={() => loadPage(null)} />
     ) : (
       <SkeletonList />
     );

@@ -8,11 +8,10 @@ import { AppState, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import intro from '../../../../../assets/intro.mp4';
 import { markIntroSeen } from '@/core/storage/introSeen';
-import { Button } from '@/shared/components/Button';
 import { IconButton } from '@/shared/components/IconButton';
 import { colors, space, themed } from '@/shared/theme';
 
-/** Video giới thiệu, chỉ tự chạy ở lần mở app đầu tiên. Xem hết, bỏ qua hay video lỗi đều sang màn chào mừng. */
+/** Video giới thiệu, bắt buộc xem ở lần mở app đầu tiên, xem lại trong mục Hướng dẫn. Hết hoặc lỗi thì sang màn chào mừng. */
 export function IntroScreen() {
   const router = useRouter();
   const [muted, setMuted] = useState(false);
@@ -63,7 +62,6 @@ export function IntroScreen() {
         <IconButton onPress={toggleMuted} accessibilityLabel={muted ? 'Bật tiếng' : 'Tắt tiếng'}>
           <Feather name={muted ? 'volume-x' : 'volume-2'} size={20} color={colors.ink} />
         </IconButton>
-        <Button compact variant="secondary" title="Bỏ qua" onPress={leave} />
       </SafeAreaView>
     </View>
   );

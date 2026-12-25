@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
 import { Avatar } from '@/shared/components/Avatar';
@@ -20,16 +21,27 @@ interface Props {
 /** Lời mời đang chờ ở đầu tab Bạn bè; không có lời mời nào thì không hiện gì. */
 export function FriendRequestList({ requests, onChanged }: Props) {
   const act = useAsyncAction();
-  const apply = async (action: () => Promise<unknown>, message: string) => {
+  /** Nút đang chờ, để vòng xoay hiện đúng nút vừa bấm. */
+  const [busy, setBusy] = useState<string | null>(null);
+  const state = (key: string) => ({
+    loading: act.loading && busy === key,
+    disabled: act.loading && busy !== key,
+  });
+  const apply = async (key: string, action: () => Promise<unknown>, message: string) => {
+    setBusy(key);
     const ok = await act.run(() => action().then(() => true));
     if (ok) showToast(message);
     // Lỗi thường là lời mời vừa bị thu hồi, nên cũng tải lại.
     onChanged();
   };
   const accept = (p: Person) =>
-    apply(() => container.friend.acceptRequest.execute(p.id), `Đã kết bạn với ${p.displayName}`);
+    apply(
+      `accept:${p.id}`,
+      () => container.friend.acceptRequest.execute(p.id),
+      `Đã kết bạn với ${p.displayName}`,
+    );
   const remove = (p: Person, message: string) =>
-    apply(() => container.friend.removeRequest.execute(p.id), message);
+    apply(`remove:${p.id}`, () => container.friend.removeRequest.execute(p.id), message);
 
   if (requests.incoming.length + requests.outgoing.length === 0 && !act.error) return null;
   return (
@@ -48,7 +60,7 @@ export function FriendRequestList({ requests, onChanged }: Props) {
               <Button
                 compact
                 title="Đồng ý"
-                disabled={act.loading}
+                {...state(`accept:${p.id}`)}
                 onPress={() => void accept(p)}
               />
             </View>
@@ -57,7 +69,7 @@ export function FriendRequestList({ requests, onChanged }: Props) {
                 compact
                 variant="secondary"
                 title="Từ chối"
-                disabled={act.loading}
+                {...state(`remove:${p.id}`)}
                 onPress={() => void remove(p, 'Đã từ chối lời mời')}
               />
             </View>
@@ -75,7 +87,7 @@ export function FriendRequestList({ requests, onChanged }: Props) {
                 compact
                 variant="ghost"
                 title="Thu hồi"
-                disabled={act.loading}
+                {...state(`remove:${p.id}`)}
                 onPress={() => void remove(p, 'Đã thu hồi lời mời')}
               />
             }

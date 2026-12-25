@@ -26,6 +26,7 @@ export function RegisterScreen() {
           <Button
             title="Tạo tài khoản"
             loading={form.submitting}
+            disabled={form.locked}
             onPress={() => void dispatch(register({ phone, password, displayName }))}
           />
           <GoogleButton />

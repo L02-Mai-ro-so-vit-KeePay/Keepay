@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 import { colors, radius, size, themed } from '../theme';
 
 interface Props {
@@ -8,6 +8,7 @@ interface Props {
   accessibilityLabel: string;
   tone?: 'surface' | 'subtle' | 'accent' | 'brand';
   disabled?: boolean;
+  loading?: boolean;
 }
 
 const bg = themed(() => ({
@@ -24,13 +25,15 @@ export function IconButton({
   accessibilityLabel,
   tone = 'surface',
   disabled,
+  loading,
 }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      disabled={disabled}
+      accessibilityState={{ disabled: !!(disabled || loading), busy: !!loading }}
+      disabled={disabled || loading}
       hitSlop={4}
       style={({ pressed }) => [
         styles.base,
@@ -38,7 +41,7 @@ export function IconButton({
         (pressed || disabled) && { opacity: 0.6 },
       ]}
     >
-      {children}
+      {loading ? <ActivityIndicator color={colors.brandText} /> : children}
     </Pressable>
   );
 }

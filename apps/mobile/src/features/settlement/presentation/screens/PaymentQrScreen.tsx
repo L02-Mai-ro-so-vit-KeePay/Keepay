@@ -74,6 +74,7 @@ export function PaymentQrScreen({ groupId, toUserId, amount, expenseId }: Props)
           <Button
             variant="secondary"
             title="Tôi đã chuyển tiền"
+            loading={confirm.loading}
             onPress={() => setReporting(true)}
           />
         ) : undefined
@@ -89,7 +90,7 @@ export function PaymentQrScreen({ groupId, toUserId, amount, expenseId }: Props)
       </View>
       <ErrorText
         message={load.error ?? (reporting ? null : confirm.error)}
-        onRetry={load.error ? () => void reload() : undefined}
+        onRetry={load.error ? () => reload() : undefined}
       />
       {!qr && load.loading ? <SkeletonList /> : null}
       {qr ? (

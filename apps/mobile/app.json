@@ -40,7 +40,7 @@
           "granularPermissions": []
         }
       ],
-      ["expo-notifications", { "icon": "./assets/notification-icon.png", "color": "#54328F" }],
+      ["expo-notifications", { "icon": "./assets/notification-icon.png", "color": "#24624F" }],
       "expo-sharing",
       "expo-font",
       "expo-image",
@@ -60,8 +60,7 @@
       ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundImage": "./assets/adaptive-icon-background.png",
-        "backgroundColor": "#54328F"
+        "backgroundColor": "#24624F"
       }
     },
     "owner": "dnhatlinh",

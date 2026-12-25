@@ -14,6 +14,7 @@ export function GoogleButton() {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const submitting = useAppSelector((s) => s.auth.status === 'submitting');
+  const busy = useAppSelector((s) => !!s.auth.googleBusy);
   if (!container.auth.googleLogin.available) return null;
 
   const enter = async () => {
@@ -29,7 +30,8 @@ export function GoogleButton() {
       variant="secondary"
       leading={<SvgXml xml={LOGO} width={20} height={20} />}
       title="Tiếp tục với Google"
-      disabled={submitting}
+      loading={busy}
+      disabled={submitting && !busy}
       onPress={() => void enter()}
     />
   );

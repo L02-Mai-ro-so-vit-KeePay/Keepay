@@ -8,22 +8,26 @@ import {
 import { Stack, usePathname, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, useColorScheme, View } from 'react-native';
+import { useColorScheme, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 import { useAppMetrics } from '@/core/metrics/useAppMetrics';
+import { loadGuidesSeen } from '@/core/storage/guidesSeen';
 import { isIntroSeen, loadIntroSeen } from '@/core/storage/introSeen';
 import { store } from '@/core/store';
 import { useAppDispatch, useAppSelector } from '@/core/store/hooks';
 import { isDarkTheme, loadTheme, syncTheme, useThemeSignature } from '@/core/theme/themePreference';
 import { newAccountGreeted, restoreSession } from '@/features/auth/store/authSlice';
+import { TamLoading } from '@/shared/components/TamLoading';
 import { ToastHost } from '@/shared/components/Toast';
 import { UnreachableView } from '@/shared/components/UnreachableView';
+import { SLOW_MESSAGE, useSlow } from '@/shared/hooks/useSlow';
 import { isReduceMotion } from '@/shared/motion/motion';
 import { fadeTransition, pushTransition } from '@/shared/motion/screenTransition';
 import { colors } from '@/shared/theme';
 
 function Loading() {
+  const slow = useSlow();
   return (
     <View
       style={{
@@ -33,7 +37,7 @@ function Loading() {
         backgroundColor: colors.canvas,
       }}
     >
-      <ActivityIndicator color={colors.brandText} />
+      <TamLoading label={slow ? SLOW_MESSAGE : 'Đang mở KeePay…'} />
     </View>
   );
 }
@@ -124,7 +128,9 @@ export default function RootLayout() {
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const theme = useThemeSignature();
   useEffect(() => {
-    void Promise.all([loadTheme(), loadIntroSeen()]).finally(() => setSettingsLoaded(true));
+    void Promise.all([loadTheme(), loadIntroSeen(), loadGuidesSeen()]).finally(() =>
+      setSettingsLoaded(true),
+    );
   }, []);
   return (
     <Provider store={store}>
