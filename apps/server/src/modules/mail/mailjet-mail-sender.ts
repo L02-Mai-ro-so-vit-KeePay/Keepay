@@ -19,7 +19,7 @@ export class MailjetMailSender extends MailSender {
       throw new ServiceUnavailableException('KeePay chưa bật gửi email. Vui lòng thử lại sau.');
   }
 
-  async send({ to, subject, text }: MailMessage): Promise<void> {
+  async send({ to, subject, text, html, images }: MailMessage): Promise<void> {
     this.assertReady();
     const config = this.config();
     if (!config) {
@@ -37,6 +37,13 @@ export class MailjetMailSender extends MailSender {
             To: [{ Email: to }],
             Subject: subject,
             TextPart: text,
+            HTMLPart: html,
+            InlinedAttachments: images?.map((i) => ({
+              ContentID: i.id,
+              Filename: i.filename,
+              ContentType: i.contentType,
+              Base64Content: i.base64,
+            })),
           },
         ],
       }),
