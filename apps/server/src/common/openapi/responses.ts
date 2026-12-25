@@ -162,7 +162,13 @@ export const summaryResult = z.object({
         createdAt: z.date(),
       }),
     ),
-    toPay: z.array(action.extend({ toUserId: id, toName: z.string() })),
+    toPay: z.array(
+      action.extend({
+        toUserId: id,
+        toName: z.string(),
+        remindedAt: z.date().nullable().describe('Lần gần nhất KeePay nhắc khoản này'),
+      }),
+    ),
   }),
 });
 

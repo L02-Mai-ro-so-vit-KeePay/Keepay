@@ -175,6 +175,12 @@ export const readNotificationsSchema = z.object({
 /** Người nhận tiền tạo link web để người nợ xem số tiền và mã QR. */
 export const createDebtLinkSchema = z.object({ debtorId: z.string().min(1) });
 
+/** Nhờ KeePay nhắc người nợ. Có `expenseId` thì nhắc đúng khoản chi đó, không thì nhắc nợ chung của nhóm. */
+export const createReminderSchema = z.object({
+  debtorId: z.string().min(1),
+  expenseId: z.string().min(1).optional(),
+});
+
 export const paymentQrSchema = z.object({
   toUserId: z.string().min(1),
   amount: vnd,
@@ -185,6 +191,7 @@ export const paymentQrSchema = z.object({
 export type AddMemberInput = z.infer<typeof addMemberSchema>;
 export type FriendTargetInput = z.infer<typeof friendTargetSchema>;
 export type ReadNotificationsInput = z.infer<typeof readNotificationsSchema>;
+export type CreateReminderInput = z.infer<typeof createReminderSchema>;
 export type PaymentQrInput = z.infer<typeof paymentQrSchema>;
 export type ActivityQuery = z.infer<typeof activityQuerySchema>;
 export type UserSettingsInput = z.infer<typeof userSettingsSchema>;

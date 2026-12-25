@@ -14,6 +14,7 @@ import { GroupsModule } from './modules/groups/groups.module';
 import { HealthController } from './modules/health/health.controller';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { OverviewModule } from './modules/overview/overview.module';
+import { RemindersModule } from './modules/reminders/reminders.module';
 import { SettlementsModule } from './modules/settlements/settlements.module';
 import { UploadsModule } from './modules/uploads/uploads.module';
 import { UsersModule } from './modules/users/users.module';
@@ -35,6 +36,7 @@ import { UsersModule } from './modules/users/users.module';
     BalancesModule,
     SettlementsModule,
     DebtLinksModule,
+    RemindersModule,
     UploadsModule,
     NotificationsModule,
     OverviewModule,

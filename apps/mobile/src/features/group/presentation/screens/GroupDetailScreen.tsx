@@ -38,11 +38,16 @@ const tabs: { value: Tab; label: string }[] = [
   { value: 'history', label: 'Lịch sử' },
 ];
 
-export function GroupDetailScreen({ groupId }: { groupId: string }) {
+interface Props {
+  groupId: string;
+  initialTab?: Tab;
+}
+
+export function GroupDetailScreen({ groupId, initialTab = 'expenses' }: Props) {
   const router = useAppRouter();
   const meId = useAppSelector((s) => s.auth.user?.id ?? '');
   const { detail, balances, expenses, loading, error, reload } = useGroupDetail(groupId);
-  const [tab, setTab] = useState<Tab>('expenses');
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [adding, setAdding] = useState(false);
   const [showMembers, setShowMembers] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);

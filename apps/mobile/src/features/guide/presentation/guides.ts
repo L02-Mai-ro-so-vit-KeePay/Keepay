@@ -70,13 +70,13 @@ export const guides = [
   {
     id: 'remind',
     title: 'Nhắc nợ',
-    subtitle: 'Gửi lời nhắc có sẵn',
+    subtitle: 'Nhờ KeePay nhắc hoặc tự nhắn',
     icon: 'bell',
     tone: 'subtle',
     source: remind,
     ratio: STEP_RATIO,
     description:
-      'Chọn người cần nhắc, chọn lời nhắn có sẵn rồi gửi kèm link xem nợ và số tài khoản của bạn.',
+      'Bấm Nhắc khéo, xem trước người kia sẽ thấy gì rồi nhờ KeePay nhắc. Lời nhắc hiện trên điện thoại và đầu Trang chủ của họ, đứng tên KeePay. Muốn tự nhắn thì vẫn có lời viết sẵn.',
   },
 ] as const satisfies readonly Guide[];
 

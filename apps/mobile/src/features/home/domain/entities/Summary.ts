@@ -29,6 +29,8 @@ export interface PayAction {
   toUserId: string;
   toName: string;
   amount: number;
+  /** KeePay vừa nhắc khoản này; server thôi trả về khi đã báo chuyển hoặc sau 7 ngày. */
+  remindedAt: string | null;
 }
 
 export interface Summary {

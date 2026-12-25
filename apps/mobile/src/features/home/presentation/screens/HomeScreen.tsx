@@ -1,9 +1,11 @@
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
 import { useAppSelector } from '@/core/store/hooks';
+import { useUnread } from '@/features/notification/domain/unread';
+import { RemindedDebtCard } from '@/features/settlement/presentation/components/RemindedDebtCard';
 import { RespondActions } from '@/features/settlement/presentation/components/RespondActions';
 import { AppText } from '@/shared/components/AppText';
 import { Avatar } from '@/shared/components/Avatar';
@@ -22,7 +24,7 @@ import { colors, radius, space, themed } from '@/shared/theme';
 import { formatCurrency, formatSignedCurrency } from '@/shared/utils/formatCurrency';
 import { useAppRouter } from '@/shared/hooks/useAppRouter';
 import { StarterCard } from '../components/StarterCard';
-import type { Summary } from '../../domain/entities/Summary';
+import type { PayAction, Summary } from '../../domain/entities/Summary';
 import {
   greetingFor,
   groupStatus,
@@ -48,6 +50,16 @@ export function HomeScreen() {
     }, [reload]),
   );
 
+  // Thông báo tới khi đang mở trang chủ thì tải lại ngay để thẻ nhắc hiện lên.
+  const unread = useUnread();
+  const known = summary?.unreadNotifications;
+  useEffect(() => {
+    if (known !== undefined && unread > known) void reload();
+  }, [unread, known, reload]);
+
+  const pay = (a: PayAction) =>
+    router.push(`/group/${a.groupId}/settle?toUserId=${a.toUserId}&amount=${a.amount}`);
+
   const onResponded = (settlementId: string) => {
     // Gỡ thẻ ngay để danh sách dồn lên mượt, rồi mới tải lại số liệu.
     animateNextLayout();
@@ -67,6 +79,8 @@ export function HomeScreen() {
   const waiting = summary?.pendingOut ?? 0;
   const openGroups = sortGroups(summary?.groups.filter((g) => !g.archived) ?? []);
   const archivedGroups = summary?.groups.filter((g) => g.archived) ?? [];
+  const reminded = summary?.actions.toPay.filter((a) => a.remindedAt) ?? [];
+  const otherDebts = summary?.actions.toPay.filter((a) => !a.remindedAt) ?? [];
   const count = summary ? pendingCount(summary) : 0;
 
   return (
@@ -136,6 +150,16 @@ export function HomeScreen() {
               title="Cần bạn xử lý"
               right={<StatusBadge tone="pending" label={`${count} việc`} />}
             />
+            {reminded.map((a) => (
+              <RemindedDebtCard
+                key={`${a.groupId}-${a.toUserId}`}
+                amount={a.amount}
+                groupName={a.groupName}
+                toUserId={a.toUserId}
+                toName={a.toName}
+                onPay={() => pay(a)}
+              />
+            ))}
             {summary.actions.toConfirm.map((a) => (
               <Card
                 key={a.settlementId}
@@ -163,23 +187,14 @@ export function HomeScreen() {
                 />
               </Card>
             ))}
-            {summary.actions.toPay.map((a) => (
+            {otherDebts.map((a) => (
               <Card key={`${a.groupId}-${a.toUserId}`}>
                 <ListRow
                   leading={<Avatar id={a.toUserId} name={a.toName} />}
                   title={`Bạn cần trả ${a.toName}`}
                   subtitle={`${formatCurrency(a.amount)}, ${a.groupName}`}
                   trailing={
-                    <Button
-                      compact
-                      variant="action"
-                      title="Trả ngay"
-                      onPress={() =>
-                        router.push(
-                          `/group/${a.groupId}/settle?toUserId=${a.toUserId}&amount=${a.amount}`,
-                        )
-                      }
-                    />
+                    <Button compact variant="action" title="Trả ngay" onPress={() => pay(a)} />
                   }
                 />
               </Card>

@@ -44,6 +44,8 @@ model User {
   notifications   Notification[]
   owedLinks       DebtLink[]      @relation("LinkDebtor")
   sentLinks       DebtLink[]      @relation("LinkCreditor")
+  owedReminders   DebtReminder[]  @relation("ReminderDebtor")
+  sentReminders   DebtReminder[]  @relation("ReminderCreditor")
 }
 
 enum EmailCodePurpose {
@@ -137,6 +139,7 @@ model Group {
   expenses    Expense[]
   settlements Settlement[]
   debtLinks   DebtLink[]
+  reminders   DebtReminder[]
 }
 
 /// Link web xem nợ mà người nhận tiền gửi cho người nợ; ai có token đều mở được trang.
@@ -152,6 +155,20 @@ model DebtLink {
   creditor   User     @relation("LinkCreditor", fields: [creditorId], references: [id], onDelete: Cascade)
 
   @@unique([groupId, debtorId, creditorId])
+}
+
+/// Lần "Nhắc khéo" gần nhất của mỗi cặp, để không nhắc dồn dập và để làm nổi khoản nợ ở app người nợ.
+model DebtReminder {
+  groupId    String
+  debtorId   String
+  creditorId String
+  sentAt     DateTime
+  group      Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  debtor     User     @relation("ReminderDebtor", fields: [debtorId], references: [id], onDelete: Cascade)
+  creditor   User     @relation("ReminderCreditor", fields: [creditorId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, debtorId, creditorId])
+  @@index([debtorId, sentAt])
 }
 
 model GroupMember {

@@ -20,6 +20,7 @@ import type { AppNotification } from '../../domain/entities/AppNotification';
 const icons: Record<string, ComponentProps<typeof Feather>['name']> = {
   expense: 'file-text',
   settlement: 'credit-card',
+  reminder: 'clock',
   friend_request: 'user-plus',
   friend_accepted: 'user-check',
 };

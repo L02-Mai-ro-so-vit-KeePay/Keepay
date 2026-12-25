@@ -41,10 +41,7 @@ export function ForgotPasswordScreen() {
       header={<TopBar title="Quên mật khẩu" onBack={() => router.replace('/login')} />}
       footer={
         sent ? (
-          <>
-            <Button title="Đặt lại mật khẩu" loading={form.submitting} onPress={submit} />
-            <Button variant="ghost" title="Đổi số hoặc gửi lại mã" onPress={() => setSent(false)} />
-          </>
+          <Button title="Đặt lại mật khẩu" loading={form.submitting} onPress={submit} />
         ) : (
           <Button title="Gửi mã" loading={send.loading} onPress={() => void sendCode()} />
         )
@@ -69,6 +66,12 @@ export function ForgotPasswordScreen() {
             onSubmitEditing={submit}
           />
           <ErrorText message={form.formError} />
+          <Button
+            compact
+            variant="ghost"
+            title="Đổi số hoặc gửi lại mã"
+            onPress={() => setSent(false)}
+          />
         </>
       ) : (
         <>

@@ -1,12 +1,30 @@
 import { bankNameOf, formatCurrency, type BankAccountInput } from '@keepay/shared';
 
-/** Các lời nhắc soạn sẵn; `about` là tên khoản chi hoặc tên nhóm. */
-export function reminderTexts(amount: number, about: string): string[] {
+export interface ReminderTone {
+  id: 'soft' | 'clear' | 'fun';
+  label: string;
+  text: string;
+}
+
+/** Lời soạn sẵn khi tự nhắn, nhẹ nhất đứng đầu; `about` là tên khoản chi hoặc tên nhóm. */
+export function reminderTones(amount: number, about: string): ReminderTone[] {
   const money = formatCurrency(amount);
   return [
-    `Ê nhớ chuyển ${money} tiền ${about} cho mình nha!`,
-    `Khi nào tiện thì chuyển mình ${money} tiền ${about} nhé, không gấp đâu.`,
-    `Mình đang gom lại tiền ${about}, phần của bạn là ${money} nè.`,
+    {
+      id: 'soft',
+      label: 'Nhẹ nhàng',
+      text: `Mình gửi lại phần tiền ${about} nha, khi nào tiện bạn xem giúp mình.`,
+    },
+    {
+      id: 'clear',
+      label: 'Rõ số tiền',
+      text: `Tiền ${about} phần bạn là ${money} nè, tiện lúc nào chuyển mình lúc đó nha.`,
+    },
+    {
+      id: 'fun',
+      label: 'Vui vui',
+      text: `Còn ${money} tiền ${about} nữa là tụi mình huề nè 😄`,
+    },
   ];
 }
 
@@ -17,7 +35,7 @@ export function composeReminder(
   linkUrl: string | null = null,
 ): string {
   return [
-    text,
+    text.trim(),
     linkUrl && `Xem số tiền và mã QR: ${linkUrl}`,
     bank && `${bankNameOf(bank.bankBin)}: ${bank.accountNumber}\n${bank.accountHolder}`,
   ]

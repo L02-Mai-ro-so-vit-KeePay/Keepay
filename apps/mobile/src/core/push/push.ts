@@ -31,11 +31,17 @@ export async function pushPermission(): Promise<PushPermission> {
 export async function obtainPushToken(ask: boolean): Promise<string | null> {
   if (!Device.isDevice) return null;
   // Android 13 chỉ hiện hộp thoại xin quyền khi app đã có ít nhất một kênh thông báo.
-  if (Platform.OS === 'android')
+  if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
       name: 'Mặc định',
       importance: Notifications.AndroidImportance.DEFAULT,
     });
+    // Mức HIGH mới bật lên màn hình khi đang ở ngoài app. Tên kênh khớp với server (notifications.service).
+    await Notifications.setNotificationChannelAsync('reminders', {
+      name: 'Nhắc khoản chưa trả',
+      importance: Notifications.AndroidImportance.HIGH,
+    });
+  }
   let { granted } = await Notifications.getPermissionsAsync();
   if (!granted && ask) granted = (await Notifications.requestPermissionsAsync()).granted;
   if (!granted) return null;
