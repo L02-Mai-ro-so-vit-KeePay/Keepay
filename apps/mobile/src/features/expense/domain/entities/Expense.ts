@@ -9,9 +9,12 @@ export interface ExpenseSettlement {
   createdAt: string;
 }
 
-/** offset: chưa trả riêng khoản này nhưng người đó không còn nợ trong nhóm. */
+/**
+ * offset: chưa trả riêng khoản này nhưng người đó không còn nợ trong nhóm.
+ * inGroup: còn nợ, nhưng sau bù trừ thì không phải chuyển đủ phần này cho người trả hộ.
+ */
 export type ExpenseSplit = Omit<SplitWithStatus, 'status'> & {
-  status: SplitPaymentStatus | 'offset';
+  status: SplitPaymentStatus | 'offset' | 'inGroup';
 };
 
 export interface Expense {

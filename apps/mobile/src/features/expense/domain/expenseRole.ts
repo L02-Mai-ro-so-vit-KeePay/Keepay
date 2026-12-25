@@ -17,7 +17,8 @@ export type ExpenseRole =
 
 /**
  * Góc nhìn của người đang đăng nhập với một khoản chi: quyết định màn chi tiết hiện gì.
- * `owed`: số tôi còn phải chuyển trong cả nhóm; không mời trả quá số này.
+ * `owed`: số Công nợ bảo tôi chuyển cho người trả hộ. Không đủ cho phần này thì không mời trả ở đây,
+ * vì tiền sẽ đi lòng vòng so với kết quả bù trừ.
  */
 export function roleIn(e: Expense, meId: string, owed: number): ExpenseRole {
   if (e.paidById === meId)
@@ -34,11 +35,12 @@ export function roleIn(e: Expense, meId: string, owed: number): ExpenseRole {
   const total = (list: ExpenseSettlement[]) => list.reduce((sum, s) => sum + s.amount, 0);
   const waiting = sent('PENDING');
   const pending = total(waiting);
+  const left = Math.max(0, mine.amount - total(sent('CONFIRMED')) - pending);
   return {
     kind: 'debtor',
     share: mine.amount,
     pending,
     waiting,
-    remaining: Math.max(0, Math.min(owed, mine.amount - total(sent('CONFIRMED')) - pending)),
+    remaining: owed >= left ? left : 0,
   };
 }

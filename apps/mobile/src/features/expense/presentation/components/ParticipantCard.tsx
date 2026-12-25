@@ -14,6 +14,7 @@ const splitBadge = {
   payer: { label: 'Người trả', tone: 'neutral', icon: 'user' },
   paid: { label: 'Đã trả', tone: 'done' },
   offset: { label: 'Đã bù trừ', tone: 'done' },
+  inGroup: { label: 'Trong công nợ', tone: 'neutral' },
   pending: { label: 'Chờ xác nhận', tone: 'pending' },
   unpaid: { label: 'Chưa trả', tone: 'rejected' },
 } as const;

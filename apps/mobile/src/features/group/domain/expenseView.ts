@@ -6,7 +6,7 @@ type BadgeTone = 'pending' | 'done' | 'rejected' | 'neutral';
 export interface ExpenseView {
   /** Thay đổi số dư của tôi do khoản này: dương = được nhận, âm = phải trả, null = không liên quan. */
   myDelta: number | null;
-  /** Phần của tôi đã trả hoặc bù trừ xong: hiện như thông tin, không như số còn nợ. */
+  /** Phần của tôi đã xong hoặc tính trong Công nợ: hiện như thông tin, không như số phải trả. */
   settledShare: number | null;
   badge: { label: string; tone: BadgeTone };
   /** Tỉ lệ người nợ đã trả xong, 0..1, cho thanh tiến độ. */
@@ -51,10 +51,12 @@ export function viewExpense(e: Expense, meId: string): ExpenseView {
       ? ({ label: 'Bạn đã trả', tone: 'done' } as const)
       : mine.status === 'offset'
         ? ({ label: 'Đã bù trừ', tone: 'done' } as const)
-        : mine.status === 'pending'
-          ? ({ label: 'Chờ xác nhận', tone: 'pending' } as const)
-          : ({ label: 'Bạn chưa trả', tone: 'rejected' } as const);
-  const settled = mine.status === 'paid' || mine.status === 'offset';
+        : mine.status === 'inGroup'
+          ? ({ label: 'Trong công nợ', tone: 'neutral' } as const)
+          : mine.status === 'pending'
+            ? ({ label: 'Chờ xác nhận', tone: 'pending' } as const)
+            : ({ label: 'Bạn chưa trả', tone: 'rejected' } as const);
+  const settled = ['paid', 'offset', 'inGroup'].includes(mine.status);
   return {
     myDelta: settled ? null : -mine.amount,
     settledShare: settled ? mine.amount : null,

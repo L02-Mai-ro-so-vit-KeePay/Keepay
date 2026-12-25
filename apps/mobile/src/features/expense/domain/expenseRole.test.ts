@@ -66,8 +66,9 @@ describe('roleIn', () => {
     const r = roleIn(expense([settlement({ amount: 500, status: 'CONFIRMED' })]), 'b', 1000);
     expect(r).toMatchObject({ remaining: 0 });
   });
-  it('không mời trả quá số còn nợ trong nhóm', () => {
-    expect(roleIn(expense([]), 'b', 120)).toMatchObject({ share: 300, remaining: 120 });
+  it('chỉ mời trả khi Công nợ cũng bảo chuyển đủ phần này cho người trả hộ', () => {
+    expect(roleIn(expense([]), 'b', 300)).toMatchObject({ share: 300, remaining: 300 });
+    expect(roleIn(expense([]), 'b', 120)).toMatchObject({ share: 300, remaining: 0 });
     expect(roleIn(expense([]), 'b', 0)).toMatchObject({ remaining: 0 });
   });
   it('người ngoài khoản chi chỉ xem', () => {
