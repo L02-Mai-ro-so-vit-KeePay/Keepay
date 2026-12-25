@@ -12,13 +12,16 @@ datasource db {
 model User {
   id                   String    @id @default(cuid())
   phone                String    @unique
+  /// Rỗng = tạo bằng Google và chưa đặt mật khẩu.
   passwordHash         String
   displayName          String
   /// Mã mời kết bạn ngắn, nhúng trong link/QR. DB tự sinh để mọi đường tạo user đều có mã.
   inviteCode           String    @unique @default(dbgenerated("upper(substr(md5((random())::text), 1, 8))"))
   notificationsEnabled Boolean   @default(true)
-  /// Email khôi phục, chỉ có giá trị sau khi chủ tài khoản nhập đúng mã gửi tới.
-  email                String?
+  /// Chỉ có giá trị sau khi chủ tài khoản nhập đúng mã gửi tới; dùng để lấy lại mật khẩu và để bạn bè tìm.
+  email                String?   @unique
+  /// Mã `sub` của tài khoản Google đã liên kết; không đổi kể cả khi người dùng đổi địa chỉ email.
+  googleId             String?   @unique
   avatarUrl            String?
   /// Tăng lên là mọi phiên đăng nhập cũ hết hiệu lực (đổi mật khẩu, xoá tài khoản).
   tokenVersion         Int       @default(0)

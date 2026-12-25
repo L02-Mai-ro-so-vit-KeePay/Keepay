@@ -2,6 +2,8 @@ import { AuthRepositoryImpl, SecureSessionStore } from '@/features/auth/data/Aut
 import {
   ChangePasswordUseCase,
   ForgotPasswordUseCase,
+  GoogleLoginUseCase,
+  GoogleRegisterUseCase,
   LoginUseCase,
   LogoutUseCase,
   RegisterUseCase,
@@ -14,6 +16,7 @@ import {
   DeleteExpenseUseCase,
   GetExpenseUseCase,
   ListExpensesUseCase,
+  peopleIn,
   UpdateExpenseUseCase,
   UploadBillUseCase,
 } from '@/features/expense/domain/usecases/expense.usecases';
@@ -21,7 +24,7 @@ import { FriendRepositoryImpl } from '@/features/friend/data/FriendRepositoryImp
 import {
   AcceptFriendRequestUseCase,
   FindByInviteUseCase,
-  FindByPhoneUseCase,
+  FindByContactUseCase,
   GetFriendDebtsUseCase,
   ListFriendRequestsUseCase,
   ListFriendsUseCase,
@@ -75,7 +78,10 @@ import {
   RespondSettlementUseCase,
   CancelSettlementUseCase,
 } from '@/features/settlement/domain/usecases/settlement.usecases';
+import { googleAccounts } from '@/features/auth/data/googleAccounts';
 import { httpClient } from '../api/httpClient';
+import { yesNo } from '../metrics/events';
+import { tracked } from '../metrics/metrics';
 
 /**
  * Composition root: NƠI DUY NHẤT nối domain với data.
@@ -94,20 +100,25 @@ const summaryRepo = new SummaryRepositoryImpl(httpClient);
 
 export const container = {
   auth: {
-    login: new LoginUseCase(authRepo, sessionStore),
-    register: new RegisterUseCase(authRepo, sessionStore),
+    login: tracked(new LoginUseCase(authRepo, sessionStore), ['login']),
+    register: tracked(new RegisterUseCase(authRepo, sessionStore), ['sign_up']),
+    googleLogin: new GoogleLoginUseCase(googleAccounts, authRepo, sessionStore),
+    googleRegister: tracked(new GoogleRegisterUseCase(authRepo, sessionStore), ['sign_up']),
     logout: new LogoutUseCase(sessionStore),
     forgotPassword: new ForgotPasswordUseCase(authRepo),
-    resetPassword: new ResetPasswordUseCase(authRepo, sessionStore),
+    resetPassword: tracked(new ResetPasswordUseCase(authRepo, sessionStore), ['password_reset']),
     changePassword: new ChangePasswordUseCase(authRepo, sessionStore),
     restore: new RestoreSessionUseCase(authRepo, sessionStore),
   },
   group: {
     listOpen: new ListOpenGroupsUseCase(groupRepo),
-    create: new CreateGroupUseCase(groupRepo),
+    create: tracked(new CreateGroupUseCase(groupRepo), ({ memberIds }) => [
+      'group_created',
+      { members: memberIds.length + 1 },
+    ]),
     detail: new GetGroupDetailUseCase(groupRepo),
     balances: new GetGroupBalancesUseCase(groupRepo),
-    addMember: new AddMemberUseCase(groupRepo),
+    addMember: tracked(new AddMemberUseCase(groupRepo), ['member_added']),
     rename: new RenameGroupUseCase(groupRepo),
     leave: new LeaveGroupUseCase(groupRepo),
     setArchived: new SetGroupArchivedUseCase(groupRepo),
@@ -116,11 +127,11 @@ export const container = {
   friend: {
     list: new ListFriendsUseCase(friendRepo),
     debts: new GetFriendDebtsUseCase(summaryRepo, groupRepo),
-    findByPhone: new FindByPhoneUseCase(friendRepo),
+    findByContact: new FindByContactUseCase(friendRepo),
     findByInvite: new FindByInviteUseCase(friendRepo),
     requests: new ListFriendRequestsUseCase(friendRepo),
-    sendRequest: new SendFriendRequestUseCase(friendRepo),
-    acceptRequest: new AcceptFriendRequestUseCase(friendRepo),
+    sendRequest: tracked(new SendFriendRequestUseCase(friendRepo), ['friend_requested']),
+    acceptRequest: tracked(new AcceptFriendRequestUseCase(friendRepo), ['friend_accepted']),
     removeRequest: new RemoveFriendRequestUseCase(friendRepo),
     unfriend: new UnfriendUseCase(friendRepo),
   },
@@ -131,35 +142,53 @@ export const container = {
     summary: new GetSummaryUseCase(summaryRepo),
   },
   expense: {
-    create: new CreateExpenseUseCase(expenseRepo),
-    update: new UpdateExpenseUseCase(expenseRepo),
-    remove: new DeleteExpenseUseCase(expenseRepo),
+    create: tracked(new CreateExpenseUseCase(expenseRepo), ({ split, billImageUrl }) => [
+      'expense_created',
+      { split: split.type, people: peopleIn(split), has_bill: yesNo(billImageUrl) },
+    ]),
+    update: tracked(new UpdateExpenseUseCase(expenseRepo), ['expense_updated']),
+    remove: tracked(new DeleteExpenseUseCase(expenseRepo), ['expense_deleted']),
     list: new ListExpensesUseCase(expenseRepo),
     get: new GetExpenseUseCase(expenseRepo),
     uploadBill: new UploadBillUseCase(expenseRepo),
   },
   settlement: {
     paymentQr: new GetPaymentQrUseCase(settlementRepo),
-    record: new RecordSettlementUseCase(settlementRepo),
-    respond: new RespondSettlementUseCase(settlementRepo),
-    cancel: new CancelSettlementUseCase(settlementRepo),
+    record: tracked(new RecordSettlementUseCase(settlementRepo), (_, { expenseId }) => [
+      'payment_reported',
+      { for_expense: yesNo(expenseId) },
+    ]),
+    respond: tracked(new RespondSettlementUseCase(settlementRepo), (_groupId, _id, action) => [
+      'payment_answered',
+      { action },
+    ]),
+    cancel: tracked(new CancelSettlementUseCase(settlementRepo), ['payment_cancelled']),
     findDebtLink: new FindDebtLinkUseCase(settlementRepo),
-    createDebtLink: new CreateDebtLinkUseCase(settlementRepo),
+    createDebtLink: tracked(new CreateDebtLinkUseCase(settlementRepo), ['debt_link_created']),
     removeDebtLink: new RemoveDebtLinkUseCase(settlementRepo),
     payingBank: new GetPayingBankUseCase(payingBankStore, profileRepo),
     savePayingBank: new SavePayingBankUseCase(payingBankStore),
   },
   profile: {
     get: new GetProfileUseCase(profileRepo),
-    saveBankAccount: new SaveBankAccountUseCase(profileRepo),
-    updateSettings: new UpdateSettingsUseCase(profileRepo),
+    saveBankAccount: tracked(new SaveBankAccountUseCase(profileRepo), ['bank_account_saved']),
+    updateSettings: tracked(new UpdateSettingsUseCase(profileRepo), ({ notificationsEnabled }) => [
+      'notifications_set',
+      { enabled: yesNo(notificationsEnabled) },
+    ]),
     rename: new RenameUseCase(profileRepo),
-    setAvatar: new SetAvatarUseCase(profileRepo),
-    setAvatarPreset: new SetAvatarPresetUseCase(profileRepo),
+    setAvatar: tracked(new SetAvatarUseCase(profileRepo), () => [
+      'avatar_saved',
+      { kind: 'photo' },
+    ]),
+    setAvatarPreset: tracked(new SetAvatarPresetUseCase(profileRepo), () => [
+      'avatar_saved',
+      { kind: 'preset' },
+    ]),
     removeAvatar: new RemoveAvatarUseCase(profileRepo),
     startEmailChange: new StartEmailChangeUseCase(profileRepo),
-    confirmEmail: new ConfirmEmailUseCase(profileRepo),
-    deleteAccount: new DeleteAccountUseCase(profileRepo),
+    confirmEmail: tracked(new ConfirmEmailUseCase(profileRepo), ['email_verified']),
+    deleteAccount: tracked(new DeleteAccountUseCase(profileRepo), ['account_deleted']),
     /** Push token không có luật nghiệp vụ, gọi thẳng repository. */
     pushTokens: profileRepo,
   },

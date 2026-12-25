@@ -1,13 +1,14 @@
 import { isAxiosError, type AxiosInstance } from 'axios';
 import type {
   ChangePasswordInput,
+  GoogleRegisterInput,
   LoginInput,
   RegisterInput,
   ResetPasswordInput,
 } from '@keepay/shared';
 import { tokenStorage } from '@/core/storage/tokenStorage';
 import { rememberPhotos } from '@/shared/avatar/photos';
-import type { Session, User } from '../domain/entities/Session';
+import type { GoogleSignUp, Session, User } from '../domain/entities/Session';
 import type { AuthRepository, SessionStore } from '../domain/repositories/AuthRepository';
 
 export class AuthRepositoryImpl implements AuthRepository {
@@ -17,6 +18,16 @@ export class AuthRepositoryImpl implements AuthRepository {
   }
   register(input: RegisterInput) {
     return this.http.post<Session>('/auth/register', input).then((r) => r.data);
+  }
+  async googleLogin(idToken: string): Promise<Session | GoogleSignUp> {
+    const { data } = await this.http.post<Session | { needsPhone: true; displayName: string }>(
+      '/auth/google',
+      { idToken },
+    );
+    return 'needsPhone' in data ? { idToken, displayName: data.displayName } : data;
+  }
+  googleRegister(input: GoogleRegisterInput) {
+    return this.http.post<Session>('/auth/google/register', input).then((r) => r.data);
   }
   async forgotPassword(phone: string) {
     await this.http.post('/auth/forgot-password', { phone });

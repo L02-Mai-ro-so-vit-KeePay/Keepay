@@ -11,6 +11,11 @@ const debt = z.object({ fromUserId: id, toUserId: id, amount: money });
 export const healthResult = z.object({ status: z.string() });
 export const sessionResult = z.object({ accessToken: z.string(), user: person });
 
+export const googleLoginResult = z.union([
+  sessionResult,
+  z.object({ needsPhone: z.literal(true), displayName: z.string() }),
+]);
+
 export const bankAccountResult = z.object({
   userId: id,
   bankBin: z.string(),
@@ -19,7 +24,7 @@ export const bankAccountResult = z.object({
 });
 export const profileResult = person.extend({
   phone: z.string(),
-  email: z.string().nullable().describe('Email khôi phục đã xác nhận'),
+  email: z.string().nullable().describe('Email đã xác nhận'),
   inviteCode: z.string(),
   notificationsEnabled: z.boolean(),
   bankAccount: bankAccountResult.nullable(),

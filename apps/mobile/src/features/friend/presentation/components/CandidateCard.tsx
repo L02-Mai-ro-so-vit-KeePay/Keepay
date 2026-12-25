@@ -19,7 +19,7 @@ const status: Record<FriendRelation, string> = {
   incoming: 'Đã gửi lời mời cho bạn',
 };
 
-/** Người vừa tìm bằng số điện thoại hoặc mã QR, kèm nút hợp với quan hệ hiện tại. */
+/** Người vừa tìm bằng số điện thoại, email hoặc mã QR, kèm nút hợp với quan hệ hiện tại. */
 export function CandidateCard({ found }: { found: FoundPerson }) {
   const { candidate } = found;
   const [relation, setRelation] = useState(candidate.relation);

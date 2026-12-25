@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { colors, radius, size, space, themed } from '../theme';
 import { AppText } from './AppText';
 
@@ -22,10 +22,12 @@ interface Props {
   tone?: Tone;
   actionLabel?: string;
   onAction?: () => void;
+  /** Đang chạy hành động: thay chữ bằng vòng xoay. */
+  busy?: boolean;
 }
 
 /** Thông báo trạng thái hệ thống ngay trong màn hình (lỗi tải, mất mạng, nhắc việc cần làm). */
-export function Banner({ message, tone = 'info', actionLabel, onAction }: Props) {
+export function Banner({ message, tone = 'info', actionLabel, onAction, busy }: Props) {
   const t = tones[tone];
   return (
     <View style={[styles.box, { backgroundColor: t.bg }]} accessibilityRole="alert">
@@ -36,13 +38,20 @@ export function Banner({ message, tone = 'info', actionLabel, onAction }: Props)
       {actionLabel && onAction ? (
         <Pressable
           onPress={onAction}
+          disabled={busy}
+          accessibilityLabel={actionLabel}
+          accessibilityState={{ busy: !!busy, disabled: !!busy }}
           hitSlop={space.md}
           accessibilityRole="button"
           style={({ pressed }) => [styles.actionBox, pressed && { opacity: 0.6 }]}
         >
-          <AppText variant="captionStrong" color={t.fg} style={styles.action}>
-            {actionLabel}
-          </AppText>
+          {busy ? (
+            <ActivityIndicator color={t.fg} />
+          ) : (
+            <AppText variant="captionStrong" color={t.fg} style={styles.action}>
+              {actionLabel}
+            </AppText>
+          )}
         </Pressable>
       ) : null}
     </View>

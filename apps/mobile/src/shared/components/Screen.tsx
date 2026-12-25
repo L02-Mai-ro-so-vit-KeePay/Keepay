@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { KeyboardAvoidingView, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -45,27 +45,43 @@ export function Screen({
     >
       {(brandTop || brand) && focused ? <StatusBar style="light" /> : null}
       {header}
-      <ScrollView
-        style={[styles.root, brand && styles.brandTop]}
-        contentContainerStyle={[
-          styles.content,
-          bleed && styles.bleed,
-          tabBarSpace && styles.tabBar,
-        ]}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={
-          onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined
-        }
-      >
-        {children}
-      </ScrollView>
-      {footer ? <View style={styles.footer}>{footer}</View> : null}
+      <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+        <ScrollView
+          style={[styles.root, brand && styles.brandTop]}
+          contentContainerStyle={[
+            styles.content,
+            bleed && styles.bleed,
+            tabBarSpace && styles.tabBar,
+          ]}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={
+            onRefresh ? (
+              <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} />
+            ) : undefined
+          }
+        >
+          {children}
+        </ScrollView>
+        {footer ? <View style={styles.footer}>{footer}</View> : null}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
+interface ErrorTextProps {
+  message?: string | null;
+  /** Trả về promise để nút "Thử lại" xoay tới khi tải xong. */
+  onRetry?: () => Promise<unknown>;
+}
+
 /** Lỗi nhỏ ngay dưới form; lỗi cả màn hình dùng Banner. */
-export function ErrorText({ message, onRetry }: { message?: string | null; onRetry?: () => void }) {
+export function ErrorText({ message, onRetry }: ErrorTextProps) {
+  const [retrying, setRetrying] = useState(false);
+  const retry = () => {
+    if (!onRetry) return;
+    setRetrying(true);
+    void onRetry().finally(() => setRetrying(false));
+  };
   const focused = useIsFocused();
   useRetryWhileOffline(focused && message === OFFLINE_MESSAGE, onRetry);
   return message ? (
@@ -73,13 +89,15 @@ export function ErrorText({ message, onRetry }: { message?: string | null; onRet
       tone={message === OFFLINE_MESSAGE ? 'offline' : 'error'}
       message={message}
       actionLabel="Thử lại"
-      onAction={onRetry}
+      onAction={onRetry && retry}
+      busy={retrying}
     />
   ) : null;
 }
 
 const styles = themed(() =>
   StyleSheet.create({
+    fill: { flex: 1 },
     root: { flex: 1, backgroundColor: colors.canvas },
     content: { padding: space.screen, gap: space.lg, paddingBottom: space.xxl },
     brandTop: { backgroundColor: colors.brand },

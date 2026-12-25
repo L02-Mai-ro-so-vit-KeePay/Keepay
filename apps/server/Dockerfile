@@ -25,6 +25,7 @@ COPY --from=build /app/apps/server/package.json apps/server/
 COPY --from=build /app/apps/server/node_modules apps/server/node_modules
 COPY --from=build /app/apps/server/prisma apps/server/prisma
 COPY --from=build /app/apps/server/dist apps/server/dist
+COPY --from=build /app/apps/server/assets apps/server/assets
 RUN mkdir -p /data && chown node:node /data
 WORKDIR /app/apps/server
 USER node

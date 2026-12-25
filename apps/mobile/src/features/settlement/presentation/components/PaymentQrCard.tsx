@@ -51,6 +51,7 @@ export function PaymentQrCard({ qr, image }: Props) {
         <IconButton
           tone="subtle"
           accessibilityLabel="Gửi ảnh QR sang app khác"
+          loading={share.loading}
           onPress={() => void share.run(image.share)}
         >
           <Feather name="share-2" size={20} color={colors.brandText} />

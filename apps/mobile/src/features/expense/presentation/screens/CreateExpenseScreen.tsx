@@ -2,8 +2,10 @@ import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
+import { track } from '@/core/metrics/metrics';
 import { markPushUseful } from '@/core/push/pushPrompt';
 import { useAppSelector } from '@/core/store/hooks';
+import { FirstGuide } from '@/features/guide/presentation/components/FirstGuide';
 import type { GroupDetail } from '@/features/group/domain/entities/Group';
 import { AppText } from '@/shared/components/AppText';
 import { Avatar } from '@/shared/components/Avatar';
@@ -84,6 +86,7 @@ export function CreateExpenseScreen({ groupId, expenseId, initialDescription = '
   const [created, setCreated] = useState<Expense | null>(null);
   const load = useAsyncAction();
   const save = useAsyncAction({ toast: true });
+  const [uploading, setUploading] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
   const reload = useCallback(
@@ -111,6 +114,11 @@ export function CreateExpenseScreen({ groupId, expenseId, initialDescription = '
     void reload();
   }, [reload]);
 
+  // Chỉ theo dõi khi tạo mới, để thấy người dùng bỏ dở ở bước nào.
+  useEffect(() => {
+    if (!expenseId) track('expense_step', { step });
+  }, [expenseId, step]);
+
   const preview = useMemo(() => previewSplit(amount, draft), [amount, draft]);
   const members = group?.members ?? [];
   const nameOf = (id: string) => members.find((m) => m.id === id)?.displayName ?? '…';
@@ -119,11 +127,13 @@ export function CreateExpenseScreen({ groupId, expenseId, initialDescription = '
   const submit = async () => {
     setLocalError(null);
     const expense = await save.run(async () => {
-      const billImageUrl = !billUri
-        ? undefined
-        : billUri === savedBill
-          ? savedBill
-          : await container.expense.uploadBill.execute(billUri);
+      let billImageUrl = billUri ? (savedBill ?? undefined) : undefined;
+      if (billUri && billUri !== savedBill) {
+        setUploading(true);
+        billImageUrl = await container.expense.uploadBill
+          .execute(billUri)
+          .finally(() => setUploading(false));
+      }
       const command = {
         groupId,
         description,
@@ -166,7 +176,7 @@ export function CreateExpenseScreen({ groupId, expenseId, initialDescription = '
     return (
       <Screen header={<TopBar title={title} />}>
         {load.error ? (
-          <ErrorText message={load.error} onRetry={() => void reload()} />
+          <ErrorText message={load.error} onRetry={() => reload()} />
         ) : (
           <SkeletonList />
         )}
@@ -201,7 +211,13 @@ export function CreateExpenseScreen({ groupId, expenseId, initialDescription = '
     ) : (
       <Button
         variant="action"
-        title={expenseId ? 'Lưu thay đổi' : `Lưu khoản ${formatCurrency(amount)}`}
+        title={
+          uploading
+            ? 'Đang tải ảnh bill lên…'
+            : expenseId
+              ? 'Lưu thay đổi'
+              : `Lưu khoản ${formatCurrency(amount)}`
+        }
         loading={save.loading}
         onPress={() => void submit()}
       />
@@ -209,9 +225,10 @@ export function CreateExpenseScreen({ groupId, expenseId, initialDescription = '
 
   return (
     <Screen header={<TopBar title={title} onBack={back} />} footer={footer}>
+      {expenseId ? null : <FirstGuide id="split" />}
       <ErrorText
         message={load.error ?? save.error ?? localError}
-        onRetry={load.error ? () => void reload() : undefined}
+        onRetry={load.error ? () => reload() : undefined}
       />
       <FadeIn key={step} from={backwards ? 'left' : 'right'}>
         {step === 'amount' ? (
@@ -250,14 +267,18 @@ export function CreateExpenseScreen({ groupId, expenseId, initialDescription = '
                 {description}
               </AppText>
             </View>
-            <SplitEditor
-              total={amount}
-              members={members}
-              meId={meId}
-              draft={draft}
-              preview={preview}
-              onChange={setDraft}
-            />
+            {group ? (
+              <SplitEditor
+                total={amount}
+                members={members}
+                meId={meId}
+                draft={draft}
+                preview={preview}
+                onChange={setDraft}
+              />
+            ) : load.error ? null : (
+              <SkeletonList />
+            )}
           </>
         ) : null}
 

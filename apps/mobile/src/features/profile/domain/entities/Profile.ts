@@ -5,7 +5,7 @@ export interface Profile {
   phone: string;
   displayName: string;
   avatarUrl: string | null;
-  /** Email khôi phục đã xác nhận. */
+  /** Email đã xác nhận. */
   email: string | null;
   inviteCode: string;
   notificationsEnabled: boolean;

@@ -7,6 +7,7 @@ import { TextField } from '@/shared/components/TextField';
 import { login } from '../../store/authSlice';
 import { useAuthForm } from '../useAuthForm';
 import { AuthHeader } from '../components/AuthHeader';
+import { GoogleButton } from '../components/GoogleButton';
 
 export function LoginScreen() {
   const dispatch = useAppDispatch();
@@ -22,7 +23,13 @@ export function LoginScreen() {
     <Screen
       footer={
         <>
-          <Button title="Đăng nhập" loading={form.submitting} onPress={submit} />
+          <Button
+            title="Đăng nhập"
+            loading={form.submitting}
+            disabled={form.locked}
+            onPress={submit}
+          />
+          <GoogleButton />
           <Button
             title="Chưa có tài khoản? Đăng ký"
             variant="ghost"

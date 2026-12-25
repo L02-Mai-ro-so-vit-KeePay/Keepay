@@ -3,11 +3,14 @@ import { Feather } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Share, StyleSheet, Switch, View } from 'react-native';
 import { container } from '@/core/di/container';
+import { useGuideSeen } from '@/core/storage/guidesSeen';
+import { FirstGuide } from '@/features/guide/presentation/components/FirstGuide';
 import { AppText } from '@/shared/components/AppText';
 import { Avatar } from '@/shared/components/Avatar';
 import { Button } from '@/shared/components/Button';
 import { ErrorText } from '@/shared/components/Screen';
 import { Sheet } from '@/shared/components/Sheet';
+import { Skeleton } from '@/shared/components/Skeleton';
 import { Tam } from '@/shared/components/Tam';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { colors, radius, space, themed } from '@/shared/theme';
@@ -38,8 +41,11 @@ export function ReminderSheet({ target, onClose }: Props) {
   const [withBank, setWithBank] = useState(true);
   const [link, setLink] = useState<DebtLink | null>(null);
   const [withLink, setWithLink] = useState(true);
+  /** Lần đầu thì chiếu hướng dẫn xong mới mở bảng, vì hai Modal chồng nhau sẽ che mất video. */
+  const guided = useGuideSeen('remind');
   const load = useAsyncAction();
   const send = useAsyncAction();
+  const turnOff = useAsyncAction();
   const texts = useMemo(() => (target ? reminderTexts(target.amount, target.about) : []), [target]);
 
   useEffect(() => {
@@ -74,113 +80,122 @@ export function ReminderSheet({ target, onClose }: Props) {
   const turnOffLink = async () => {
     if (!target?.groupId) return;
     const { groupId, userId } = target;
-    const done = await send.run(() => container.settlement.removeDebtLink.execute(groupId, userId));
+    const done = await turnOff.run(() =>
+      container.settlement.removeDebtLink.execute(groupId, userId),
+    );
     if (!done) return;
     setLink(null);
     setWithLink(false);
   };
 
   return (
-    <Sheet visible={!!target} onClose={onClose}>
-      {target ? (
-        <>
-          <View style={styles.row}>
-            <Avatar id={target.userId} name={target.name} />
-            <View style={styles.flex}>
-              <AppText variant="h2" numberOfLines={2}>
-                Nhắc khéo {target.name}
-              </AppText>
-              <AppText variant="caption" color={colors.textSecondary} numberOfLines={1}>
-                {target.about}, {formatCurrency(target.amount)}
-              </AppText>
+    <>
+      {target ? <FirstGuide id="remind" /> : null}
+      <Sheet visible={!!target && guided} onClose={onClose}>
+        {target ? (
+          <>
+            <View style={styles.row}>
+              <Avatar id={target.userId} name={target.name} />
+              <View style={styles.flex}>
+                <AppText variant="h2" numberOfLines={2}>
+                  Nhắc khéo {target.name}
+                </AppText>
+                <AppText variant="caption" color={colors.textSecondary} numberOfLines={1}>
+                  {target.about}, {formatCurrency(target.amount)}
+                </AppText>
+              </View>
+              <Tam mood="remind" size={64} />
             </View>
-            <Tam mood="remind" size={64} />
-          </View>
-          <AppText variant="captionStrong" color={colors.textSecondary}>
-            Chọn lời nhắn
-          </AppText>
-          <View style={styles.list} accessibilityRole="radiogroup">
-            {texts.map((text, i) => {
-              const on = i === picked;
-              return (
-                <Pressable
-                  key={text}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: on }}
-                  onPress={() => setPicked(i)}
-                  style={[styles.option, on && styles.optionOn]}
-                >
-                  <AppText variant="body" style={styles.flex}>
-                    {text}
-                  </AppText>
-                  <View style={[styles.radio, on && styles.radioOn]}>
-                    {on ? <Feather name="check" size={16} color={colors.onBrand} /> : null}
+            <AppText variant="captionStrong" color={colors.textSecondary}>
+              Chọn lời nhắn
+            </AppText>
+            <View style={styles.list} accessibilityRole="radiogroup">
+              {texts.map((text, i) => {
+                const on = i === picked;
+                return (
+                  <Pressable
+                    key={text}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: on }}
+                    onPress={() => setPicked(i)}
+                    style={[styles.option, on && styles.optionOn]}
+                  >
+                    <AppText variant="body" style={styles.flex}>
+                      {text}
+                    </AppText>
+                    <View style={[styles.radio, on && styles.radioOn]}>
+                      {on ? <Feather name="check" size={16} color={colors.onBrand} /> : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+            {target.groupId ? (
+              <View>
+                <View style={styles.row}>
+                  <View style={styles.flex}>
+                    <AppText variant="bodyStrong">Gửi kèm link xem nợ</AppText>
+                    <AppText variant="caption" color={colors.textSecondary}>
+                      Mở bằng trình duyệt, có số tiền và mã QR. Ai có link cũng thấy số tài khoản
+                      của bạn.
+                    </AppText>
                   </View>
-                </Pressable>
-              );
-            })}
-          </View>
-          {target.groupId ? (
-            <View>
+                  <Switch
+                    accessibilityLabel="Gửi kèm link xem nợ"
+                    value={withLink}
+                    onValueChange={setWithLink}
+                    trackColor={{ true: colors.brand, false: colors.disabled }}
+                    thumbColor={colors.paper}
+                  />
+                </View>
+                {link ? (
+                  <View style={styles.row}>
+                    <AppText variant="caption" color={colors.textSecondary} style={styles.flex}>
+                      Link đã gửi còn mở được tới {shortDate(link.expiresAt)}
+                    </AppText>
+                    <Button
+                      compact
+                      variant="danger"
+                      title="Tắt link"
+                      loading={turnOff.loading}
+                      disabled={send.loading}
+                      onPress={() => void turnOffLink()}
+                    />
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
+            {load.loading ? (
+              <Skeleton height={48} />
+            ) : bank ? (
               <View style={styles.row}>
                 <View style={styles.flex}>
-                  <AppText variant="bodyStrong">Gửi kèm link xem nợ</AppText>
+                  <AppText variant="bodyStrong">Gửi kèm số tài khoản</AppText>
                   <AppText variant="caption" color={colors.textSecondary}>
-                    Mở bằng trình duyệt, có số tiền và mã QR. Ai có link cũng thấy số tài khoản của
-                    bạn.
+                    {bank.accountNumber}, {bank.accountHolder}
                   </AppText>
                 </View>
                 <Switch
-                  accessibilityLabel="Gửi kèm link xem nợ"
-                  value={withLink}
-                  onValueChange={setWithLink}
+                  accessibilityLabel="Gửi kèm số tài khoản"
+                  value={withBank}
+                  onValueChange={setWithBank}
                   trackColor={{ true: colors.brand, false: colors.disabled }}
                   thumbColor={colors.paper}
                 />
               </View>
-              {link ? (
-                <View style={styles.row}>
-                  <AppText variant="caption" color={colors.textSecondary} style={styles.flex}>
-                    Link đã gửi còn mở được tới {shortDate(link.expiresAt)}
-                  </AppText>
-                  <Button
-                    compact
-                    variant="danger"
-                    title="Tắt link"
-                    disabled={send.loading}
-                    onPress={() => void turnOffLink()}
-                  />
-                </View>
-              ) : null}
-            </View>
-          ) : null}
-          {bank ? (
-            <View style={styles.row}>
-              <View style={styles.flex}>
-                <AppText variant="bodyStrong">Gửi kèm số tài khoản</AppText>
-                <AppText variant="caption" color={colors.textSecondary}>
-                  {bank.accountNumber}, {bank.accountHolder}
-                </AppText>
-              </View>
-              <Switch
-                accessibilityLabel="Gửi kèm số tài khoản"
-                value={withBank}
-                onValueChange={setWithBank}
-                trackColor={{ true: colors.brand, false: colors.disabled }}
-                thumbColor={colors.paper}
-              />
-            </View>
-          ) : null}
-          <ErrorText message={load.error ?? send.error} />
-          <Button
-            icon="send"
-            title="Gửi lời nhắc"
-            loading={send.loading}
-            onPress={() => void share()}
-          />
-        </>
-      ) : null}
-    </Sheet>
+            ) : null}
+            <ErrorText message={load.error ?? send.error ?? turnOff.error} />
+            <Button
+              icon="send"
+              title="Gửi lời nhắc"
+              loading={send.loading}
+              disabled={load.loading || turnOff.loading}
+              onPress={() => void share()}
+            />
+          </>
+        ) : null}
+      </Sheet>
+    </>
   );
 }
 

@@ -94,7 +94,7 @@ export function ShareSummaryScreen({ groupId }: { groupId: string }) {
     >
       <ErrorText
         message={load.error ?? share.error}
-        onRetry={load.error ? () => void reload() : undefined}
+        onRetry={load.error ? () => reload() : undefined}
       />
       {!data ? load.loading ? <SkeletonList /> : null : null}
       {data ? (

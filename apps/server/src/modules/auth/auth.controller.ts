@@ -2,17 +2,21 @@ import { Controller, HttpCode, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
   forgotPasswordSchema,
+  googleLoginSchema,
+  googleRegisterSchema,
   loginSchema,
   registerSchema,
   resetPasswordSchema,
   type ForgotPasswordInput,
+  type GoogleLoginInput,
+  type GoogleRegisterInput,
   type LoginInput,
   type RegisterInput,
   type ResetPasswordInput,
 } from '@keepay/shared';
 import { Throttle } from '@nestjs/throttler';
 import { ClientIp } from '../../common/http/client-ip';
-import { sessionResult } from '../../common/openapi/responses';
+import { googleLoginResult, sessionResult } from '../../common/openapi/responses';
 import { ApiNoContent, ApiResult, ZodBody } from '../../common/openapi/zod-openapi';
 import { AuthService } from './auth.service';
 
@@ -45,6 +49,34 @@ export class AuthController {
     @ClientIp() ip: string,
   ) {
     return this.auth.login(body, ip);
+  }
+
+  @Throttle({ default: { ttl: 15 * 60_000, limit: 100 } })
+  @Post('google')
+  @HttpCode(200)
+  @ApiResult(
+    'Đăng nhập bằng Google (OIDC); người mới thì trả về needsPhone',
+    200,
+    googleLoginResult,
+  )
+  loginWithGoogle(
+    @ZodBody(googleLoginSchema, { idToken: '<ID token của Google>' }) body: GoogleLoginInput,
+  ) {
+    return this.auth.loginWithGoogle(body.idToken);
+  }
+
+  @Throttle({ default: { ttl: 60 * 60_000, limit: 30 } })
+  @Post('google/register')
+  @ApiResult('Tạo tài khoản bằng Google kèm số điện thoại', 201, sessionResult)
+  registerWithGoogle(
+    @ZodBody(googleRegisterSchema, {
+      idToken: '<ID token của Google>',
+      phone: '0901234567',
+      displayName: 'Minh Anh',
+    })
+    body: GoogleRegisterInput,
+  ) {
+    return this.auth.registerWithGoogle(body);
   }
 
   @Throttle({ default: { ttl: 60 * 60_000, limit: 20 } })

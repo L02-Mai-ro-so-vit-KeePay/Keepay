@@ -14,8 +14,10 @@ export function AuthHeader({ title, subtitle, mood }: Props) {
   return (
     <View style={styles.wrap}>
       <Tam mood={mood} size={140} />
-      <AppText variant="h1">{title}</AppText>
-      <AppText variant="body" color={colors.textSecondary}>
+      <AppText variant="h1" align="center">
+        {title}
+      </AppText>
+      <AppText variant="body" align="center" color={colors.textSecondary}>
         {subtitle}
       </AppText>
     </View>
@@ -23,5 +25,5 @@ export function AuthHeader({ title, subtitle, mood }: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: space.sm, marginTop: space.sm, marginBottom: space.lg },
+  wrap: { alignItems: 'center', gap: space.sm, marginTop: space.sm, marginBottom: space.lg },
 });

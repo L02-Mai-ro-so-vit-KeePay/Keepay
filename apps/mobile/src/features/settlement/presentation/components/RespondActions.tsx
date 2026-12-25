@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
@@ -11,6 +10,7 @@ import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { hapticSuccess } from '@/shared/motion/haptics';
 import { colors, space } from '@/shared/theme';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
+import { useAppRouter } from '@/shared/hooks/useAppRouter';
 import { receivedRoute } from '../../domain/receivedRoute';
 
 interface Props {
@@ -33,7 +33,7 @@ export function RespondActions({
   compact,
   onDone,
 }: Props) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [rejecting, setRejecting] = useState(false);
   const act = useAsyncAction({ toast: true });
 

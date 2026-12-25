@@ -1,6 +1,6 @@
 import { bankNameOf } from '@keepay/shared';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 import { container } from '@/core/di/container';
@@ -18,19 +18,22 @@ import { IconTile } from '@/shared/components/IconTile';
 import { ListRow } from '@/shared/components/ListRow';
 import { ErrorText, Screen } from '@/shared/components/Screen';
 import { Sheet } from '@/shared/components/Sheet';
+import { Skeleton } from '@/shared/components/Skeleton';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { colors, radius, space, themed } from '@/shared/theme';
+import { useAppRouter } from '@/shared/hooks/useAppRouter';
 import type { Profile } from '../../domain/entities/Profile';
 
 /** Tab Tôi (thiết kế 09). */
 export function ProfileScreen() {
   const dispatch = useAppDispatch();
-  const router = useRouter();
+  const router = useAppRouter();
   const user = useAppSelector((s) => s.auth.user);
   const [leaving, setLeaving] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
   const load = useAsyncAction();
   const settings = useAsyncAction();
+  const exit = useAsyncAction();
   const theme = useThemePreference();
   const runLoad = load.run;
 
@@ -46,10 +49,13 @@ export function ProfileScreen() {
   );
 
   const toggleNotifications = async (enabled: boolean) => {
+    const before = profile;
+    // Gạt ngay theo tay người dùng, server từ chối thì trả lại.
+    setProfile((p) => p && { ...p, notificationsEnabled: enabled });
     const updated = await settings.run(() =>
       container.profile.updateSettings.execute({ notificationsEnabled: enabled }),
     );
-    if (updated) setProfile(updated);
+    setProfile(updated ?? before);
   };
 
   const name = profile?.displayName ?? user?.displayName ?? '';
@@ -70,15 +76,19 @@ export function ProfileScreen() {
         <AppText variant="h2" color={colors.onBrand}>
           {name}
         </AppText>
-        <AppText variant="body" color={colors.onBrandSoft}>
-          {profile?.phone ?? ' '}
-        </AppText>
+        {profile || load.error ? (
+          <AppText variant="body" color={colors.onBrandSoft}>
+            {profile?.phone ?? ' '}
+          </AppText>
+        ) : (
+          <Skeleton height={20} width={120} onBrand />
+        )}
       </View>
 
       <View style={styles.body}>
         <ErrorText
           message={load.error ?? settings.error}
-          onRetry={load.error ? () => void reload() : undefined}
+          onRetry={load.error ? () => reload() : undefined}
         />
         <Card
           style={styles.item}
@@ -92,7 +102,9 @@ export function ProfileScreen() {
               </IconTile>
             }
             title="Tài khoản"
-            subtitle="Ảnh, tên, email, mật khẩu"
+            subtitle={
+              profile && !profile.email ? 'Chưa xác nhận email' : 'Ảnh, tên, email, mật khẩu'
+            }
             trailing={<Chevron />}
           />
         </Card>
@@ -168,6 +180,22 @@ export function ProfileScreen() {
             trailing={<Chevron />}
           />
         </Card>
+        <Card
+          style={styles.item}
+          onPress={() => router.push('/guide')}
+          accessibilityLabel="Hướng dẫn"
+        >
+          <ListRow
+            leading={
+              <IconTile tone="positive">
+                <Feather name="play-circle" size={20} color={colors.ink} />
+              </IconTile>
+            }
+            title="Hướng dẫn"
+            subtitle="Video ngắn chỉ cách dùng"
+            trailing={<Chevron />}
+          />
+        </Card>
         <Card style={styles.item}>
           <ListRow
             leading={
@@ -196,15 +224,14 @@ export function ProfileScreen() {
         <AppText variant="body" color={colors.textSecondary}>
           Máy này sẽ thôi nhận thông báo. Nhóm và công nợ vẫn được giữ trong tài khoản.
         </AppText>
-        <Button title="Ở lại" onPress={() => setLeaving(false)} />
+        <ErrorText message={exit.error} />
+        <Button title="Ở lại" disabled={exit.loading} onPress={() => setLeaving(false)} />
         <Button
           variant="danger"
           icon="log-out"
           title="Đăng xuất"
-          onPress={() => {
-            setLeaving(false);
-            void dispatch(logout());
-          }}
+          loading={exit.loading}
+          onPress={() => void exit.run(() => dispatch(logout()).unwrap())}
         />
       </Sheet>
     </Screen>

@@ -1,27 +1,14 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useAppDispatch } from '@/core/store/hooks';
-import { AppText } from '@/shared/components/AppText';
 import { Button } from '@/shared/components/Button';
 import { ErrorText, Screen } from '@/shared/components/Screen';
 import { TextField } from '@/shared/components/TextField';
-import { colors } from '@/shared/theme';
 import { register } from '../../store/authSlice';
 import { useAuthForm } from '../useAuthForm';
 import { AuthHeader } from '../components/AuthHeader';
-
-function LegalLink({ title, onPress }: { title: string; onPress: () => void }) {
-  return (
-    <AppText
-      variant="captionStrong"
-      color={colors.brandText}
-      accessibilityRole="link"
-      onPress={onPress}
-    >
-      {title}
-    </AppText>
-  );
-}
+import { GoogleButton } from '../components/GoogleButton';
+import { LegalNote } from '../components/LegalNote';
 
 export function RegisterScreen() {
   const dispatch = useAppDispatch();
@@ -39,8 +26,10 @@ export function RegisterScreen() {
           <Button
             title="Tạo tài khoản"
             loading={form.submitting}
+            disabled={form.locked}
             onPress={() => void dispatch(register({ phone, password, displayName }))}
           />
+          <GoogleButton />
           <Button
             title="Đã có tài khoản? Đăng nhập"
             variant="ghost"
@@ -83,15 +72,7 @@ export function RegisterScreen() {
         autoComplete="new-password"
       />
       <ErrorText message={form.formError} />
-      <AppText variant="caption" color={colors.textSecondary} align="center">
-        Khi tạo tài khoản, bạn đồng ý với{' '}
-        <LegalLink title="Điều khoản sử dụng" onPress={() => router.push('/legal/terms')} /> và{' '}
-        <LegalLink
-          title="Chính sách quyền riêng tư"
-          onPress={() => router.push('/legal/privacy')}
-        />
-        .
-      </AppText>
+      <LegalNote />
     </Screen>
   );
 }

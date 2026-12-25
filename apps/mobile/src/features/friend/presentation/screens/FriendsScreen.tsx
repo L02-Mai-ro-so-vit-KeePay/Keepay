@@ -1,9 +1,10 @@
 import { Feather } from '@expo/vector-icons';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
 import { useAppSelector } from '@/core/store/hooks';
+import { FirstGuide } from '@/features/guide/presentation/components/FirstGuide';
 import {
   ReminderSheet,
   type ReminderTarget,
@@ -17,12 +18,13 @@ import { IconButton } from '@/shared/components/IconButton';
 import { ListRow } from '@/shared/components/ListRow';
 import { ErrorText, Screen } from '@/shared/components/Screen';
 import { SearchField } from '@/shared/components/SearchField';
-import { SkeletonList } from '@/shared/components/Skeleton';
+import { Skeleton, SkeletonList } from '@/shared/components/Skeleton';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { showToast } from '@/shared/components/Toast';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { colors, space } from '@/shared/theme';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
+import { useAppRouter } from '@/shared/hooks/useAppRouter';
 import type { Friend } from '../../domain/entities/Friend';
 import type { FriendDebt, FriendDebtGroup } from '../../domain/entities/FriendDebt';
 import type { FriendRequests } from '../../domain/entities/FriendRequest';
@@ -50,7 +52,7 @@ function debtCaption(debt: FriendDebt): string {
 
 /** Tab Bạn bè (thiết kế 06): ai đang nợ ai, tìm và lọc nhanh. */
 export function FriendsScreen() {
-  const router = useRouter();
+  const router = useAppRouter();
   const meId = useAppSelector((s) => s.auth.user?.id) ?? '';
   const [friends, setFriends] = useState<Friend[] | null>(null);
   /** null = chưa tải được công nợ: không hiện số để khỏi báo nhầm là hết nợ. */
@@ -104,6 +106,7 @@ export function FriendsScreen() {
 
   return (
     <Screen tabBarSpace refreshing={load.loading && !!friends} onRefresh={() => void reload()}>
+      <FirstGuide id="friend" />
       <View style={styles.header}>
         <AppText variant="h1">Bạn bè</AppText>
         <IconButton tone="brand" accessibilityLabel="Thêm bạn" onPress={() => setAdding(true)}>
@@ -111,14 +114,14 @@ export function FriendsScreen() {
         </IconButton>
       </View>
 
-      <ErrorText message={load.error} onRetry={() => void reload()} />
+      <ErrorText message={load.error} onRetry={() => reload()} />
       <FriendRequestList requests={requests} onChanged={() => void reload()} />
       {!friends && load.loading ? <SkeletonList /> : null}
       {friends && friends.length === 0 ? (
         <EmptyState
           mood="nofriend"
           title="Chưa có bạn bè"
-          message="Thêm bằng số điện thoại, mã QR hoặc gửi link mời."
+          message="Thêm bằng số điện thoại, email, mã QR hoặc gửi link mời."
           actionLabel="Thêm bạn"
           onAction={() => setAdding(true)}
         />
@@ -162,6 +165,7 @@ export function FriendsScreen() {
                     subtitle={debts ? debtLine(debt) : f.phone}
                     amount={debt && debt.groups.length > 0 ? debt.net : undefined}
                     amountCaption={debt ? debtCaption(debt) : undefined}
+                    trailing={debts || load.error ? undefined : <Skeleton height={16} width={64} />}
                   />
                   {debt && debt.pendingIn + debt.pendingOut > 0 ? (
                     <View style={styles.badges}>

@@ -1,7 +1,9 @@
-import { Image, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { toErrorMessage } from '@/core/error/errorMessage';
 import { AppText } from '@/shared/components/AppText';
 import { Button } from '@/shared/components/Button';
+import { RemoteImage } from '@/shared/components/RemoteImage';
 import { colors, radius, space, themed } from '@/shared/theme';
 import { pickPhoto, type PhotoSource } from '@/shared/utils/pickPhoto';
 
@@ -16,19 +18,23 @@ interface Props {
 
 /** Chụp hoặc chọn ảnh bill; chỉ giữ ảnh cục bộ, màn cha tải lên khi lưu khoản chi. */
 export function BillPicker({ uri, onChange, onError }: Props) {
+  const [picking, setPicking] = useState<PhotoSource | null>(null);
   const pick = async (source: PhotoSource) => {
+    setPicking(source);
     try {
       const picked = await pickPhoto(source, { maxWidth: BILL_MAX_WIDTH });
       if (picked) onChange(picked);
     } catch (e) {
       onError(toErrorMessage(e));
+    } finally {
+      setPicking(null);
     }
   };
 
   if (uri)
     return (
       <View style={styles.wrap}>
-        <Image source={{ uri }} style={styles.preview} accessibilityLabel="Ảnh bill đã chọn" />
+        <RemoteImage uri={uri} style={styles.preview} accessibilityLabel="Ảnh bill đã chọn" />
         <Button
           variant="secondary"
           icon="x"
@@ -49,6 +55,8 @@ export function BillPicker({ uri, onChange, onError }: Props) {
             variant="soft"
             icon="camera"
             title="Chụp bill"
+            loading={picking === 'camera'}
+            disabled={picking === 'library'}
             onPress={() => void pick('camera')}
           />
         </View>
@@ -57,6 +65,8 @@ export function BillPicker({ uri, onChange, onError }: Props) {
             variant="secondary"
             icon="image"
             title="Chọn ảnh"
+            loading={picking === 'library'}
+            disabled={picking === 'camera'}
             onPress={() => void pick('library')}
           />
         </View>

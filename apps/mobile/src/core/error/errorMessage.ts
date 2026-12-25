@@ -4,6 +4,10 @@ import { AppError } from './AppError';
 /** Mất mạng hoặc máy chủ không trả lời; màn hình dùng chuỗi này để hiện banner ngoại tuyến. */
 export const OFFLINE_MESSAGE = 'Không kết nối được máy chủ. Vui lòng kiểm tra mạng.';
 
+/** Lỗi do code sai, khác với lỗi nghiệp vụ hay lỗi mạng mà người dùng tự xử lý được. */
+export const isUnexpected = (error: unknown): boolean =>
+  !(error instanceof AppError) && !axios.isAxiosError(error);
+
 /** Chuyển mọi loại lỗi (domain, axios, khác) thành thông báo thân thiện. */
 export function toErrorMessage(error: unknown): string {
   if (error instanceof AppError) return error.message;

@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger } from '@nestjs/common';
 import { presetOfAvatarUrl, type ChangeEmailInput, type UpdateProfileInput } from '@keepay/shared';
 import { AuthService } from '../auth/auth.service';
 import { EmailCodesService } from '../auth/email-codes.service';
@@ -6,6 +6,9 @@ import { GroupsService } from '../groups/groups.service';
 import { FileStorage } from '../uploads/file-storage';
 import { UsersRepository } from '../users/users.repository';
 import { UsersService } from '../users/users.service';
+
+/** Người vừa đăng ký đã gõ mật khẩu, nên trong lúc này thêm email đầu tiên không phải gõ lại. */
+export const FIRST_EMAIL_MS = 60 * 60_000;
 
 @Injectable()
 export class AccountService {
@@ -36,15 +39,28 @@ export class AccountService {
   /** Hỏi mật khẩu vì ai đổi được email khôi phục là chiếm được tài khoản. */
   async startEmailChange(userId: string, { email, password }: ChangeEmailInput) {
     this.codes.assertReady();
-    await this.auth.requirePassword(userId, password);
+    if (password) await this.auth.requirePassword(userId, password);
+    else await this.requireNewAccount(userId);
+    const owner = await this.repo.findByEmail(email);
+    if (owner && owner.id !== userId) throw this.emailTaken();
     await this.codes.send(userId, 'VERIFY_EMAIL', email);
   }
 
   /** Chỉ lưu email sau khi xác nhận, để gõ nhầm thì mã đặt lại mật khẩu không tới người lạ. */
   async confirmEmail(userId: string, code: string) {
     const email = await this.codes.use(userId, 'VERIFY_EMAIL', code);
-    await this.repo.update(userId, { email });
+    if (!(await this.repo.setEmail(userId, email))) throw this.emailTaken();
     return this.users.getProfile(userId);
+  }
+
+  private async requireNewAccount(userId: string): Promise<void> {
+    const user = await this.repo.findById(userId);
+    if (!user || user.email || Date.now() - user.createdAt.getTime() > FIRST_EMAIL_MS)
+      throw new BadRequestException('Nhập mật khẩu hiện tại để thêm hoặc đổi email');
+  }
+
+  private emailTaken() {
+    return new ConflictException('Email này đã dùng cho một tài khoản KeePay khác');
   }
 
   /**

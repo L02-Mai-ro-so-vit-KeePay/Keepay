@@ -34,6 +34,7 @@ Cần 2 volume (PostgreSQL và ảnh bill) nên gói Free không đủ, vì gói
 | `MAILJET_API_KEY`         | API Key của Mailjet             | Xem mục "Gửi email bằng Mailjet"                          |
 | `MAILJET_SECRET_KEY`      | Secret Key của Mailjet          | Bí mật, chỉ dán vào Railway                               |
 | `MAIL_FROM`               | email đã xác nhận trong Mailjet | Địa chỉ người gửi của email mã 6 số                       |
+| `GOOGLE_CLIENT_ID`        | Web client ID của Google        | Xem mục "Đăng nhập bằng Google"; bỏ trống thì tắt         |
 | `EXPO_ACCESS_TOKEN`       | bỏ trống                        | Chỉ cần khi bật "Enhanced push security" trên Expo        |
 
 `PORT` do Railway tự đặt. `UPLOAD_DIR` đã đặt sẵn là `/data/uploads` trong image.
@@ -64,6 +65,20 @@ Gửi lỗi thì Deploy Logs có dòng `Không gửi được email: HTTP <số>
 
 - `HTTP 401`: sai API Key hoặc Secret Key, hoặc khoá đang bị Mailjet tạm khoá (`mj-0001`, cần liên hệ hỗ trợ của họ).
 - `send-0008`: `MAIL_FROM` chưa được xác nhận.
+
+## Đăng nhập bằng Google
+
+App lấy ID token (OpenID Connect) từ Google, server tự kiểm tra chữ ký, hạn dùng và nơi nhận rồi mới cấp phiên KeePay.
+Client ID không phải bí mật; không cần client secret.
+
+1. Firebase Console, **Project settings**, app Android `dev.keepay.app`, **Add fingerprint**: dán SHA-1 của khoá ký APK
+   `75:F3:A1:93:2D:27:4D:BA:E6:BC:7A:0F:B4:A4:04:DC:06:3D:FF:74`. Đổi khoá ký trên EAS thì phải thêm SHA-1 mới.
+2. **Authentication**, **Sign-in method**, bật **Google** và chọn email hỗ trợ. Firebase tự tạo OAuth client.
+3. Cũng ở mục Google đó, mở **Web SDK configuration**, chép **Web client ID** (dạng `...apps.googleusercontent.com`).
+4. Đặt đúng giá trị đó vào hai nơi: `GOOGLE_CLIENT_ID` trên Railway và `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` trong
+   `apps/mobile/eas.json` (mục `preview.env`), rồi build APK mới.
+
+Thiếu client ID trong app thì nút Google tự ẩn. Máy báo lỗi ngay sau khi chọn tài khoản thường do SHA-1 chưa khớp.
 
 ## Trỏ app tới server
 

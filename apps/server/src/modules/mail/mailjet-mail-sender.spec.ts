@@ -41,6 +41,23 @@ describe('MailjetMailSender', () => {
     });
   });
 
+  it('có bản HTML thì gửi kèm ảnh theo id mà HTML gọi', async () => {
+    use(configured);
+    const post = respond(200, { Messages: [{ Status: 'success' }] });
+    await new MailjetMailSender().send({
+      ...message,
+      html: '<img src="cid:hero">',
+      images: [{ id: 'hero', filename: 'a.gif', contentType: 'image/gif', base64: 'AAAA' }],
+    });
+    expect(JSON.parse(post.mock.calls[0]![1]!.body as string).Messages[0]).toMatchObject({
+      TextPart: 'Mã: 123456',
+      HTMLPart: '<img src="cid:hero">',
+      InlinedAttachments: [
+        { ContentID: 'hero', Filename: 'a.gif', ContentType: 'image/gif', Base64Content: 'AAAA' },
+      ],
+    });
+  });
+
   it.each([
     ['sai khoá', 401, { StatusCode: 401 }, 'HTTP 401'],
     ['khoá bị tạm khoá', 401, { ErrorCode: 'mj-0001' }, 'mj-0001'],

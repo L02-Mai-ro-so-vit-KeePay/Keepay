@@ -1,7 +1,7 @@
 import { AxiosError, type AxiosResponse } from 'axios';
 import { describe, expect, it } from 'vitest';
 import { AppError } from './AppError';
-import { OFFLINE_MESSAGE, toErrorMessage } from './errorMessage';
+import { isUnexpected, OFFLINE_MESSAGE, toErrorMessage } from './errorMessage';
 
 const httpError = (status: number, data: unknown) =>
   new AxiosError('Request failed', 'ERR', undefined, undefined, {
@@ -34,4 +34,10 @@ describe('toErrorMessage', () => {
     for (const e of [new TypeError('x is undefined'), 'chuỗi', null])
       expect(toErrorMessage(e)).toBe('Có lỗi không xác định.');
   });
+});
+
+it('isUnexpected: chỉ lỗi code mới cần báo cho nhóm phát triển', () => {
+  expect(isUnexpected(new TypeError('x'))).toBe(true);
+  expect(isUnexpected(new AppError('Chọn ít nhất 1 người'))).toBe(false);
+  expect(isUnexpected(new AxiosError('timeout', 'ECONNABORTED'))).toBe(false);
 });
