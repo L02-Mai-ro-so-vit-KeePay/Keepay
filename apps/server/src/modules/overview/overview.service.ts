@@ -8,6 +8,7 @@ import {
 import { ExpensesService } from '../expenses/expenses.service';
 import { GroupsService } from '../groups/groups.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { RemindersService } from '../reminders/reminders.service';
 import { SettlementsService } from '../settlements/settlements.service';
 import { UsersService } from '../users/users.service';
 import { toPublicUser } from '../users/users.types';
@@ -21,6 +22,7 @@ export class OverviewService {
     private readonly settlements: SettlementsService,
     private readonly users: UsersService,
     private readonly notifications: NotificationsService,
+    private readonly reminders: RemindersService,
   ) {}
 
   /**
@@ -69,10 +71,11 @@ export class OverviewService {
   async summary(userId: string) {
     const groups = await this.groups.listForUser(userId);
     const ids = groups.map((g) => g.id);
-    const [expenses, settlements, unreadNotifications] = await Promise.all([
+    const [expenses, settlements, unreadNotifications, reminders] = await Promise.all([
       this.expenses.listForGroups(ids),
       this.settlements.listForGroups(ids),
       this.notifications.countUnread(userId),
+      this.reminders.activeFor(userId),
     ]);
 
     let toReceive = 0;
@@ -125,6 +128,21 @@ export class OverviewService {
     ];
     const people = await this.users.findManyByIds(nameIds);
     const nameOf = (id: string) => people.find((p) => p.id === id)?.displayName ?? '';
+    /** Đã báo chuyển sau lần nhắc thì thôi làm nổi, dù còn nợ một phần. */
+    const remindedAt = (groupId: string, toUserId: string) => {
+      const sentAt = reminders.find(
+        (r) => r.groupId === groupId && r.creditorId === toUserId,
+      )?.sentAt;
+      const answered = settlements.some(
+        (s) =>
+          s.groupId === groupId &&
+          s.fromUserId === userId &&
+          s.toUserId === toUserId &&
+          !!sentAt &&
+          s.createdAt > sentAt,
+      );
+      return sentAt && !answered ? sentAt : null;
+    };
     const groupName = (id: string) => groups.find((g) => g.id === id)?.name ?? '';
 
     return {
@@ -144,6 +162,7 @@ export class OverviewService {
         toPay: toPayActions.map((a) => ({
           ...a,
           toName: nameOf(a.toUserId),
+          remindedAt: remindedAt(a.groupId, a.toUserId),
           groupName: groupName(a.groupId),
         })),
       },

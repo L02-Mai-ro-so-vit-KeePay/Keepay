@@ -8,6 +8,7 @@ import { EmailCodesRepository } from '../src/modules/auth/email-codes.repository
 import { CODE_TTL_MS, MAX_CODE_ATTEMPTS } from '../src/modules/auth/email-codes.service';
 import { FIRST_EMAIL_MS } from '../src/modules/account/account.service';
 import { DebtLinksRepository } from '../src/modules/debt-links/debt-links.repository';
+import { RemindersRepository } from '../src/modules/reminders/reminders.repository';
 import { ExpensesRepository } from '../src/modules/expenses/expenses.repository';
 import { FriendsRepository } from '../src/modules/friends/friends.repository';
 import { GroupsRepository } from '../src/modules/groups/groups.repository';
@@ -23,6 +24,7 @@ import {
   FakeMailSender,
   InMemoryEmailCodesRepository,
   InMemoryDebtLinksRepository,
+  InMemoryRemindersRepository,
   InMemoryExpensesRepository,
   InMemoryFileStorage,
   InMemoryFriendsRepository,
@@ -122,6 +124,8 @@ describe('Tài khoản (e2e, in-memory repositories)', () => {
       .useClass(InMemoryFriendsRepository)
       .overrideProvider(DebtLinksRepository)
       .useClass(InMemoryDebtLinksRepository)
+      .overrideProvider(RemindersRepository)
+      .useClass(InMemoryRemindersRepository)
       .overrideProvider(GroupsRepository)
       .useClass(InMemoryGroupsRepository)
       .overrideProvider(ExpensesRepository)

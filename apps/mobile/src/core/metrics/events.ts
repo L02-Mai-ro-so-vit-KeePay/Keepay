@@ -27,6 +27,7 @@ export interface MetricEvents {
   payment_reported: { for_expense: YesNo };
   payment_answered: { action: string };
   payment_cancelled: Record<string, never>;
+  reminder_sent: { for_expense: YesNo };
   debt_link_created: Record<string, never>;
   app_ready: { duration_ms: number };
   api_error: { route: string; status: string };

@@ -39,6 +39,21 @@ describe('applyGroupOffset', () => {
     expect(r.splits.map((s) => s.status)).toEqual(['payer', 'offset', 'unpaid']);
     expect(r.progress).toEqual({ paid: 1, total: 2 });
   });
+  it('Công nợ bảo chuyển cho người khác hoặc ít hơn phần này -> tính trong công nợ nhóm', () => {
+    const r = applyGroupOffset(
+      expense,
+      balances({
+        net: { a: 40, b: -340, c: -300, d: 600 },
+        payable: [
+          { fromUserId: 'b', toUserId: 'd', amount: 300 },
+          { fromUserId: 'b', toUserId: 'a', amount: 40 },
+          { fromUserId: 'c', toUserId: 'd', amount: 300 },
+        ],
+      }),
+    );
+    expect(r.splits.map((s) => s.status)).toEqual(['payer', 'inGroup', 'inGroup']);
+    expect(r.progress.paid).toBe(0);
+  });
   it('trả chung đang chờ -> chờ xác nhận, chưa tính vào tiến độ', () => {
     const r = applyGroupOffset(expense, balances({ net: { a: 600, b: -300, c: -300 } }));
     expect(r.splits.map((s) => s.status)).toEqual(['payer', 'pending', 'pending']);

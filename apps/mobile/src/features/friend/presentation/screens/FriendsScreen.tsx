@@ -98,8 +98,8 @@ export function FriendsScreen() {
         userId: friend.id,
         name: friend.displayName,
         amount: g.amount,
-        about: g.groupName,
         groupId: g.groupId,
+        groupName: g.groupName,
       });
   };
   const shown = friends ? filterFriends(friends, debts ?? {}, query, filter) : [];

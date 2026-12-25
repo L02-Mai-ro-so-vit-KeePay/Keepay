@@ -192,6 +192,7 @@ apps/server/
 │       │                    nhất với chủ nợ lớn nhất mỗi vòng) — có property-based test 200 vòng
 │       │                    ngẫu nhiên để đảm bảo số dư luôn về 0 sau khi áp dụng kết quả
 │       ├── debt-links/      link web xem nợ: người nhận tiền tạo, có hạn 7 ngày, tắt được
+│       ├── reminders/       "Nhắc khéo": KeePay báo cho người nợ, không nêu tên người nhắc
 │       ├── settlements/     ghi nhận đã thanh toán + sinh payload VietQR (đọc tài khoản ngân
 │       │                    hàng của người NHẬN). Người nợ báo chuyển → PENDING, người nhận
 │       │                    xác nhận → CONFIRMED; số dư chỉ trừ lần trả đã xác nhận
@@ -286,6 +287,7 @@ Tất cả endpoint có prefix `/api/v1`. Route có 🔒 yêu cầu header `Auth
 | 🔒 GET    | `/groups/:groupId/debt-links`                          | Link xem nợ tôi đã gửi trong nhóm và còn dùng được                                                                 |
 | 🔒 POST   | `/groups/:groupId/debt-links`                          | Tạo hoặc gia hạn link 7 ngày cho người đang nợ tôi: `{ debtorId }` → `{ url }`                                     |
 | 🔒 DELETE | `/groups/:groupId/debt-links/:debtorId`                | Tắt link                                                                                                           |
+| 🔒 POST   | `/groups/:groupId/reminders`                           | Nhờ KeePay nhắc người nợ, không nêu tên người nhắc: `{ debtorId, expenseId? }`; mỗi cặp cách nhau 6 giờ            |
 | GET       | `/no/:token` (không có `/api/v1`)                      | Trang web cho người nhận link: số tiền, mã QR, số tài khoản của người gửi                                          |
 | 🔒 POST   | `/groups/:groupId/settlements`                         | Ghi nhận đã thanh toán (`{ fromUserId, toUserId, amount, expenseId? }`)                                            |
 | 🔒 POST   | `/groups/:groupId/settlements/:id/confirm` (`/reject`) | Người nhận xác nhận / báo chưa nhận                                                                                |

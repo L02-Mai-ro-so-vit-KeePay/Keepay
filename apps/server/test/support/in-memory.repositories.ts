@@ -7,6 +7,10 @@ import {
   type DebtLinkKey,
   type DebtLinkRecord,
 } from '../../src/modules/debt-links/debt-links.repository';
+import {
+  RemindersRepository,
+  type ReminderKey,
+} from '../../src/modules/reminders/reminders.repository';
 import { ExpensesRepository } from '../../src/modules/expenses/expenses.repository';
 import { FriendsRepository } from '../../src/modules/friends/friends.repository';
 import { toFriend, type RequestOutcome } from '../../src/modules/friends/friends.types';
@@ -525,6 +529,24 @@ export class FakePushSender extends PushSender {
   async send(messages: PushMessage[]) {
     this.sent.push(...messages);
     return { invalidTokens: [] };
+  }
+}
+
+@Injectable()
+export class InMemoryRemindersRepository extends RemindersRepository {
+  items: (ReminderKey & { sentAt: Date })[] = [];
+  async claim(key: ReminderKey, now: Date, notAfter: Date) {
+    const current = this.items.find(
+      (r) =>
+        r.groupId === key.groupId && r.debtorId === key.debtorId && r.creditorId === key.creditorId,
+    );
+    if (current && current.sentAt > notAfter) return false;
+    if (current) current.sentAt = now;
+    else this.items.push({ ...key, sentAt: now });
+    return true;
+  }
+  async listForDebtor(debtorId: string, since: Date) {
+    return this.items.filter((r) => r.debtorId === debtorId && r.sentAt > since);
   }
 }
 

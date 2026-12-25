@@ -276,7 +276,7 @@ dialog[open]{animation:mo-ra .5s var(--nay)}@keyframes mo-ra{from{scale:.8;opaci
   <div class="canh trai"><h2><span>Quét là</span> <span>thành bạn</span></h2><p>Mã QR, số điện thoại hoặc link mời.</p></div>
   <div class="canh phai"><h2><span>Chia đúng</span> <span>từng đồng</span></h2><p>Chia đều, theo số tiền hoặc theo %.</p></div>
   <div class="canh trai"><h2><span>Khỏi gõ</span> <span>số tài khoản</span></h2><p>VietQR có sẵn người nhận và số tiền.</p></div>
-  <div class="canh phai"><h2><span>Nhắc nợ</span> <span>không ngại</span></h2><p>Bạn bè mở link là trả được, khỏi cài.</p></div>
+  <div class="canh phai"><h2><span>Nhắc nợ</span> <span>không ngại</span></h2><p>KeePay nhắc giúp, bạn khỏi mở lời.</p></div>
 
   <div class="thu" data-thu="tam"><span><img src="assets/tam.webp" alt="Bạch tuộc KeePay"></span></div>
   <div class="thu" data-thu="capy" style="--tre:-.4s"><span><img src="assets/capy.webp" alt="Capybara đội quả cam"></span></div>
@@ -290,7 +290,7 @@ dialog[open]{animation:mo-ra .5s var(--nay)}@keyframes mo-ra{from{scale:.8;opaci
       <video muted playsinline loop preload="none" data-src="assets/ket-ban.mp4" poster="assets/ket-ban.webp" aria-label="Quét mã QR để kết bạn"></video>
       <video class="dang" muted playsinline loop preload="none" data-src="assets/chia-tien.mp4" poster="assets/chia-tien.webp" aria-label="Tạo nhóm và chia đều khoản chi"></video>
       <video muted playsinline loop preload="none" data-src="assets/tra-tien.mp4" poster="assets/tra-tien.webp" aria-label="Trả tiền bằng mã VietQR"></video>
-      <video muted playsinline loop preload="none" data-src="assets/nhac-no.mp4" poster="assets/nhac-no.webp" aria-label="Gửi lời nhắc nợ viết sẵn"></video>
+      <video muted playsinline loop preload="none" data-src="assets/nhac-no.mp4" poster="assets/nhac-no.webp" aria-label="Xem trước rồi nhờ KeePay nhắc nợ giúp"></video>
     </div>
     <div class="noi xanh" data-c="1" style="left:74%;top:9%;transform:translateZ(110px)">Kết bạn nhé?</div>
     <div class="noi b" data-c="1" style="left:-46%;top:66%;transform:translateZ(80px)">Đồng ý!</div>
@@ -373,12 +373,12 @@ const LINK_APK = 'https://drive.google.com/file/d/1nbCfnBaZCPmf0iAO78oyUh8a0W43-
   /* ---------- tiếng Anh: chữ gốc trong HTML là tiếng Việt, bảng này chỉ giữ bản dịch ---------- */
   const EN = [['.nhay', 'Skip the intro'], ['header nav a', 'Features', 'Try a split', 'Untangle', 'Quiz', 'Our promise'], ['header .nut', 'Get KeePay'], ['h1', 'Settle up. <b>Stay friends.</b>'], ['.mo-dau .nut', 'Get it for Android'],
     ['.canh h2', '<span>Scan and</span> <span>you’re friends</span>', '<span>Split to the</span> <span>last đồng</span>', '<span>No account</span> <span>numbers to type</span>', '<span>Reminders</span> <span>made easy</span>'],
-    ['.canh p', 'QR code, phone number or link.', 'Equally, by amount or by percentage.', 'Name and amount already filled in.', 'Friends pay from a link. No app.'],
+    ['.canh p', 'QR code, phone number or link.', 'Equally, by amount or by percentage.', 'Name and amount already filled in.', 'KeePay does the asking for you.'],
     ['.noi:not(.xe)', 'Be friends?', 'Yes!', '45.000đ', 'Got it!', 'No rush', 'Oops, I forgot!'],
     ['.thu-chia h2', 'Try a split'], ['legend', 'Who ate with you?'], ['.go-roi h2', 'Any tangle, untied'], ['.go-roi .hien p', 'Drag the friends around, then untangle.'], ['.ngan-hang h2', '49 banks and wallets, <b>one QR code</b>'], ['.an-tam h2', 'We never hold your money'],
     ['.an-tam li', 'You pay straight from your banking app', 'Debts drop only after the receiver confirms', 'Debt links expire after 7 days'], ['.tai h2', 'Next meal, <b style="display:block">KeePay’s got it.</b>'], ['.tai .nut', 'Get it for Android', 'Give us feedback'], ['#chua-co', 'The download is coming soon.'], ['.qr>span', 'Scan to open on your phone'],
     ['.truong strong', 'Ho Chi Minh City University of Technology, VNU-HCM', 'Team Mai-rô-sơ vít'], ['.truong p', 'Mobile application development. Instructor: Hoàng Lê Hải Thanh']];
-  const NHAN = [['header nav', 'Sections'], ['#tieng', 'Sound'], ['#san', 'Features'], ['.cham', 'Jump to a feature'], ['.cham a', 'Intro', 'Add friends', 'Split', 'Pay', 'Remind'], ['.truoc video', 'Scan a QR code to add a friend', 'Create a group and split a bill', 'Pay with a VietQR code', 'Send a ready-made reminder'], ['[data-them]', '10.000đ less', '10.000đ more'], ['#tien', 'Total bill'], ['footer nav', 'Project links'], ['.thu img', 'KeePay octopus', 'Capybara with an orange on its head', 'Duck holding a 60k slip', 'Cat holding a 60k slip', 'Frog holding a 60k slip'], ['.qr svg', 'QR code to the KeePay page'], ['.truong img', 'Logo of Ho Chi Minh City University of Technology']];
+  const NHAN = [['header nav', 'Sections'], ['#tieng', 'Sound'], ['#san', 'Features'], ['.cham', 'Jump to a feature'], ['.cham a', 'Intro', 'Add friends', 'Split', 'Pay', 'Remind'], ['.truoc video', 'Scan a QR code to add a friend', 'Create a group and split a bill', 'Pay with a VietQR code', 'Preview, then let KeePay send the reminder'], ['[data-them]', '10.000đ less', '10.000đ more'], ['#tien', 'Total bill'], ['footer nav', 'Project links'], ['.thu img', 'KeePay octopus', 'Capybara with an orange on its head', 'Duck holding a 60k slip', 'Cat holding a 60k slip', 'Frog holding a 60k slip'], ['.qr svg', 'QR code to the KeePay page'], ['.truong img', 'Logo of Ho Chi Minh City University of Technology']];
   const KHAC = { vi: { ban: 'Bạn', lai: 'Bạn nhận lại', mot: 'Ăn một mình', nut: 'Switch to English', td: document.title }, en: { ban: 'You', lai: 'You get back', mot: 'Eating alone', nut: 'Chuyển sang tiếng Việt', td: 'KeePay: split bills, pay by VietQR' } };
   const goc = new Map(); let ngu = 'vi';
   const doiNgu = (moi, luu = true) => {

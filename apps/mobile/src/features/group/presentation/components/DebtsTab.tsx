@@ -123,8 +123,8 @@ export function DebtsTab({ groupId, groupName, meId, balances, nameOf, onChanged
                         userId: d.fromUserId,
                         name: nameOf(d.fromUserId),
                         amount: d.amount,
-                        about: groupName,
                         groupId,
+                        groupName,
                       })
                     }
                   />

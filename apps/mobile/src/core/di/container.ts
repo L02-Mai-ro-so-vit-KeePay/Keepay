@@ -68,6 +68,7 @@ import {
   FindDebtLinkUseCase,
   RemoveDebtLinkUseCase,
 } from '@/features/settlement/domain/usecases/debtLink.usecases';
+import { SendReminderUseCase } from '@/features/settlement/domain/usecases/reminder.usecases';
 import {
   GetPayingBankUseCase,
   SavePayingBankUseCase,
@@ -163,6 +164,10 @@ export const container = {
       { action },
     ]),
     cancel: tracked(new CancelSettlementUseCase(settlementRepo), ['payment_cancelled']),
+    remind: tracked(new SendReminderUseCase(settlementRepo), (_groupId, _debtorId, expenseId?) => [
+      'reminder_sent',
+      { for_expense: yesNo(expenseId) },
+    ]),
     findDebtLink: new FindDebtLinkUseCase(settlementRepo),
     createDebtLink: tracked(new CreateDebtLinkUseCase(settlementRepo), ['debt_link_created']),
     removeDebtLink: new RemoveDebtLinkUseCase(settlementRepo),

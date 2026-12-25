@@ -34,6 +34,18 @@ describe('viewExpense', () => {
       needsMyPayment: true,
     });
   });
+  it('phần tính trong công nợ nhóm: không đỏ, không mời trả', () => {
+    const e = {
+      ...base,
+      splits: base.splits.map((s) => (s.userId === 'c' ? { ...s, status: 'inGroup' as const } : s)),
+    };
+    expect(viewExpense(e, 'c')).toMatchObject({
+      myDelta: null,
+      settledShare: 300,
+      badge: { label: 'Trong công nợ', tone: 'neutral' },
+      needsMyPayment: false,
+    });
+  });
   it('người nợ đã trả / người ngoài khoản chi', () => {
     expect(viewExpense(base, 'b').badge.label).toBe('Bạn đã trả');
     expect(viewExpense(base, 'z').myDelta).toBeNull();

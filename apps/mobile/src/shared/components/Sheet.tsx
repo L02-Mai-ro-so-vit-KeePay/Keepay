@@ -5,7 +5,6 @@ import {
   KeyboardAvoidingView,
   Modal,
   PanResponder,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRevealInput } from '../hooks/useRevealInput';
 import { duration, easeOut, useReduceMotion } from '../motion/motion';
 import { acquireSheetSlot } from '../motion/sheetQueue';
 import { shouldDismiss } from '../motion/sheetGesture';
@@ -32,6 +32,7 @@ interface Props {
 export function Sheet({ visible, onClose, onBack, title, children }: Props) {
   const reduce = useReduceMotion();
   const insets = useSafeAreaInsets();
+  const reveal = useRevealInput();
   const { height: windowHeight } = useWindowDimensions();
   const [mounted, setMounted] = useState(false);
   const wanted = visible || mounted;
@@ -103,7 +104,9 @@ export function Sheet({ visible, onClose, onBack, title, children }: Props) {
     >
       <KeyboardAvoidingView
         style={styles.root}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        // pointerEvents đổi làm Android ghép lại cây view; nếu cùng lúc rời màn thì app văng.
+        collapsable={false}
+        behavior="padding"
         pointerEvents={visible ? 'auto' : 'none'}
       >
         <Animated.View style={[styles.scrim, { opacity: progress }]}>
@@ -143,6 +146,7 @@ export function Sheet({ visible, onClose, onBack, title, children }: Props) {
             </View>
           </View>
           <ScrollView
+            {...reveal}
             style={styles.scroll}
             contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xl }]}
             keyboardShouldPersistTaps="handled"

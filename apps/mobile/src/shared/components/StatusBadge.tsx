@@ -13,7 +13,7 @@ const tones: Record<
   pending: { bg: colors.accentSoft, fg: colors.ink, icon: 'clock' },
   done: { bg: colors.positiveSoft, fg: colors.positive, icon: 'check' },
   rejected: { bg: colors.negativeSoft, fg: colors.negative, icon: 'x' },
-  neutral: { bg: colors.subtle, fg: colors.textSecondary, icon: 'bell' },
+  neutral: { bg: colors.subtle, fg: colors.textSecondary, icon: 'users' },
 }));
 
 interface Props {
@@ -29,7 +29,8 @@ export function StatusBadge({ label, tone, icon }: Props) {
   return (
     <View style={[styles.badge, { backgroundColor: t.bg }]}>
       <Feather name={icon ?? t.icon} size={14} color={t.fg} />
-      <AppText variant="captionStrong" color={t.fg}>
+      {/* Đổi key để Android đo lại chữ khi nhãn đổi, không thì chữ cuối bị cắt. */}
+      <AppText key={label} variant="captionStrong" color={t.fg}>
         {label}
       </AppText>
     </View>
