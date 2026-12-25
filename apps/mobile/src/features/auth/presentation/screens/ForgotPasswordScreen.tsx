@@ -5,6 +5,7 @@ import { useAppDispatch } from '@/core/store/hooks';
 import { AppText } from '@/shared/components/AppText';
 import { Button } from '@/shared/components/Button';
 import { CodeField } from '@/shared/components/CodeField';
+import { CodeSentNote } from '@/shared/components/CodeSentNote';
 import { ErrorText, Screen } from '@/shared/components/Screen';
 import { TextField } from '@/shared/components/TextField';
 import { TopBar } from '@/shared/components/TopBar';
@@ -51,11 +52,11 @@ export function ForgotPasswordScreen() {
     >
       {sent ? (
         <>
-          <AppText variant="body" color={colors.textSecondary}>
-            Nếu tài khoản {phone.trim()} đã xác nhận email, mã 6 số vừa được gửi tới email đó. Không
-            thấy thì xem cả mục thư rác.
-          </AppText>
+          <CodeSentNote label="Mã 6 số gửi tới email của tài khoản" to={phone.trim()} />
           <CodeField value={code} onChangeText={setCode} />
+          <AppText variant="caption" color={colors.textSecondary}>
+            Tài khoản chưa xác nhận email thì không nhận được mã.
+          </AppText>
           <TextField
             label="Mật khẩu mới"
             value={newPassword}

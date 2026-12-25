@@ -5,6 +5,7 @@ import { track } from '@/core/metrics/metrics';
 import { AppText } from '@/shared/components/AppText';
 import { Button } from '@/shared/components/Button';
 import { CodeField } from '@/shared/components/CodeField';
+import { CodeSentNote } from '@/shared/components/CodeSentNote';
 import { ErrorText, Screen } from '@/shared/components/Screen';
 import { TextField } from '@/shared/components/TextField';
 import { showToast } from '@/shared/components/Toast';
@@ -70,10 +71,7 @@ export function EmailScreen({ first = false }: Props) {
     >
       {sent ? (
         <>
-          <AppText variant="body" color={colors.textSecondary}>
-            Nhập mã 6 số vừa gửi tới {email.trim()}. Mã có hiệu lực trong 10 phút. Không thấy thì
-            xem cả mục thư rác.
-          </AppText>
+          <CodeSentNote label="Mã dùng trong 10 phút, đã gửi tới" to={email.trim()} />
           <CodeField value={code} onChangeText={setCode} onSubmitEditing={() => void confirm()} />
         </>
       ) : (
