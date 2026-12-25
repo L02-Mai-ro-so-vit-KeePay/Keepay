@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import type { FriendTargetInput } from '@keepay/shared';
 import { NotificationsService } from '../notifications/notifications.service';
 import { UsersService } from '../users/users.service';
-import { toPublicUser, type PublicUser } from '../users/users.types';
+import { toPublicUser, type PublicUser, type UserRecord } from '../users/users.types';
 import { FriendsRepository } from './friends.repository';
 import { toFriend, type FriendRecord, type FriendRelation } from './friends.types';
 
@@ -24,7 +24,7 @@ export class FriendsService {
     return this.friends.requests(userId);
   }
 
-  /** Xem người có số hoặc mã mời này là ai, chưa gửi gì cho họ. */
+  /** Xem người có số, email hoặc mã mời này là ai, chưa gửi gì cho họ. */
   async lookup(userId: string, target: FriendTargetInput): Promise<Candidate> {
     const other = await this.findTarget(target);
     return { ...toPublicUser(other), relation: await this.friends.relation(userId, other.id) };
@@ -69,15 +69,22 @@ export class FriendsService {
   }
 
   private async findTarget(target: FriendTargetInput) {
-    const byPhone = 'phone' in target;
-    const other = byPhone
-      ? await this.users.findByPhone(target.phone)
-      : await this.users.findByInviteCode(target.code);
-    if (!other)
-      throw new NotFoundException(
-        byPhone ? 'Chưa có ai dùng KeePay với số điện thoại này' : 'Mã mời không tồn tại',
+    if ('phone' in target)
+      return this.found(
+        await this.users.findByPhone(target.phone),
+        'Chưa có ai dùng KeePay với số điện thoại này',
       );
-    return other;
+    if ('email' in target)
+      return this.found(
+        await this.users.findByEmail(target.email),
+        'Chưa có ai xác nhận email này trên KeePay',
+      );
+    return this.found(await this.users.findByInviteCode(target.code), 'Mã mời không tồn tại');
+  }
+
+  private found(user: UserRecord | null, notFound: string): UserRecord {
+    if (!user) throw new NotFoundException(notFound);
+    return user;
   }
 
   private async notifyRequested(actorId: string, toUserId: string) {

@@ -5,6 +5,7 @@ export const deletedIdentity = (userId: string) => ({
   displayName: 'Người dùng đã xoá',
   passwordHash: '',
   email: null,
+  googleId: null,
   avatarUrl: null,
   notificationsEnabled: false,
   deletedAt: new Date(),

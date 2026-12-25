@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import type { BankAccountInput } from '@keepay/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { UsersRepository } from './users.repository';
@@ -15,6 +16,15 @@ export class PrismaUsersRepository extends UsersRepository {
   }
   findByPhone(phone: string): Promise<UserRecord | null> {
     return this.prisma.user.findUnique({ where: { phone } });
+  }
+  findByGoogleId(googleId: string): Promise<UserRecord | null> {
+    return this.prisma.user.findUnique({ where: { googleId } });
+  }
+  async linkGoogle(userId: string, googleId: string): Promise<void> {
+    await this.prisma.user.update({ where: { id: userId }, data: { googleId } });
+  }
+  findByEmail(email: string): Promise<UserRecord | null> {
+    return this.prisma.user.findUnique({ where: { email } });
   }
   findByInviteCode(inviteCode: string): Promise<UserRecord | null> {
     return this.prisma.user.findUnique({ where: { inviteCode } });
@@ -40,6 +50,15 @@ export class PrismaUsersRepository extends UsersRepository {
   }
   async update(userId: string, data: ProfileChanges): Promise<void> {
     await this.prisma.user.update({ where: { id: userId }, data });
+  }
+  async setEmail(userId: string, email: string): Promise<boolean> {
+    try {
+      await this.prisma.user.update({ where: { id: userId }, data: { email } });
+      return true;
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') return false;
+      throw e;
+    }
   }
   setPassword(userId: string, passwordHash: string): Promise<UserRecord> {
     return this.prisma.user.update({

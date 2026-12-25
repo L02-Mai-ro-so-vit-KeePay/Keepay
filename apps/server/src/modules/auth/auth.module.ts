@@ -6,7 +6,9 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { EmailCodesRepository } from './email-codes.repository';
 import { EmailCodesService } from './email-codes.service';
+import { GoogleVerifier } from './google-verifier';
 import { LoginAttempts } from './login-attempts';
+import { OidcGoogleVerifier } from './oidc-google-verifier';
 import { PrismaEmailCodesRepository } from './prisma-email-codes.repository';
 
 @Module({
@@ -16,6 +18,7 @@ import { PrismaEmailCodesRepository } from './prisma-email-codes.repository';
     AuthService,
     LoginAttempts,
     EmailCodesService,
+    { provide: GoogleVerifier, useClass: OidcGoogleVerifier },
     { provide: EmailCodesRepository, useClass: PrismaEmailCodesRepository },
   ],
   exports: [AuthService, EmailCodesService],

@@ -3,8 +3,10 @@ import { Test } from '@nestjs/testing';
 import { ThrottlerStorage } from '@nestjs/throttler';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { GoogleVerifier } from '../src/modules/auth/google-verifier';
 import { EmailCodesRepository } from '../src/modules/auth/email-codes.repository';
 import { CODE_TTL_MS, MAX_CODE_ATTEMPTS } from '../src/modules/auth/email-codes.service';
+import { FIRST_EMAIL_MS } from '../src/modules/account/account.service';
 import { DebtLinksRepository } from '../src/modules/debt-links/debt-links.repository';
 import { ExpensesRepository } from '../src/modules/expenses/expenses.repository';
 import { FriendsRepository } from '../src/modules/friends/friends.repository';
@@ -17,6 +19,7 @@ import { FileStorage } from '../src/modules/uploads/file-storage';
 import { UsersRepository } from '../src/modules/users/users.repository';
 import { PrismaService } from '../src/prisma/prisma.service';
 import {
+  FakeGoogleVerifier,
   FakeMailSender,
   InMemoryEmailCodesRepository,
   InMemoryDebtLinksRepository,
@@ -44,6 +47,7 @@ describe('Tài khoản (e2e, in-memory repositories)', () => {
   const http = () => request(app.getHttpServer());
   const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
 
+  const google = new FakeGoogleVerifier();
   let seq = 0;
   async function register(displayName: string) {
     const phone = `09${String(++seq).padStart(8, '0')}`;
@@ -102,6 +106,8 @@ describe('Tài khoản (e2e, in-memory repositories)', () => {
       })
       .overrideProvider(UsersRepository)
       .useClass(InMemoryUsersRepository)
+      .overrideProvider(GoogleVerifier)
+      .useValue(google)
       .overrideProvider(EmailCodesRepository)
       .useClass(InMemoryEmailCodesRepository)
       .overrideProvider(MailSender)
@@ -215,6 +221,73 @@ describe('Tài khoản (e2e, in-memory repositories)', () => {
       await confirm(code).expect(400);
     });
 
+    it('vừa đăng ký thì thêm email đầu tiên không cần mật khẩu, các lần sau thì cần', async () => {
+      const a = await register('An');
+      const start = (email: string) =>
+        http().post('/users/me/email').set(auth(a.token)).send({ email });
+      await start('moi@example.com').expect(204);
+      await http()
+        .post('/users/me/email/confirm')
+        .set(auth(a.token))
+        .send({ code: await codeSentTo('moi@example.com') })
+        .expect(200);
+      await start('doi@example.com').expect(400);
+    });
+
+    it('tài khoản tạo đã lâu thì phải có mật khẩu dù chưa có email', async () => {
+      const a = await register('An');
+      const now = Date.now();
+      jest.spyOn(Date, 'now').mockReturnValue(now + FIRST_EMAIL_MS + 1000);
+      try {
+        await http()
+          .post('/users/me/email')
+          .set(auth(a.token))
+          .send({ email: 'lau@example.com' })
+          .expect(400);
+      } finally {
+        jest.restoreAllMocks();
+      }
+      expect(mail.sent).toHaveLength(0);
+    });
+
+    it('một email chỉ thuộc một tài khoản, kể cả khi hai người cùng xin mã', async () => {
+      const [a, b] = [await register('An'), await register('Bình')];
+      const start = (token: string) =>
+        http().post('/users/me/email').set(auth(token)).send({ email: 'chung@example.com' });
+      const confirm = (token: string, code: string) =>
+        http().post('/users/me/email/confirm').set(auth(token)).send({ code });
+      await start(a.token).expect(204);
+      const codeA = await codeSentTo('chung@example.com');
+      mail.sent = [];
+      await start(b.token).expect(204);
+      const codeB = await codeSentTo('chung@example.com');
+      await confirm(a.token, codeA).expect(200);
+      await confirm(b.token, codeB).expect(409);
+      const c = await register('Chi');
+      await start(c.token).expect(409);
+    });
+
+    it('tìm và mời bạn bằng email đã xác nhận, không lộ email', async () => {
+      const a = await register('An');
+      const b = await withEmail('Bình', 'binh@example.com');
+      const lookup = (email: string) =>
+        http().post('/friends/lookup').set(auth(a.token)).send({ email });
+      expect((await lookup(' Binh@Example.com ').expect(200)).body).toEqual({
+        id: b.id,
+        displayName: 'Bình',
+        avatarUrl: null,
+        relation: 'none',
+      });
+      await lookup('chuaxacnhan@example.com').expect(404);
+      await lookup('khong-phai-email').expect(400);
+      const sent = await http()
+        .post('/friends/requests')
+        .set(auth(a.token))
+        .send({ email: 'binh@example.com' })
+        .expect(201);
+      expect(sent.body.relation).toBe('outgoing');
+    });
+
     it('xin mã liên tục thì 429', async () => {
       const a = await register('An');
       const start = () =>
@@ -224,6 +297,65 @@ describe('Tài khoản (e2e, in-memory repositories)', () => {
           .send({ email: 'lientuc@example.com', password: PASSWORD });
       await start().expect(204);
       await start().expect(429);
+    });
+  });
+
+  describe('đăng nhập bằng Google', () => {
+    const person = (token: string, email: string, ownsMailbox = true) =>
+      google.people.set(token, { googleId: `g-${token}`, email, displayName: 'Gờ', ownsMailbox });
+    const enter = (idToken: string) => http().post('/auth/google').send({ idToken });
+    const create = (idToken: string, phone: string) =>
+      http().post('/auth/google/register').send({ idToken, phone, displayName: 'Gờ' });
+
+    it('người mới phải thêm số điện thoại, lần sau vào thẳng', async () => {
+      person('moi', 'goo1@gmail.com');
+      expect((await enter('moi').expect(200)).body).toEqual({
+        needsPhone: true,
+        displayName: 'Gờ',
+      });
+      const { body } = await create('moi', '0910000001').expect(201);
+      const me = await http().get('/users/me').set(auth(body.accessToken)).expect(200);
+      expect(me.body.email).toBe('goo1@gmail.com');
+      expect((await enter('moi').expect(200)).body.user.id).toBe(body.user.id);
+      await create('moi', '0910000002').expect(409);
+    });
+
+    it('chưa có mật khẩu: không đăng nhập được bằng số, tạo mật khẩu qua mã email', async () => {
+      person('chuamk', 'goo2@gmail.com');
+      const { body } = await create('chuamk', '0910000003').expect(201);
+      await login('0910000003', 'batky123').expect(401);
+      const remove = await http()
+        .post('/users/me/delete')
+        .set(auth(body.accessToken))
+        .send({ password: 'batky123' })
+        .expect(400);
+      expect(remove.body.message).toContain('chưa có mật khẩu');
+      await http().post('/auth/forgot-password').send({ phone: '0910000003' }).expect(204);
+      await http()
+        .post('/auth/reset-password')
+        .send({
+          phone: '0910000003',
+          code: await codeSentTo('goo2@gmail.com'),
+          newPassword: 'matkhaumoi1',
+        })
+        .expect(200);
+      await login('0910000003', 'matkhaumoi1').expect(200);
+    });
+
+    it('trùng email đã xác nhận thì vào đúng tài khoản cũ, trừ khi Google không quản lý email đó', async () => {
+      const a = await withEmail('An', 'goo3@gmail.com');
+      person('cu', 'goo3@gmail.com');
+      expect((await enter('cu').expect(200)).body.user.id).toBe(a.id);
+      await withEmail('Bình', 'goo4@yahoo.com');
+      person('yahoo', 'goo4@yahoo.com', false);
+      await enter('yahoo').expect(409);
+    });
+
+    it('token sai, số đã có người dùng: từ chối', async () => {
+      await enter('gia-mao').expect(401);
+      const a = await register('An');
+      person('trungso', 'goo5@gmail.com');
+      await create('trungso', a.phone).expect(409);
     });
   });
 

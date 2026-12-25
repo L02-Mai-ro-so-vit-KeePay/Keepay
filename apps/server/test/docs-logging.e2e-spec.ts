@@ -82,6 +82,8 @@ describe('Tài liệu API và log (e2e)', () => {
     expect(open.sort()).toEqual([
       'GET /api/v1/health',
       'POST /api/v1/auth/forgot-password',
+      'POST /api/v1/auth/google',
+      'POST /api/v1/auth/google/register',
       'POST /api/v1/auth/login',
       'POST /api/v1/auth/register',
       'POST /api/v1/auth/reset-password',
