@@ -78,7 +78,7 @@ export function AccountScreen() {
     <Screen header={<TopBar title="Tài khoản" />}>
       <ErrorText
         message={load.error ?? photo.error}
-        onRetry={load.error ? () => void reload() : undefined}
+        onRetry={load.error ? () => reload() : undefined}
       />
       {!profile && load.loading ? <SkeletonList /> : null}
       {profile ? (

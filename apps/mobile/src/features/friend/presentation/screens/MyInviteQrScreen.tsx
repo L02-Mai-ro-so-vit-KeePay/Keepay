@@ -61,7 +61,7 @@ export function MyInviteQrScreen() {
         ) : null
       }
     >
-      <ErrorText message={error} onRetry={() => void reload()} />
+      <ErrorText message={error} onRetry={() => reload()} />
       {me || !error ? (
         <Card>
           <View style={styles.center}>

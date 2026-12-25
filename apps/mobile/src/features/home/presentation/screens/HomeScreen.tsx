@@ -14,7 +14,7 @@ import { IconButton } from '@/shared/components/IconButton';
 import { ListRow } from '@/shared/components/ListRow';
 import { ErrorText, Screen } from '@/shared/components/Screen';
 import { SectionHeader } from '@/shared/components/SectionHeader';
-import { SkeletonList } from '@/shared/components/Skeleton';
+import { Skeleton, SkeletonList } from '@/shared/components/Skeleton';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { animateNextLayout } from '@/shared/motion/motion';
@@ -95,17 +95,25 @@ export function HomeScreen() {
             <AppText variant="caption" color={colors.onBrandSoft}>
               Bạn sẽ nhận
             </AppText>
-            <AppText variant="h2" fit color={colors.onBrand}>
-              {summary ? formatSignedCurrency(summary.toReceive) : '—'}
-            </AppText>
+            {summary || load.error ? (
+              <AppText variant="h2" fit color={colors.onBrand}>
+                {summary ? formatSignedCurrency(summary.toReceive) : '—'}
+              </AppText>
+            ) : (
+              <Skeleton height={28} width="70%" onBrand />
+            )}
           </View>
           <View style={styles.totalCard}>
             <AppText variant="caption" color={colors.onBrandSoft}>
               Bạn cần trả
             </AppText>
-            <AppText variant="h2" fit color={colors.accent}>
-              {summary ? formatSignedCurrency(-summary.toPay) : '—'}
-            </AppText>
+            {summary || load.error ? (
+              <AppText variant="h2" fit color={colors.accent}>
+                {summary ? formatSignedCurrency(-summary.toPay) : '—'}
+              </AppText>
+            ) : (
+              <Skeleton height={28} width="70%" onBrand />
+            )}
           </View>
         </View>
         {waiting > 0 ? (
@@ -119,7 +127,7 @@ export function HomeScreen() {
       </View>
 
       <View style={styles.body}>
-        <ErrorText message={load.error} onRetry={() => void reload()} />
+        <ErrorText message={load.error} onRetry={() => reload()} />
         {!summary && load.loading ? <SkeletonList /> : null}
 
         {summary && count > 0 ? (

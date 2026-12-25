@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { container } from '@/core/di/container';
+import { FirstGuide } from '@/features/guide/presentation/components/FirstGuide';
 import type { Friend } from '@/features/friend/domain/entities/Friend';
 import { AppText } from '@/shared/components/AppText';
 import { Avatar } from '@/shared/components/Avatar';
@@ -63,6 +64,7 @@ export function CreateGroupScreen() {
         />
       }
     >
+      <FirstGuide id="split" />
       <TextField
         label="Tên nhóm"
         value={name}
@@ -72,7 +74,7 @@ export function CreateGroupScreen() {
       />
       <ErrorText
         message={load.error ?? create.error}
-        onRetry={load.error ? () => void reload() : undefined}
+        onRetry={load.error ? () => reload() : undefined}
       />
       <SectionHeader title="Chọn bạn bè" />
       {!friends && load.loading ? <SkeletonList /> : null}

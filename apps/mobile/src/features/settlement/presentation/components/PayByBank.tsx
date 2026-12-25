@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { FirstGuide } from '@/features/guide/presentation/components/FirstGuide';
 import { AppText } from '@/shared/components/AppText';
 import { Button } from '@/shared/components/Button';
 import { Sheet } from '@/shared/components/Sheet';
@@ -24,6 +25,7 @@ export function PayByBank({ qr, onTransferred }: Props) {
 
   return (
     <>
+      <FirstGuide id="pay" />
       <OpenBankCard qr={qr} saveQrImage={image.save} onLeave={leaveToBank} />
       <AppText variant="caption" color={colors.textSecondary} align="center">
         Hoặc quét mã này bằng máy khác

@@ -66,7 +66,7 @@ export function BankAccountScreen() {
         Dùng để tạo mã VietQR khi bạn bè trả tiền cho bạn. Chỉ thành viên cùng nhóm thấy số tài
         khoản.
       </AppText>
-      <ErrorText message={load.error} onRetry={() => void reload()} />
+      <ErrorText message={load.error} onRetry={() => reload()} />
       {load.loading ? <SkeletonList /> : null}
       {loaded ? (
         <>

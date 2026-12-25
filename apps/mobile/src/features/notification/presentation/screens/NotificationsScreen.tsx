@@ -49,7 +49,7 @@ export function NotificationsScreen() {
   return (
     <Screen tabBarSpace refreshing={loading && !!items} onRefresh={() => void loadPage(null)}>
       <AppText variant="h1">Thông báo</AppText>
-      <ErrorText message={error} onRetry={() => void loadPage(null)} />
+      <ErrorText message={error} onRetry={() => loadPage(null)} />
       {!items && loading ? <SkeletonList /> : null}
       {items?.length === 0 ? (
         <EmptyState

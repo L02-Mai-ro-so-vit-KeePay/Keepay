@@ -4,7 +4,7 @@ import { AppState } from 'react-native';
 const RETRY_EVERY = 10_000;
 
 /** Có mạng lại thì tự tải tiếp, người dùng không phải bấm "Thử lại". */
-export function useRetryWhileOffline(offline: boolean, retry?: () => void): void {
+export function useRetryWhileOffline(offline: boolean, retry?: () => unknown): void {
   const latest = useRef(retry);
   useEffect(() => {
     latest.current = retry;

@@ -186,6 +186,17 @@ describe('đăng nhập bằng Google', () => {
     expect(state().newAccount).toBeFalsy();
   });
 
+  it('đang chờ Google thì đánh dấu riêng, xong hoặc lỗi thì gỡ', async () => {
+    const { auth, store, state } = setup();
+    const waiting = store.dispatch(googleLogin());
+    expect(state()).toMatchObject({ status: 'submitting', googleBusy: true });
+    await waiting;
+    expect(state().googleBusy).toBe(false);
+    auth.googleLogin.execute.mockRejectedValueOnce(new AppError('Google lỗi'));
+    await store.dispatch(googleLogin());
+    expect(state().googleBusy).toBe(false);
+  });
+
   it('lỗi thì báo để thử lại', async () => {
     const { auth, store, state } = setup();
     auth.googleLogin.execute.mockRejectedValueOnce(new AppError('Google lỗi'));

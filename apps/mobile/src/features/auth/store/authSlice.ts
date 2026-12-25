@@ -95,6 +95,8 @@ interface AuthState {
   error: string | null;
   /** Ô nhập gây ra lỗi; không có thì là lỗi chung của cả form. */
   errorField?: string;
+  /** Đang chờ Google chứ không phải form, để vòng xoay hiện đúng nút. */
+  googleBusy?: boolean;
   /** Vừa tạo tài khoản trong lần mở app này và chưa được mời xác nhận email. */
   newAccount?: boolean;
   /** Đã chọn tài khoản Google nhưng chưa có tài khoản KeePay. */
@@ -141,17 +143,20 @@ const authSlice = createSlice({
         s.error = null;
       });
     b.addCase(googleLogin.pending, (s) => {
+      s.googleBusy = true;
       s.status = 'submitting';
       s.error = null;
       s.errorField = undefined;
     })
       .addCase(googleLogin.fulfilled, (s, a) => {
+        s.googleBusy = false;
         s.status = 'ready';
         if (!a.payload) return;
         if ('user' in a.payload) s.user = a.payload.user;
         else s.googleSignUp = a.payload.signUp;
       })
       .addCase(googleLogin.rejected, (s, a) => {
+        s.googleBusy = false;
         s.status = 'ready';
         s.error = a.payload?.message ?? 'Có lỗi xảy ra';
       });

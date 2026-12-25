@@ -36,7 +36,7 @@ export function InviteScreen({ code }: { code: string }) {
         />
       }
     >
-      <ErrorText message={error} onRetry={() => void load()} />
+      <ErrorText message={error} onRetry={() => load()} />
       {found ? (
         <>
           <CandidateCard found={found} />

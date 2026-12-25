@@ -13,6 +13,7 @@ import { Button } from '@/shared/components/Button';
 import { Card } from '@/shared/components/Card';
 import { ProgressBar } from '@/shared/components/ProgressBar';
 import { ErrorText, Screen } from '@/shared/components/Screen';
+import { Skeleton } from '@/shared/components/Skeleton';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { Tam } from '@/shared/components/Tam';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
@@ -87,7 +88,7 @@ export function ReceivedScreen({ groupId, fromUserId, amount, expenseId }: Props
           </AppText>
         ) : null}
       </View>
-      <ErrorText message={load.error} onRetry={() => void reload()} />
+      <ErrorText message={load.error} onRetry={() => reload()} />
       {data && receipt ? (
         <Card style={styles.card}>
           <View style={styles.row}>
@@ -136,7 +137,9 @@ export function ReceivedScreen({ groupId, fromUserId, amount, expenseId }: Props
             </View>
           ) : null}
         </Card>
-      ) : null}
+      ) : load.error ? null : (
+        <Skeleton height={100} onBrand />
+      )}
     </Screen>
   );
 }
