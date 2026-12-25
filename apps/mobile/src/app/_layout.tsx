@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
+import { useAppMetrics } from '@/core/metrics/useAppMetrics';
 import { store } from '@/core/store';
 import { useAppDispatch, useAppSelector } from '@/core/store/hooks';
 import { isDarkTheme, loadTheme, syncTheme, useThemeSignature } from '@/core/theme/themePreference';
@@ -65,6 +66,12 @@ function AuthGate() {
       pendingInvite.current = null;
     }
   }, [user, status, segments, pathname, router]);
+
+  const signedOutScreen = segments[0] === '(auth)' || segments[0] === 'legal';
+  useAppMetrics(
+    (status === 'ready' || status === 'submitting') &&
+      (user ? segments[0] !== '(auth)' : signedOutScreen),
+  );
 
   const canRedraw = segments[0] === '(main)' || segments[0] === 'appearance';
   useEffect(() => {

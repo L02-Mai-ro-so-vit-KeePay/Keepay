@@ -8,6 +8,13 @@ export type SplitSpec =
   | { type: 'custom'; splits: { userId: string; amount: number }[] }
   | { type: 'percent'; parts: { userId: string; percent: number }[] };
 
+/** Số người thực sự có phần trong khoản chi. */
+export function peopleIn(split: SplitSpec): number {
+  if (split.type === 'equal') return split.userIds.length;
+  if (split.type === 'percent') return split.parts.filter((p) => p.percent > 0).length;
+  return split.splits.filter((s) => s.amount > 0).length;
+}
+
 export interface CreateExpenseCommand {
   groupId: string;
   description: string;

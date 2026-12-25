@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
+import { track } from '@/core/metrics/metrics';
 import { markPushUseful } from '@/core/push/pushPrompt';
 import { useAppSelector } from '@/core/store/hooks';
 import type { GroupDetail } from '@/features/group/domain/entities/Group';
@@ -110,6 +111,11 @@ export function CreateExpenseScreen({ groupId, expenseId, initialDescription = '
   useEffect(() => {
     void reload();
   }, [reload]);
+
+  // Chỉ theo dõi khi tạo mới, để thấy người dùng bỏ dở ở bước nào.
+  useEffect(() => {
+    if (!expenseId) track('expense_step', { step });
+  }, [expenseId, step]);
 
   const preview = useMemo(() => previewSplit(amount, draft), [amount, draft]);
   const members = group?.members ?? [];

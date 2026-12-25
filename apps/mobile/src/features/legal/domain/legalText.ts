@@ -49,6 +49,7 @@ export const PRIVACY: LegalSection[] = [
       'Nếu bạn thêm: ảnh đại diện, email khôi phục, tài khoản ngân hàng nhận tiền.',
       'Nhóm, khoản chi, ảnh hoá đơn, các lần trả tiền và danh sách bạn bè.',
       'Mã thiết bị để gửi thông báo, nếu bạn cho phép.',
+      'Số liệu sử dụng trên Android: màn đã mở, thao tác đã làm (ví dụ tạo nhóm, chọn cách chia), thời gian dùng, loại máy và lỗi app. Không gồm tên, số điện thoại, số tài khoản, số tiền hay nội dung khoản chi.',
       'KeePay không hỏi mật khẩu, mã OTP hay số dư ngân hàng của bạn.',
     ],
   },
@@ -65,6 +66,7 @@ export const PRIVACY: LegalSection[] = [
     title: 'Dịch vụ bên ngoài',
     points: [
       'Máy chủ và dữ liệu đặt tại Railway. Email gửi qua Mailjet. Thông báo đẩy đi qua Expo và Google.',
+      'Số liệu sử dụng và báo lỗi gửi tới Google (Firebase Analytics và Crashlytics), gắn với một mã ngẫu nhiên của lần cài app, không gắn với tài khoản KeePay. Nhóm dùng để sửa lỗi và cải thiện app.',
       'Khi bạn bấm mở app ngân hàng, link đi qua VietQR. Với ngân hàng nhận thông tin điền sẵn, link kèm số tài khoản, tên người nhận, số tiền và nội dung.',
       'KeePay không bán dữ liệu và không có quảng cáo.',
     ],
