@@ -12,7 +12,20 @@
           "package_name": "dev.keepay.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "980125378379-1mpd40p5tbu7h42iadn208hr3vttjo32.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "dev.keepay.app",
+            "certificate_hash": "75f3a1932d274dbae6bc7a0fb4a404dc063dff74"
+          }
+        },
+        {
+          "client_id": "980125378379-vaj6hv82fj34hjg2mnf8fn50up46la4a.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCc0vvblS2GUAI50E8v20CSCO35g6wmWNk"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "980125378379-vaj6hv82fj34hjg2mnf8fn50up46la4a.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

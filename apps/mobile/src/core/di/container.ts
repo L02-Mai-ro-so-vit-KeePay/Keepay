@@ -2,6 +2,8 @@ import { AuthRepositoryImpl, SecureSessionStore } from '@/features/auth/data/Aut
 import {
   ChangePasswordUseCase,
   ForgotPasswordUseCase,
+  GoogleLoginUseCase,
+  GoogleRegisterUseCase,
   LoginUseCase,
   LogoutUseCase,
   RegisterUseCase,
@@ -22,7 +24,7 @@ import { FriendRepositoryImpl } from '@/features/friend/data/FriendRepositoryImp
 import {
   AcceptFriendRequestUseCase,
   FindByInviteUseCase,
-  FindByPhoneUseCase,
+  FindByContactUseCase,
   GetFriendDebtsUseCase,
   ListFriendRequestsUseCase,
   ListFriendsUseCase,
@@ -76,6 +78,7 @@ import {
   RespondSettlementUseCase,
   CancelSettlementUseCase,
 } from '@/features/settlement/domain/usecases/settlement.usecases';
+import { googleAccounts } from '@/features/auth/data/googleAccounts';
 import { httpClient } from '../api/httpClient';
 import { yesNo } from '../metrics/events';
 import { tracked } from '../metrics/metrics';
@@ -99,6 +102,8 @@ export const container = {
   auth: {
     login: tracked(new LoginUseCase(authRepo, sessionStore), ['login']),
     register: tracked(new RegisterUseCase(authRepo, sessionStore), ['sign_up']),
+    googleLogin: new GoogleLoginUseCase(googleAccounts, authRepo, sessionStore),
+    googleRegister: tracked(new GoogleRegisterUseCase(authRepo, sessionStore), ['sign_up']),
     logout: new LogoutUseCase(sessionStore),
     forgotPassword: new ForgotPasswordUseCase(authRepo),
     resetPassword: tracked(new ResetPasswordUseCase(authRepo, sessionStore), ['password_reset']),
@@ -122,7 +127,7 @@ export const container = {
   friend: {
     list: new ListFriendsUseCase(friendRepo),
     debts: new GetFriendDebtsUseCase(summaryRepo, groupRepo),
-    findByPhone: new FindByPhoneUseCase(friendRepo),
+    findByContact: new FindByContactUseCase(friendRepo),
     findByInvite: new FindByInviteUseCase(friendRepo),
     requests: new ListFriendRequestsUseCase(friendRepo),
     sendRequest: tracked(new SendFriendRequestUseCase(friendRepo), ['friend_requested']),
@@ -182,7 +187,7 @@ export const container = {
     ]),
     removeAvatar: new RemoveAvatarUseCase(profileRepo),
     startEmailChange: new StartEmailChangeUseCase(profileRepo),
-    confirmEmail: new ConfirmEmailUseCase(profileRepo),
+    confirmEmail: tracked(new ConfirmEmailUseCase(profileRepo), ['email_verified']),
     deleteAccount: tracked(new DeleteAccountUseCase(profileRepo), ['account_deleted']),
     /** Push token không có luật nghiệp vụ, gọi thẳng repository. */
     pushTokens: profileRepo,

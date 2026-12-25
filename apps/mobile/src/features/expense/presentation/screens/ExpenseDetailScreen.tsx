@@ -1,5 +1,5 @@
 import { Feather } from '@expo/vector-icons';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { isExpenseLocked } from '@keepay/shared';
 import { useCallback, useState } from 'react';
 import { Image, Modal, Pressable, StyleSheet, View } from 'react-native';
@@ -34,6 +34,7 @@ import { hapticSuccess } from '@/shared/motion/haptics';
 import { colors, radius, space, themed } from '@/shared/theme';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
 import { shortDate } from '@/shared/utils/timeAgo';
+import { useAppRouter } from '@/shared/hooks/useAppRouter';
 import type { Expense } from '../../domain/entities/Expense';
 import { roleIn } from '../../domain/expenseRole';
 import { isEvenSplit } from '../../domain/expenseStats';
@@ -49,7 +50,7 @@ interface Props {
 
 /** Chi tiết khoản chi: người nợ thấy cách trả (thiết kế 49), người trả hộ theo dõi và xác nhận (48). */
 export function ExpenseDetailScreen({ groupId, expenseId }: Props) {
-  const router = useRouter();
+  const router = useAppRouter();
   const meId = useAppSelector((s) => s.auth.user?.id) ?? '';
   const [expense, setExpense] = useState<Expense | null>(null);
   const [balances, setBalances] = useState<Balances | null>(null);

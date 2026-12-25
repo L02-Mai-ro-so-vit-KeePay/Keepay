@@ -1,5 +1,5 @@
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
@@ -20,6 +20,7 @@ import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { animateNextLayout } from '@/shared/motion/motion';
 import { colors, radius, space, themed } from '@/shared/theme';
 import { formatCurrency, formatSignedCurrency } from '@/shared/utils/formatCurrency';
+import { useAppRouter } from '@/shared/hooks/useAppRouter';
 import { StarterCard } from '../components/StarterCard';
 import type { Summary } from '../../domain/entities/Summary';
 import {
@@ -30,7 +31,7 @@ import {
 } from '../../domain/usecases/summary.usecases';
 
 export function HomeScreen() {
-  const router = useRouter();
+  const router = useAppRouter();
   const user = useAppSelector((s) => s.auth.user);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [showArchived, setShowArchived] = useState(false);

@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AppError } from '@/core/error/AppError';
-import type { AuthRepository, SessionStore } from '../repositories/AuthRepository';
+import type { AuthRepository, GoogleAccounts, SessionStore } from '../repositories/AuthRepository';
 import {
   ChangePasswordUseCase,
+  GoogleLoginUseCase,
+  GoogleRegisterUseCase,
   ResetPasswordUseCase,
   LoginUseCase,
   RegisterUseCase,
@@ -14,6 +16,8 @@ function fakes(overrides: Partial<AuthRepository> = {}, hasSession = true) {
   const repo: AuthRepository = {
     login: vi.fn(async () => ({ accessToken: 'tok', user })),
     register: vi.fn(async () => ({ accessToken: 'tok2', user })),
+    googleLogin: vi.fn(async () => ({ accessToken: 'tok5', user })),
+    googleRegister: vi.fn(async () => ({ accessToken: 'tok6', user })),
     forgotPassword: vi.fn(async () => {}),
     resetPassword: vi.fn(async () => ({ accessToken: 'tok3', user })),
     changePassword: vi.fn(async () => ({ accessToken: 'tok4', user })),
@@ -44,6 +48,49 @@ describe('LoginUseCase', () => {
     ).rejects.toBeInstanceOf(AppError);
     expect(repo.login).not.toHaveBeenCalled();
     expect(store.save).not.toHaveBeenCalled();
+  });
+});
+
+describe('đăng nhập bằng Google', () => {
+  const google = (token: string | null): GoogleAccounts => ({
+    available: true,
+    pickIdToken: vi.fn(async () => token),
+  });
+
+  it('đã có tài khoản thì lưu phiên và vào thẳng', async () => {
+    const { repo, store } = fakes();
+    await expect(new GoogleLoginUseCase(google('idt'), repo, store).execute()).resolves.toEqual({
+      user,
+    });
+    expect(repo.googleLogin).toHaveBeenCalledWith('idt');
+    expect(store.save).toHaveBeenCalledWith('tok5');
+  });
+
+  it('người mới thì chưa lưu phiên; đóng bảng Google thì không gọi máy chủ', async () => {
+    const signUp = { idToken: 'idt', displayName: 'An' };
+    const { repo, store } = fakes({ googleLogin: vi.fn(async () => signUp) });
+    await expect(new GoogleLoginUseCase(google('idt'), repo, store).execute()).resolves.toEqual({
+      signUp,
+    });
+    await expect(new GoogleLoginUseCase(google(null), repo, store).execute()).resolves.toBeNull();
+    expect(repo.googleLogin).toHaveBeenCalledOnce();
+    expect(store.save).not.toHaveBeenCalled();
+  });
+
+  it('đăng ký: chuẩn hoá số rồi lưu phiên, số sai thì không gọi máy chủ', async () => {
+    const { repo, store } = fakes();
+    const create = new GoogleRegisterUseCase(repo, store);
+    await expect(
+      create.execute({ idToken: 'idt', displayName: 'An', phone: '123' }),
+    ).rejects.toBeInstanceOf(AppError);
+    expect(repo.googleRegister).not.toHaveBeenCalled();
+    await create.execute({ idToken: 'idt', displayName: ' An ', phone: '+84 901 234 567' });
+    expect(repo.googleRegister).toHaveBeenCalledWith({
+      idToken: 'idt',
+      displayName: 'An',
+      phone: '0901234567',
+    });
+    expect(store.save).toHaveBeenCalledWith('tok6');
   });
 });
 

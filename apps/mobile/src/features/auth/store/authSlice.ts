@@ -3,7 +3,8 @@ import type { Container } from '@/core/di/container';
 import { AppError } from '@/core/error/AppError';
 import { toErrorMessage } from '@/core/error/errorMessage';
 import { takeRegisteredPushToken } from '@/core/push/push';
-import type { User } from '../domain/entities/Session';
+import type { GoogleSignUp, User } from '../domain/entities/Session';
+import type { GoogleLoginResult } from '../domain/usecases/auth.usecases';
 
 interface Failure {
   message: string;
@@ -46,6 +47,26 @@ export const register = createAsyncThunk<
     return rejectWithValue(failureOf(e));
   }
 });
+export const googleLogin = createAsyncThunk<GoogleLoginResult, void, ThunkConfig>(
+  'auth/googleLogin',
+  async (_, { extra, rejectWithValue }) => {
+    try {
+      return await extra.auth.googleLogin.execute();
+    } catch (e) {
+      return rejectWithValue(failureOf(e));
+    }
+  },
+);
+export const googleRegister = createAsyncThunk<User, GoogleSignUp & { phone: string }, ThunkConfig>(
+  'auth/googleRegister',
+  async (args, { extra, rejectWithValue }) => {
+    try {
+      return await extra.auth.googleRegister.execute(args);
+    } catch (e) {
+      return rejectWithValue(failureOf(e));
+    }
+  },
+);
 export const resetPassword = createAsyncThunk<
   User,
   { phone: string; code: string; newPassword: string },
@@ -74,6 +95,10 @@ interface AuthState {
   error: string | null;
   /** Ô nhập gây ra lỗi; không có thì là lỗi chung của cả form. */
   errorField?: string;
+  /** Vừa tạo tài khoản trong lần mở app này và chưa được mời xác nhận email. */
+  newAccount?: boolean;
+  /** Đã chọn tài khoản Google nhưng chưa có tài khoản KeePay. */
+  googleSignUp?: GoogleSignUp;
 }
 const initialState: AuthState = { user: null, status: 'idle', error: null };
 
@@ -89,6 +114,9 @@ const authSlice = createSlice({
     sessionExpired: (s) => {
       s.user = null;
       s.status = 'ready';
+    },
+    newAccountGreeted: (s) => {
+      s.newAccount = false;
     },
     /** Tên vừa sửa ở màn Tài khoản, để trang chủ hiện ngay. */
     userUpdated: (s, a: PayloadAction<User>) => {
@@ -112,7 +140,22 @@ const authSlice = createSlice({
         s.user = null;
         s.error = null;
       });
-    for (const thunk of [login, register, resetPassword]) {
+    b.addCase(googleLogin.pending, (s) => {
+      s.status = 'submitting';
+      s.error = null;
+      s.errorField = undefined;
+    })
+      .addCase(googleLogin.fulfilled, (s, a) => {
+        s.status = 'ready';
+        if (!a.payload) return;
+        if ('user' in a.payload) s.user = a.payload.user;
+        else s.googleSignUp = a.payload.signUp;
+      })
+      .addCase(googleLogin.rejected, (s, a) => {
+        s.status = 'ready';
+        s.error = a.payload?.message ?? 'Có lỗi xảy ra';
+      });
+    for (const thunk of [login, googleRegister, register, resetPassword]) {
       b.addCase(thunk.pending, (s) => {
         s.status = 'submitting';
         s.error = null;
@@ -121,6 +164,8 @@ const authSlice = createSlice({
         .addCase(thunk.fulfilled, (s, a) => {
           s.user = a.payload;
           s.status = 'ready';
+          if (thunk === register) s.newAccount = true;
+          s.googleSignUp = undefined;
         })
         .addCase(thunk.rejected, (s, a) => {
           s.status = 'ready';
@@ -130,5 +175,5 @@ const authSlice = createSlice({
     }
   },
 });
-export const { clearAuthError, sessionExpired, userUpdated } = authSlice.actions;
+export const { clearAuthError, newAccountGreeted, sessionExpired, userUpdated } = authSlice.actions;
 export default authSlice.reducer;

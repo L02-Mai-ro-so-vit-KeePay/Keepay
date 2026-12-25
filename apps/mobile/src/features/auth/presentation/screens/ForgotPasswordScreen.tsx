@@ -13,7 +13,7 @@ import { colors } from '@/shared/theme';
 import { clearAuthError, resetPassword } from '../../store/authSlice';
 import { useAuthForm } from '../useAuthForm';
 
-/** Quên mật khẩu: nhập số điện thoại, nhận mã qua email khôi phục rồi đặt mật khẩu mới. */
+/** Quên mật khẩu: nhập số điện thoại, nhận mã qua email rồi đặt mật khẩu mới. */
 export function ForgotPasswordScreen() {
   const dispatch = useAppDispatch();
   const router = useRouter();
@@ -52,8 +52,8 @@ export function ForgotPasswordScreen() {
       {sent ? (
         <>
           <AppText variant="body" color={colors.textSecondary}>
-            Nếu tài khoản {phone.trim()} đã thêm email khôi phục, mã 6 số vừa được gửi tới email đó.
-            Không thấy thì xem cả mục thư rác.
+            Nếu tài khoản {phone.trim()} đã xác nhận email, mã 6 số vừa được gửi tới email đó. Không
+            thấy thì xem cả mục thư rác.
           </AppText>
           <CodeField value={code} onChangeText={setCode} />
           <TextField
@@ -72,7 +72,7 @@ export function ForgotPasswordScreen() {
       ) : (
         <>
           <AppText variant="body" color={colors.textSecondary}>
-            KeePay gửi mã tới email khôi phục bạn đã thêm trong mục Tài khoản. Chưa thêm email thì
+            KeePay gửi mã tới email bạn đã xác nhận trong mục Tài khoản. Chưa xác nhận email thì
             không lấy lại mật khẩu được.
           </AppText>
           <TextField
