@@ -6,6 +6,7 @@ import { parseTlv, verifyVietQrPayload } from '@keepay/shared';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { DebtLinksRepository } from '../src/modules/debt-links/debt-links.repository';
+import { RemindersRepository } from '../src/modules/reminders/reminders.repository';
 import { ExpensesRepository } from '../src/modules/expenses/expenses.repository';
 import { FriendsRepository } from '../src/modules/friends/friends.repository';
 import { GroupsRepository } from '../src/modules/groups/groups.repository';
@@ -19,6 +20,7 @@ import { UsersRepository } from '../src/modules/users/users.repository';
 import {
   FakePushSender,
   InMemoryDebtLinksRepository,
+  InMemoryRemindersRepository,
   InMemoryExpensesRepository,
   InMemoryFileStorage,
   InMemoryFriendsRepository,
@@ -92,6 +94,8 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
       .useClass(InMemoryFriendsRepository)
       .overrideProvider(DebtLinksRepository)
       .useClass(InMemoryDebtLinksRepository)
+      .overrideProvider(RemindersRepository)
+      .useClass(InMemoryRemindersRepository)
       .overrideProvider(GroupsRepository)
       .useClass(InMemoryGroupsRepository)
       .overrideProvider(ExpensesRepository)
@@ -678,7 +682,14 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
       const b = await http().get('/users/me/summary').set(auth(bob.token)).expect(200);
       expect(b.body).toMatchObject({ toReceive: 0, toPay: 5000, pendingOut: 5000, pendingIn: 0 });
       expect(b.body.actions.toPay).toEqual([
-        { groupId, toUserId: alice.id, amount: 5000, toName: 'alice', groupName: 'Đà Lạt' },
+        {
+          groupId,
+          toUserId: alice.id,
+          amount: 5000,
+          toName: 'alice',
+          groupName: 'Đà Lạt',
+          remindedAt: null,
+        },
       ]);
 
       const d = await http().get('/users/me/summary').set(auth(dave.token)).expect(200);
@@ -1043,6 +1054,82 @@ describe('KeePay API (e2e, in-memory repositories)', () => {
         .send({ name: '<b>Lẩu</b>', memberIds: [binh.id, chi.id] })
         .expect(201);
       groupId = g.body.id;
+    });
+
+    describe('nhắc khéo', () => {
+      const remind = (u: User, body: object) =>
+        http().post(`/groups/${groupId}/reminders`).set(auth(u.token)).send(body);
+      const notices = async (u: User) =>
+        (await http().get('/users/me/notifications').set(auth(u.token)).expect(200)).body.items as {
+          title: string;
+          body: string;
+          data: Record<string, string>;
+        }[];
+      const toPay = async (u: User) =>
+        (await http().get('/users/me/summary').set(auth(u.token)).expect(200)).body.actions.toPay;
+
+      it('người nợ nhận lời của KeePay, không thấy tên hay id người nhắc', async () => {
+        const token = `ExponentPushToken[${groupId}]`;
+        await http()
+          .post('/users/me/push-tokens')
+          .set(auth(binh.token))
+          .send({ token })
+          .expect(204);
+        const { body: expense } = await spend(an, binh, 50_000).expect(201);
+        expect((await toPay(binh))[0].remindedAt).toBeNull();
+        await remind(an, { debtorId: binh.id, expenseId: expense.id }).expect(204);
+        expect((await notices(binh))[0]!.data).toEqual({
+          type: 'reminder',
+          groupId,
+          expenseId: expense.id,
+        });
+        const [notice] = await notices(binh);
+        expect(notice!.body).toContain('50.000đ tiền Lẩu');
+        expect(JSON.stringify(notice)).not.toContain('an<');
+        expect(JSON.stringify(notice)).not.toContain(an.id);
+        expect(push.sent.filter((m) => m.to === token).at(-1)).toMatchObject({
+          title: notice!.title,
+          channelId: 'reminders',
+          priority: 'high',
+        });
+        expect((await toPay(binh))[0].remindedAt).toEqual(expect.any(String));
+      });
+
+      it('nợ gồm nhiều khoản: nhắc từ một khoản vẫn báo đúng tổng ở Công nợ', async () => {
+        const { body: first } = await spend(an, binh, 50_000).expect(201);
+        await spend(an, binh, 30_000).expect(201);
+        await remind(an, { debtorId: binh.id, expenseId: first.id }).expect(204);
+        const [notice] = await notices(binh);
+        expect(notice!.body).toContain('80.000đ trong');
+        expect(notice!.data).toEqual({ type: 'reminder', groupId });
+        expect(await toPay(binh)).toEqual([
+          expect.objectContaining({ amount: 80_000, remindedAt: expect.any(String) }),
+        ]);
+      });
+
+      it('không nhắc dồn dập, và báo chuyển rồi thì thẻ hết nổi', async () => {
+        await spend(an, binh, 50_000).expect(201);
+        await remind(an, { debtorId: binh.id }).expect(204);
+        expect((await remind(an, { debtorId: binh.id }).expect(409)).body.message).toContain(
+          '6 giờ',
+        );
+        await pay(binh, binh, an, 20_000).expect(201);
+        expect(await toPay(binh)).toEqual([
+          expect.objectContaining({ amount: 30_000, remindedAt: null }),
+        ]);
+      });
+
+      it('chỉ người đang được nợ mới nhắc được', async () => {
+        const { body: expense } = await spend(an, binh, 50_000).expect(201);
+        await remind(binh, { debtorId: an.id }).expect(409);
+        await remind(an, { debtorId: chi.id }).expect(409);
+        await remind(an, { debtorId: an.id }).expect(400);
+        await remind(chi, { debtorId: binh.id, expenseId: expense.id }).expect(404);
+        const outsider = await register(`ngoai-nhac-${groupId}`);
+        await remind(outsider, { debtorId: binh.id }).expect(403);
+        await pay(binh, binh, an, 50_000).expect(201);
+        await remind(an, { debtorId: binh.id, expenseId: expense.id }).expect(409);
+      });
     });
 
     it('chỉ lưu trữ khi cả nhóm đã huề; lưu trữ rồi thì chỉ xem tới khi mở lại', async () => {

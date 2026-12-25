@@ -12,6 +12,9 @@ export interface Notice {
   data: Record<string, string>;
 }
 
+/** Kênh ưu tiên cao để lời nhắc bật lên màn hình thay vì chỉ nằm trên thanh trạng thái. Mobile tạo kênh trong `push.ts`. */
+const REMINDER_DELIVERY = { channelId: 'reminders', priority: 'high' } as const;
+
 @Injectable()
 export class NotificationsService {
   private readonly logger = new Logger(NotificationsService.name);
@@ -70,7 +73,13 @@ export class NotificationsService {
     const userIds = [...new Set(notices.map((n) => n.userId))];
     const tokens = await this.tokens.listForUsers(userIds);
     const messages = tokens.flatMap((t) =>
-      notices.filter((n) => n.userId === t.userId).map((n) => ({ to: t.token, ...n.notice })),
+      notices
+        .filter((n) => n.userId === t.userId)
+        .map(({ notice }) => ({
+          to: t.token,
+          ...notice,
+          ...(notice.data.type === 'reminder' ? REMINDER_DELIVERY : {}),
+        })),
     );
     if (messages.length === 0) return;
     const { invalidTokens } = await this.sender.send(messages);
