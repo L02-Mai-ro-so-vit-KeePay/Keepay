@@ -1,1360 +1,538 @@
 <!DOCTYPE html>
-<html lang="vi" class="scroll-smooth">
+<html lang="vi">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KeePay - Tiền bạc rõ ràng, tình bạn nhẹ nhàng</title>
-  <meta name="description" content="Ứng dụng chia tiền nhóm và theo dõi công nợ tích hợp ảnh hóa đơn và mã VietQR dành cho sinh viên và người đi làm trẻ Việt Nam." />
-  <meta name="theme-color" content="#24624F" />
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
-  <link rel="canonical" href="https://l02-mai-ro-so-vit-keepay.github.io/Keepay/" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KeePay: chia tiền nhóm, trả bằng VietQR</title>
+<meta name="description" content="Ghi khoản chi chung, biết ngay ai nợ ai và trả nhau bằng mã VietQR. Ứng dụng Android của nhóm Mai-rô-sơ vít, Trường Đại học Bách Khoa, ĐHQG-HCM.">
+<meta name="theme-color" content="#24624F">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="canonical" href="https://l02-mai-ro-so-vit-keepay.github.io/Keepay/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="KeePay">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:url" content="https://l02-mai-ro-so-vit-keepay.github.io/Keepay/">
+<meta property="og:title" content="Tiền bạc rõ ràng, tình bạn nhẹ nhàng">
+<meta property="og:description" content="Ghi khoản chi chung, biết ngay ai nợ ai và trả nhau bằng mã VietQR.">
+<meta property="og:image" content="https://l02-mai-ro-so-vit-keepay.github.io/Keepay/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Bạch tuộc KeePay cùng capybara, vịt, mèo và ếch cầm phiếu chia tiền">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="assets/be-vietnam-pro-800.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Be Vietnam Pro";font-weight:400;font-display:swap;src:url(assets/be-vietnam-pro-400.woff2) format("woff2")}
 
-  <!-- Open Graph / Twitter: URL tuyệt đối theo GitHub Pages của repo chính -->
-  <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="KeePay" />
-  <meta property="og:locale" content="vi_VN" />
-  <meta property="og:url" content="https://l02-mai-ro-so-vit-keepay.github.io/Keepay/" />
-  <meta property="og:title" content="KeePay - Tiền bạc rõ ràng, tình bạn nhẹ nhàng" />
-  <meta property="og:description" content="Chia tiền nhóm, lưu ảnh hóa đơn và tất toán bằng VietQR chỉ trong vài giây." />
-  <meta property="og:image" content="https://l02-mai-ro-so-vit-keepay.github.io/Keepay/assets/og-cover.png" />
-  <meta property="og:image:type" content="image/png" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="KeePay — ứng dụng chia tiền nhóm cho bạn trẻ Việt Nam" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="KeePay - Tiền bạc rõ ràng, tình bạn nhẹ nhàng" />
-  <meta name="twitter:description" content="Chia tiền nhóm, lưu ảnh hóa đơn và tất toán bằng VietQR chỉ trong vài giây." />
-  <meta name="twitter:image" content="https://l02-mai-ro-so-vit-keepay.github.io/Keepay/assets/og-cover.png" />
+@font-face{font-family:"Be Vietnam Pro";font-weight:600;font-display:swap;src:url(assets/be-vietnam-pro-600.woff2) format("woff2")}
 
-  <!-- Google Fonts: Be Vietnam Pro (Chuẩn Design System KeePay) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
-  
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Be Vietnam Pro"', 'sans-serif'],
-          },
-          colors: {
-            keepay: {
-              green: '#24624F',
-              darkGreen: '#1B4C3D',
-              ink: '#16241F',
-              sub: '#55655E',
-              gold: '#F4C55C',
-              orange: '#E8794A',
-              orangeText: '#B8481C',
-              mint: '#DDE9E0',
-              cream: '#F7F6EF',
-              groove: '#ECEBE2',
-              border: '#DAD9CF',
-            }
-          },
-          borderRadius: {
-            'card': '28px',
-            'box': '18px',
-          }
-        }
-      }
-    }
-  </script>
+@font-face{font-family:"Be Vietnam Pro";font-weight:700;font-display:swap;src:url(assets/be-vietnam-pro-700.woff2) format("woff2")}
 
-  <style>
-    body {
-      background-color: #F7F6EF;
-      color: #16241F;
-      font-family: 'Be Vietnam Pro', sans-serif;
-    }
+@font-face{font-family:"Be Vietnam Pro";font-weight:800;font-display:swap;src:url(assets/be-vietnam-pro-800.woff2) format("woff2")}
 
-    /* Hiệu ứng răng cưa thẻ bill đặc trưng của KeePay */
-    .receipt-serrated {
-      position: relative;
-    }
-    .receipt-serrated::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: -10px;
-      height: 10px;
-      background: linear-gradient(135deg, #FFFFFF 50%, transparent 50%) 0 0,
-                  linear-gradient(225deg, #FFFFFF 50%, transparent 50%) 0 0;
-      background-size: 20px 10px;
-      background-repeat: repeat-x;
-    }
+:root{color-scheme:light;--xanh:#24624F;--dam:#1B4C3D;--muc:#16241F;--vang:#F4C55C;--kem:#F7F6EF;--cat:#FCE9B8;--tim:#C9B3EA;--la:#A5D3B8;--cam:#F2966A;--gach:#A84016;
+--nay:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1.004 83.8%,1)}
+*{box-sizing:border-box;margin:0;min-width:0}
+html{scroll-behavior:smooth}
+body{background:var(--cat);color:var(--muc);font:600 18px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+img,video,svg{display:block}img{max-width:100%;height:auto}a{color:inherit}button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+h1,h2{font-weight:800;letter-spacing:-.035em;line-height:1.06;text-wrap:balance}
+h2{font-size:clamp(40px,6vw,92px)}
+:focus-visible{outline:3px solid var(--muc);outline-offset:4px;border-radius:12px}
+.nhay{position:absolute;left:-999px}.nhay:focus{left:16px;top:12px;z-index:30;background:#fff;padding:10px 16px}
+.nut{display:inline-flex;align-items:center;justify-content:center;min-height:62px;padding:12px 34px;border-radius:99px;font-weight:800;font-size:19px;text-decoration:none;background:var(--vang);color:var(--muc);transition:transform .18s,background-color .18s}
+.nut:hover{transform:scale(1.04)}.nut:active{transform:scale(.96)}
+.nut.den{background:var(--muc);color:#fff}
 
-    /* Phone Frame Mockup */
-    .phone-frame {
-      border: 8px solid #16241F;
-      border-radius: 38px;
-      box-shadow: 0 25px 50px -12px rgba(22, 36, 31, 0.22);
-      overflow: hidden;
-      background: #F7F6EF;
-    }
+header{position:fixed;z-index:20;top:16px;left:50%;translate:-50%;width:min(1180px,calc(100vw - 32px));display:flex;align-items:center;gap:6px;background:#fff;border-radius:99px;padding:8px 8px 8px 16px;box-shadow:0 6px 0 rgb(22 36 31/.12)}
+.hieu{display:flex;align-items:center;gap:9px;font-weight:800;font-size:22px;letter-spacing:-.02em;text-decoration:none;margin-right:auto}
+.hieu svg{width:34px;height:34px}header .hieu rect{fill:var(--xanh)}header .hieu path:first-child{fill:#fff;stroke:#fff}header .hieu path:nth-child(2){stroke:var(--xanh)}
+header nav{display:flex}header nav a{text-decoration:none;font-size:16px;padding:10px 16px;border-radius:99px}header nav a:hover{background:var(--kem)}
+#ngon-ngu{display:flex;padding:4px;border-radius:99px;background:var(--kem);font-size:14px;font-weight:800;margin-inline:6px 2px}#ngon-ngu span{min-width:38px;height:38px;display:grid;place-items:center;border-radius:99px}#ngon-ngu .dang{background:var(--xanh);color:#fff}
+#tieng{width:46px;height:46px;display:grid;place-items:center;border-radius:50%}#tieng:hover{background:var(--kem)}
+#tieng .bat{display:none}#tieng[aria-pressed=true] .bat{display:block}#tieng[aria-pressed=true] .tat{display:none}
+header .nut{min-height:46px;font-size:16px;padding:8px 22px}
 
-    /* Subtle hover press effect matching KeePay motion spec (97% 160ms) */
-    .btn-keepay {
-      transition: transform 160ms ease, background-color 200ms ease, box-shadow 200ms ease;
-    }
-    .btn-keepay:active {
-      transform: scale(0.97);
-    }
+/* ---------- sân khấu cuộn ---------- */
+.san{height:500svh}
+.ghim{position:sticky;top:0;height:100svh;min-height:560px;overflow:clip;perspective:1500px;background:var(--xanh);touch-action:pan-y}
+.nen{position:absolute;inset:0;background:var(--m);clip-path:circle(var(--r,0) at var(--cx,50%) 56%);overflow:clip}
+.nen:first-child{clip-path:none}
+.nen::before{content:"";position:absolute;left:var(--cx,50%);top:56%;width:300vmax;height:300vmax;margin:-150vmax;background:repeating-conic-gradient(var(--tia) 0 13deg,transparent 13deg 30deg);animation:quay 90s linear infinite}
+@keyframes quay{to{rotate:360deg}}
+.mat-troi{position:absolute;left:50%;top:104%;width:min(118vh,96vw);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:var(--vang)}
 
-    /* Hide scrollbar for horizontal gallery */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
+.canh{position:absolute;z-index:4;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+.canh.dang{opacity:1;visibility:visible}
+.canh p{font-size:clamp(19px,1.7vw,26px);line-height:1.4;margin-top:22px;max-width:19em}
+.canh h2>span,.canh p{display:block;translate:0 60px;opacity:0;transition:translate .25s,opacity .2s}
+.canh.dang h2>span,.canh.dang p{translate:0 0;opacity:1;transition:translate .8s var(--nay),opacity .25s}
+.canh.dang h2>span:nth-child(2){transition-delay:.07s}.canh.dang p{transition-delay:.14s}
+.canh.trai{left:max(7vw,calc(50vw - 600px));top:50%;transform:translateY(-50%);width:min(46vw,640px)}
+.canh.phai{right:max(5vw,calc(50vw - 640px));top:50%;transform:translateY(-50%);width:min(44vw,600px)}
+.mo-dau{left:0;right:0;top:clamp(92px,13svh,136px);text-align:center;color:#fff;padding-inline:20px;will-change:transform}
+h1{font-size:min(8vw,14.2svh,128px);line-height:1.02;letter-spacing:-.045em}
+h1 b{display:block;color:var(--vang);font-weight:800}
+.mo-dau .hang{display:flex;justify-content:center;margin-top:26px}
 
-    /* Trạng thái focus rõ ràng cho bàn phím */
-    a:focus-visible,
-    button:focus-visible {
-      outline: 2px solid #24624F;
-      outline-offset: 3px;
-      border-radius: 9999px;
-    }
+.khoi{position:absolute;left:50%;top:50%;z-index:3;transform-style:preserve-3d;will-change:transform}
+.may{--w:min(330px,37svh);width:var(--w);aspect-ratio:270/562;margin:calc(var(--w)*-1.0407) 0 0 calc(var(--w)/-2);transform-style:preserve-3d;position:relative}
+.may>*{position:absolute;inset:0;border-radius:calc(var(--w)*.125)}
+.lop{background:#0E1814;box-shadow:inset 0 0 0 1px #41524B}
+.truoc{background:#16241F;backface-visibility:hidden;transform:translateZ(1px);overflow:hidden}
+.truoc::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,rgb(255 255 255/.24),transparent 32%);translate:var(--bong,0) 0;pointer-events:none}
+.truoc video{position:absolute;left:3.7%;top:1.78%;width:92.6%;height:96.44%;object-fit:cover;border-radius:calc(var(--w)*.092);background:var(--kem);opacity:0}
+.truoc video.dang{opacity:1}
+.lung{background:var(--xanh);backface-visibility:hidden;transform:translateZ(-19px) rotateY(180deg);display:grid;place-items:center;box-shadow:inset 0 0 0 5px #16241F}
+.lung svg{width:44%}
+.noi{inset:auto;border-radius:20px!important;background:#fff;padding:12px 18px;font-weight:800;font-size:clamp(15px,2.3svh,21px);white-space:nowrap;backface-visibility:hidden;box-shadow:0 5px 0 rgb(22 36 31/.16);opacity:0;scale:.4;transition:opacity .15s,scale .2s}
+.noi.dang{opacity:1;scale:1;transition:opacity .15s,scale .8s var(--nay)}
+.noi.dang.b{transition-delay:.12s}.noi.dang.c{transition-delay:.24s}
+.noi.xanh{background:var(--xanh);color:#fff}
+.noi.xe{border-radius:6px 6px 0 0!important;color:var(--xanh);font-size:clamp(18px,3svh,27px);padding:12px 18px 20px;box-shadow:none;--k:14px;-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/var(--k) 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/var(--k) 100%}
 
-    /* Thẻ bill nổi ở hero */
-    .receipt-card {
-      box-shadow: 0 18px 40px -20px rgba(22, 36, 31, .45);
-    }
+.thu{position:absolute;left:50%;top:50%;z-index:2;height:var(--h);will-change:transform;transform-origin:50% 100%}
+.thu.gan{z-index:5}
+.thu img{height:100%;width:auto;max-width:none;translate:-50% -50%;pointer-events:auto;cursor:pointer}
+.thu span{display:block;height:100%;animation:nhun 2.6s ease-in-out infinite;animation-delay:var(--tre,0s);transform-origin:0 50%}
+@keyframes nhun{50%{transform:translateY(-2.2%) scale(.985,1.02)}}
+.thu.nhay-len span{animation:bat .62s cubic-bezier(.3,0,.4,1)}
+@keyframes bat{18%{transform:scale(1.08,.88)}50%{transform:translateY(-24%) scale(.95,1.06)}82%{transform:scale(1.06,.93)}}
+.js .thu,.js .mo-dau,.js .khoi{opacity:0}.san-sang .thu,.san-sang .khoi,.san-sang .mo-dau.dang{opacity:1}
 
-    /* Thư viện màn hình: bắt điểm dừng khi vuốt */
-    .snap-gallery {
-      scroll-snap-type: x mandatory;
-    }
-    .snap-gallery > * {
-      scroll-snap-align: start;
-    }
+.cham{position:absolute;z-index:6;right:22px;top:50%;translate:0 -50%;display:grid}
+.cham a{width:32px;height:32px;display:grid;place-items:center}.cham a::before{content:"";width:11px;height:11px;border-radius:9px;background:var(--muc);opacity:.28;transition:height .3s,opacity .3s}
+.cham a.dang::before{height:28px;opacity:1}.toi .cham a::before{background:#fff}
 
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
-    }
-  </style>
+/* ---------- chia thử ---------- */
+.dai{padding:clamp(88px,11vw,170px) max(5vw,20px);position:relative;overflow:clip}
+.khung{max-width:1240px;margin-inline:auto}
+.thu-chia .khung{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,440px);gap:clamp(40px,7vw,110px);align-items:center;min-height:640px}
+.tien{display:flex;align-items:center;gap:12px;margin-top:44px}
+.tien button{flex:none;width:64px;height:64px;border-radius:50%;background:var(--muc);color:#fff;font-size:32px;font-weight:800;line-height:1;transition:transform .16s}.tien button:active{transform:scale(.88)}
+.tien input{width:100%;max-width:400px;height:92px;border:0;border-radius:26px;background:#fff;text-align:center;color:var(--muc);font:800 clamp(32px,4vw,52px) "Be Vietnam Pro",sans-serif;letter-spacing:-.035em}
+fieldset{border:0;padding:0;margin-top:30px}legend{padding:0;font-size:20px;margin-bottom:10px}
+.an{display:flex;flex-wrap:wrap;gap:14px}
+.an label{position:relative;width:104px;text-align:center;font-weight:700;font-size:16px;cursor:pointer}
+.an input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
+.an i{display:grid;place-items:center;width:104px;height:104px;border-radius:50%;background:rgb(22 36 31/.07);margin-bottom:6px;transition:background-color .2s,scale .5s var(--nay)}
+.an img{width:76px;height:76px;object-fit:contain;filter:grayscale(1);opacity:.45;transition:.2s}
+.an :checked+i{background:var(--m);scale:1.06}.an :checked+i img{filter:none;opacity:1}
+.an :focus-visible+i{outline:4px solid var(--muc);outline-offset:3px}
+.may-in{align-self:start;padding-top:20px}
+.khe{position:relative;z-index:2;height:34px;border-radius:20px;background:var(--muc);margin-inline:-16px;box-shadow:inset 0 -8px 0 #0A110E}
+.ra{overflow:hidden;margin-top:-17px;padding:0 10px 10px;filter:drop-shadow(0 6px 0 rgb(22 36 31/.12))}
+.giay{--k:24px;background:#fff;padding:52px 30px 44px;-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/var(--k) 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/var(--k) 100%}
+.giay.in{animation:in .7s steps(9)}@keyframes in{from{transform:translateY(-100%)}}
+.giay ul{list-style:none;padding:0}
+.giay li{display:flex;align-items:center;gap:14px;padding:11px 0;border-bottom:3px dashed #DAD9CF;font-size:20px;font-weight:700}
+.giay li img{width:46px;height:46px;object-fit:contain}.giay li b{margin-left:auto;font-weight:800;font-size:25px;letter-spacing:-.02em;white-space:nowrap}
+.giay output{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-top:20px;font-weight:800;font-size:20px;color:var(--xanh)}.giay output b{font-size:33px;letter-spacing:-.03em}
+
+/* ---------- gỡ rối công nợ ---------- */
+.go-roi{background:var(--la);text-align:center;padding:clamp(88px,8vw,120px) 20px clamp(70px,7vw,110px)}
+.go-roi .hien>p{font-size:clamp(18px,1.6vw,24px);margin-top:16px}
+.san-day{position:relative;max-width:1120px;height:clamp(360px,49svh,560px);margin:clamp(20px,2.5vw,36px) auto 0}
+.san-day svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.san-day path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ban{position:absolute;left:0;top:0;width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;z-index:2}
+.san-day{--d:clamp(84px,9.5vw,124px)}.ban:active{cursor:grabbing;z-index:3}
+.ban i{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:#fff;box-shadow:0 0 0 5px var(--muc);transition:scale .5s var(--nay)}.ban:hover i{scale:1.07}
+.ban img{width:76%;height:76%;object-fit:contain;pointer-events:none}
+.ban span{position:absolute;left:50%;top:100%;translate:-50% -8px;background:var(--muc);color:#fff;font-size:15px;font-weight:800;line-height:1;padding:7px 12px;border-radius:99px;white-space:nowrap}
+.gia{position:absolute;left:0;top:0;z-index:2;background:#fff;color:var(--xanh);font-weight:800;font-size:clamp(16px,1.6vw,22px);line-height:1;letter-spacing:-.02em;padding:11px 15px;border-radius:14px;pointer-events:none;white-space:nowrap}
+.gia{opacity:0;transition:opacity .15s}.gia.hien-gia{opacity:1}
+.dem{display:flex;align-items:center;justify-content:center;gap:clamp(18px,2.4vw,34px);margin-top:34px}
+.dem output{font-size:clamp(20px,1.8vw,26px);font-weight:800;text-align:left;min-width:7.2em}.dem output b{font-size:clamp(48px,5vw,76px);letter-spacing:-.05em;line-height:1;margin-right:10px;vertical-align:-.08em}
+.an-chu{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* ---------- ngân hàng ---------- */
+.ngan-hang{background:#0E211B;color:#F7F6EF;text-align:center;padding-inline:0;isolation:isolate}
+.ngan-hang h2{padding-inline:20px;font-size:clamp(38px,5.4vw,82px)}.ngan-hang h2 b{color:var(--vang);font-weight:800}
+.tuong{position:relative;margin-top:clamp(48px,5.5vw,84px);display:grid;place-items:center}
+.day{grid-area:1/1;width:100%;display:grid;gap:clamp(14px,1.5vw,22px);overflow:hidden;-webkit-mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
+.chay{--g:clamp(14px,1.5vw,22px);display:flex;width:max-content;animation:troi 80s linear infinite}.chay:nth-child(2){animation-direction:reverse;animation-duration:95s}
+.chay>div{display:flex;gap:var(--g);padding-right:var(--g)}
+.chay span{display:grid;place-items:center;width:clamp(84px,8.4vw,128px);aspect-ratio:1;border-radius:26%;background:#fff}
+.chay img{width:72%;height:auto;aspect-ratio:1;object-fit:contain;border-radius:22%}
+@keyframes troi{to{transform:translateX(-50%)}}
+.van{position:absolute;z-index:-1;left:50%;top:50%;width:min(1500px,190vw);translate:-50% -50%;stroke:var(--vang);fill:none;stroke-width:.7;opacity:.3}
+
+/* ---------- an tâm ---------- */
+.an-tam{background:var(--tim)}
+.an-tam .khung{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(32px,6vw,100px);align-items:center}
+.an-tam img{width:min(100%,430px);margin-top:20px}
+.an-tam ul{list-style:none;padding:0;display:grid;gap:18px}
+.an-tam li{background:#fff;border-radius:30px;padding:26px 30px;font-weight:800;font-size:clamp(21px,2vw,29px);line-height:1.25;letter-spacing:-.02em}
+.an-tam li:nth-child(2){margin-left:7%}.an-tam li:nth-child(3){margin-left:14%}
+
+/* ---------- tải ---------- */
+.tai{background:var(--xanh);color:#fff;padding-bottom:0;text-align:center;isolation:isolate}
+.tai::before{content:"";position:absolute;z-index:-1;left:50%;top:82%;width:300vmax;height:300vmax;margin:-150vmax;background:repeating-conic-gradient(rgb(244 197 92/.11) 0 13deg,transparent 13deg 30deg);animation:quay 90s linear infinite}
+.tai h2{font-size:clamp(46px,8vw,124px)}.tai h2 b{color:var(--vang);font-weight:800}
+.tai .hang{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;margin-top:34px}
+.tai .nut.trang{background:#fff}
+.tai .phu{margin-top:18px;color:#DDE9E0}
+.doan{display:flex;justify-content:center;align-items:flex-end;margin-top:36px;height:clamp(210px,31vw,440px)}
+.doan img{height:74%;width:auto;max-width:none;margin-inline:-1.2%}.doan img:nth-child(3){height:100%;margin-inline:-3%}
+.qr{position:absolute;right:max(3vw,calc(50% - 720px));top:clamp(88px,11vw,170px);width:168px;background:#fff;color:var(--muc);border-radius:24px;padding:16px;font-size:15px;line-height:1.3;rotate:4deg}.qr svg{width:100%;margin-bottom:8px}
+footer{background:var(--dam);color:#DDE9E0;padding:clamp(48px,5vw,76px) max(5vw,20px) 34px;font-size:16px;font-weight:400}
+.truong{display:grid;grid-template-columns:auto minmax(0,1.1fr) minmax(0,1fr);gap:28px clamp(28px,4vw,64px);align-items:center}
+.truong .logo{background:#fff;border-radius:28px;padding:16px}.truong .logo img{width:clamp(88px,8vw,116px)}
+.truong strong{display:block;color:#fff;font-size:clamp(22px,2vw,28px);font-weight:800;line-height:1.25;letter-spacing:-.02em}
+.truong p{margin-top:8px}
+.truong ul{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,max-content);gap:8px 36px;color:#fff;font-weight:700;font-size:17px}
+.cuoi{display:flex;flex-wrap:wrap;gap:10px 40px;justify-content:space-between;align-items:center;margin-top:clamp(32px,4vw,52px);padding-top:22px;border-top:1px solid rgb(221 233 224/.22);font-size:15px}
+footer nav{display:flex;gap:26px}footer a{padding:10px 0;text-underline-offset:4px}
+
+.js .hien>*{translate:0 60px;opacity:0;transition:translate .9s var(--nay),opacity .3s}
+.js .hien.thay>*{translate:0 0;opacity:1}.hien>:nth-child(2){transition-delay:.08s!important}.hien>:nth-child(3){transition-delay:.16s!important}.hien>:nth-child(4){transition-delay:.24s!important}.hien>:nth-child(5){transition-delay:.32s!important}
+.giay-mau{position:fixed;z-index:25;width:12px;height:18px;pointer-events:none;left:0;top:0}
+
+@media(max-width:860px){
+ header nav{display:none}#ngon-ngu .dang{display:none}header{padding-left:12px;gap:2px}.hieu{font-size:20px;gap:7px}header .nut{padding-inline:15px;font-size:15px;white-space:nowrap}
+ .chay{--g:12px}.chay span{width:84px}header{top:10px;width:calc(100vw - 20px)}
+ .canh.trai,.canh.phai{left:20px;right:20px;width:auto;top:86px;transform:none;text-align:center}
+ .canh h2{font-size:min(11.4vw,7svh)}.canh p{margin:10px auto 0;font-size:17px}
+ .mo-dau{top:90px;padding-inline:12px}h1{font-size:min(12.6vw,8.6svh)}.mo-dau .hang{margin-top:18px}.mo-dau .nut{min-height:54px}
+ .may{--w:min(62vw,30svh)}
+ .cham{right:2px}
+ .noi{font-size:16px;padding:9px 14px;left:38%!important;top:-7%!important}.noi.xe{font-size:19px;padding:8px 14px 16px}.noi.b,.noi.c{display:none}
+ .san-day{height:min(118vw,520px);--d:76px}.ban span{font-size:14px}.dem{justify-content:space-between;margin-top:36px}.dem output{min-width:0}
+ .thu-chia .khung,.an-tam .khung{grid-template-columns:minmax(0,1fr)}
+ .tien{margin-top:28px}.tien button{width:54px;height:54px}.tien input{height:76px}
+ .an{justify-content:space-between;gap:6px}.an label,.an i{width:min(21vw,96px)}.an i{height:min(21vw,96px)}.an img{width:72%;height:72%}
+ .giay{padding-inline:22px}.giay output{white-space:nowrap;font-size:17px}.giay output b{font-size:27px}
+ .an-tam li{padding:20px 22px;margin-left:0!important}.an-tam img{width:230px;margin-inline:auto}
+ .truong{grid-template-columns:minmax(0,1fr)}.truong .logo{justify-self:start}.truong ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;font-size:16px}
+ .qr{display:none}.doan{height:52vw}.tai .nut{width:100%;max-width:360px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}.js .hien>*{translate:none;opacity:1}}
+</style>
+<script>document.documentElement.classList.add('js')</script>
 </head>
-<body class="antialiased selection:bg-keepay-mint selection:text-keepay-darkGreen">
+<body>
+<a class="nhay" href="#chia-thu">Bỏ qua phần giới thiệu</a>
+<header>
+  <a class="hieu" href="#"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#fff"/><g transform="translate(16 16) scale(.875) translate(-16 -16)"><path d="M9 6h14v20l-2.33-1.56L18.33 26 16 24.44 13.67 26 11.33 24.44 9 26V6z" fill="#24624F" stroke="#24624F" stroke-width="2" stroke-linejoin="round"/><path d="M12 11h8M12 15.5h4.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="19.8" cy="15.5" r="1.9" fill="#E8794A"/></g></svg>KeePay</a>
+  <nav aria-label="Các phần của trang"><a href="#canh1">Tính năng</a><a href="#chia-thu">Chia thử</a><a href="#go-roi">Gỡ rối</a><a href="#cam-ket">Cam kết</a></nav>
+  <button id="ngon-ngu" type="button" aria-label="Switch to English"><span class="dang">VI</span><span>EN</span></button>
+  <button id="tieng" type="button" aria-pressed="false" aria-label="Âm thanh"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path class="bat" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.300a8 8 0 0 1 0 11.400"/><path class="tat" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+  <a class="nut" data-apk href="#cai-dat">Tải KeePay</a>
+</header>
 
-  <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-[60] focus:bg-keepay-ink focus:text-white focus:px-4 focus:py-2 focus:rounded-lg focus:text-sm focus:font-bold">
-    Bỏ qua điều hướng
-  </a>
+<main>
+<section class="san" id="san" aria-label="Giới thiệu tính năng"><div class="ghim toi" id="ghim">
+  <div class="nen" style="--m:var(--xanh);--tia:rgb(244 197 92/.12)"><div class="mat-troi"></div></div>
+  <div class="nen" style="--m:var(--tim);--tia:rgb(255 255 255/.24)"></div>
+  <div class="nen" style="--m:var(--vang);--tia:rgb(255 255 255/.26)"></div>
+  <div class="nen" style="--m:var(--la);--tia:rgb(255 255 255/.26)"></div>
+  <div class="nen" style="--m:var(--cam);--tia:rgb(255 255 255/.22)"></div>
 
-  <!-- =====================================================================
-       CẤU HÌNH LINK DỰ ÁN (BẠN CHỈ CẦN DÁN LINK FIGMA & BEHANCE VÀO ĐÂY)
-       ===================================================================== -->
-  <script>
-    const PROJECT_LINKS = {
-      figmaUrl: "https://www.figma.com/proto/1kQWIXgeDLNasVtYsPqMTK/KeePay-%E2%80%93-UI-UX-MVP?node-id=30-51&p=f&t=wKxeHkVugmobbywy-1&scaling=min-zoom&content-scaling=fixed&page-id=19%3A3&starting-point-node-id=30%3A51&show-proto-sidebar=1",
-      figmaFileUrl: "https://www.figma.com/design/1kQWIXgeDLNasVtYsPqMTK/KeePay-%E2%80%93-UI-UX-MVP?node-id=0-1&t=VZ2IrR7hpZMgS32e-1",
-      behanceUrl: "https://www.behance.net/gallery/258761573/KeePay-Case-Study",
-    };
+  <div class="canh mo-dau dang"><h1>Tiền bạc rõ ràng, <b>tình bạn nhẹ nhàng.</b></h1><div class="hang"><a class="nut" data-apk href="#cai-dat">Tải cho Android</a></div></div>
+  <div class="canh trai"><h2><span>Quét là</span> <span>thành bạn</span></h2><p>Mã QR, số điện thoại hoặc link mời.</p></div>
+  <div class="canh phai"><h2><span>Chia đúng</span> <span>từng đồng</span></h2><p>Chia đều, theo số tiền hoặc theo %.</p></div>
+  <div class="canh trai"><h2><span>Khỏi gõ</span> <span>số tài khoản</span></h2><p>VietQR có sẵn người nhận và số tiền.</p></div>
+  <div class="canh phai"><h2><span>Nhắc nợ</span> <span>không ngại</span></h2><p>Bạn bè mở link là trả được, khỏi cài.</p></div>
 
-    // ------------------------------------------------------------------
-    // SỐ LIỆU NGHIÊN CỨU — thay bằng số thật của nhóm rồi đặt
-    // isPlaceholder: false để ẩn nhãn "số liệu mẫu" trên trang.
-    // ------------------------------------------------------------------
-    const RESEARCH = {
-      isPlaceholder: false,
-      surveyNote: "Khảo sát trực tuyến n=40 · chốt ngày 19/11/2026",
-      stats: [
-        { value: "60%", label: "dễ quên ai đã trả tiền trong nhóm", tone: "green" },
-        { value: "80%", label: "vẫn theo dõi chi tiêu chung bằng chat Zalo/Messenger", tone: "orange" },
-        { value: "42,5%", label: "cho biết khoản nợ thường kéo dài hơn 1 tuần", tone: "ink" }
-      ],
-      quotes: [
-        { text: "Hằng tuần mình phải tốn vài giờ để kiểm tra biến động số dư, gạch nợ và đòi nợ.", name: "Người trả lời ẩn danh", role: "Câu hỏi mở 27 · 19/11/2026" },
-        { text: "Tự verify thanh toán mà không cần user phải kiểm duyệt thủ công; deeplink cũng là một tính năng khá tiện.", name: "Người trả lời ẩn danh", role: "Câu hỏi mở 30 · 19/11/2026" }
-      ],
-      method: [
-        { n: "40", label: "phiếu khảo sát trực tuyến hợp lệ (n=40)" },
-        { n: "30", label: "câu hỏi, chia thành 7 phần" },
-        { n: "21", label: "người trả lời câu hỏi mở về động lực dùng app" }
-      ],
-      usability: { value: "55%", label: "chấm 4–5/5 cho mức hữu ích của ảnh bill + VietQR" }
-    };
-  </script>
+  <div class="thu" data-thu="tam"><span><img src="assets/tam.webp" alt="Bạch tuộc KeePay"></span></div>
+  <div class="thu" data-thu="capy" style="--tre:-.4s"><span><img src="assets/capy.webp" alt="Capybara đội quả cam"></span></div>
+  <div class="thu" data-thu="duck" style="--tre:-1.1s"><span><img src="assets/duck.webp" alt="Vịt cầm phiếu 60k"></span></div>
+  <div class="thu gan" data-thu="cat" style="--tre:-1.7s"><span><img src="assets/cat.webp" alt="Mèo cầm phiếu 60k"></span></div>
+  <div class="thu gan" data-thu="frog" style="--tre:-.8s"><span><img src="assets/frog.webp" alt="Ếch cầm phiếu 60k"></span></div>
 
-  <!-- 1. NAVBAR -->
-  <header class="sticky top-0 z-50 bg-keepay-cream/90 backdrop-blur-md border-b border-keepay-border/60">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">
-      <!-- Brand Logo (từ màn hình Splash KeePay) -->
-      <a href="#" class="flex items-center gap-2.5 group">
-        <img src="assets/favicon.svg" alt="" class="w-10 h-10" />
-        <span class="text-2xl font-extrabold tracking-tight text-keepay-ink">Kee<span class="text-keepay-green">Pay</span></span>
-      </a>
-
-      <!-- Navigation Links -->
-      <nav class="hidden lg:flex items-center gap-7 text-[15px] font-semibold text-keepay-sub" aria-label="Điều hướng chính">
-        <a href="#van-de" class="hover:text-keepay-green transition">Vấn đề</a>
-        <a href="#bang-chung" class="hover:text-keepay-green transition">Nghiên cứu</a>
-        <a href="#tinh-nang" class="hover:text-keepay-green transition">Tính năng</a>
-        <a href="#cach-hoat-dong" class="hover:text-keepay-green transition">Cách hoạt động</a>
-        <a href="#thu-vien" class="hover:text-keepay-green transition">Giao diện</a>
-        <a href="#mvp" class="hover:text-keepay-green transition">Phụ lục</a>
-      </nav>
-
-      <!-- Một hành động chính duy nhất trên header -->
-      <a data-link="figma" href="#" target="_blank" rel="noopener noreferrer"
-         class="btn-keepay inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-full text-sm font-bold bg-keepay-green text-white hover:bg-keepay-darkGreen shadow-sm transition">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-          <path d="M5 5.5A3.5 3.5 0 0 1 8.5 2H12v7H8.5A3.5 3.5 0 0 1 5 5.5z"/>
-          <path d="M12 2h3.5a3.5 3.5 0 1 1 0 7H12V2z"/>
-          <path d="M12 12.5a3.5 3.5 0 1 1 7 0 3.5 3.5 0 1 1-7 0z"/>
-          <path d="M5 19.5A3.5 3.5 0 0 1 8.5 16H12v3.5a3.5 3.5 0 1 1-7 0z"/>
-          <path d="M5 12.5A3.5 3.5 0 0 1 8.5 9H12v7H8.5A3.5 3.5 0 0 1 5 12.5z"/>
-        </svg>
-        <span class="hidden sm:inline">Xem Prototype</span>
-        <span class="sm:hidden">Figma</span>
-      </a>
+  <div class="khoi" id="khoi"><div class="may" id="may">
+    <div class="lung"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#fff"/><g transform="translate(16 16) scale(.875) translate(-16 -16)"><path d="M9 6h14v20l-2.33-1.56L18.33 26 16 24.44 13.67 26 11.33 24.44 9 26V6z" fill="#24624F" stroke="#24624F" stroke-width="2" stroke-linejoin="round"/><path d="M12 11h8M12 15.5h4.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="19.8" cy="15.5" r="1.9" fill="#E8794A"/></g></svg></div>
+    <div class="truoc">
+      <video muted playsinline loop preload="none" data-src="assets/ket-ban.mp4" poster="assets/ket-ban.webp" aria-label="Quét mã QR để kết bạn"></video>
+      <video class="dang" muted playsinline loop preload="none" data-src="assets/chia-tien.mp4" poster="assets/chia-tien.webp" aria-label="Tạo nhóm và chia đều khoản chi"></video>
+      <video muted playsinline loop preload="none" data-src="assets/tra-tien.mp4" poster="assets/tra-tien.webp" aria-label="Trả tiền bằng mã VietQR"></video>
+      <video muted playsinline loop preload="none" data-src="assets/nhac-no.mp4" poster="assets/nhac-no.webp" aria-label="Gửi lời nhắc nợ viết sẵn"></video>
     </div>
-
-    <!-- Điều hướng nhanh cho mobile -->
-    <nav class="lg:hidden border-t border-keepay-border/60 bg-keepay-cream/95" aria-label="Điều hướng nhanh">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 flex gap-2 overflow-x-auto no-scrollbar py-2.5 text-[13px] font-semibold text-keepay-sub">
-        <a href="#van-de" class="flex-none px-3 py-1.5 rounded-full bg-white border border-keepay-border">Vấn đề</a>
-        <a href="#bang-chung" class="flex-none px-3 py-1.5 rounded-full bg-white border border-keepay-border">Nghiên cứu</a>
-        <a href="#tinh-nang" class="flex-none px-3 py-1.5 rounded-full bg-white border border-keepay-border">Tính năng</a>
-        <a href="#cach-hoat-dong" class="flex-none px-3 py-1.5 rounded-full bg-white border border-keepay-border">Cách hoạt động</a>
-        <a href="#thu-vien" class="flex-none px-3 py-1.5 rounded-full bg-white border border-keepay-border">Giao diện</a>
-        <a href="#mvp" class="flex-none px-3 py-1.5 rounded-full bg-white border border-keepay-border">Phụ lục</a>
-      </div>
-    </nav>
-  </header>
-
-  <main id="main">
-  <!-- 2. HERO SECTION -->
-  <section class="pt-12 pb-20 lg:pt-20 lg:pb-28 overflow-hidden">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6">
-      <div class="grid lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-        
-        <!-- Left Copywriting -->
-        <div class="lg:col-span-6 space-y-6">
-          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-keepay-mint text-keepay-darkGreen text-xs font-bold tracking-wide">
-            <span class="w-2 h-2 rounded-full bg-keepay-green"></span>
-            ỨNG DỤNG CHIA TIỀN NHÓM CHO BẠN TRẺ VIỆT NAM
-          </div>
-
-          <h1 class="text-4xl sm:text-5xl lg:text-[54px] font-extrabold text-keepay-ink leading-[1.2] tracking-tight">
-            Tiền bạc rõ ràng,<br/>
-            <span class="text-keepay-green">tình bạn nhẹ nhàng.</span>
-          </h1>
-
-          <p class="text-base sm:text-lg text-keepay-sub leading-relaxed max-w-xl">
-            KeePay giúp sinh viên và nhóm bạn trẻ Việt Nam ghi lại mọi khoản chi tiêu chung chỉ trong vài giây — tích hợp sẵn <strong class="text-keepay-ink font-semibold">ảnh chụp hóa đơn</strong> và <strong class="text-keepay-ink font-semibold">mã chuyển khoản VietQR</strong> ngay lúc tạo khoản chi.
-          </p>
-
-          <!-- Primary & Secondary CTAs -->
-          <div class="flex flex-wrap items-center gap-3.5 pt-2">
-            <a data-link="figma" href="#" target="_blank" rel="noopener noreferrer"
-               class="btn-keepay inline-flex items-center gap-2.5 px-7 py-4 rounded-full bg-keepay-green text-white font-bold text-base hover:bg-keepay-darkGreen shadow-lg shadow-keepay-green/20">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                <path d="M5 5.5A3.5 3.5 0 0 1 8.5 2H12v7H8.5A3.5 3.5 0 0 1 5 5.5z"/>
-                <path d="M12 2h3.5a3.5 3.5 0 1 1 0 7H12V2z"/>
-                <path d="M12 12.5a3.5 3.5 0 1 1 7 0 3.5 3.5 0 1 1-7 0z"/>
-                <path d="M5 19.5A3.5 3.5 0 0 1 8.5 16H12v3.5a3.5 3.5 0 1 1-7 0z"/>
-                <path d="M5 12.5A3.5 3.5 0 0 1 8.5 9H12v7H8.5A3.5 3.5 0 0 1 5 12.5z"/>
-              </svg>
-              Xem Prototype trên Figma
-            </a>
-
-            <a data-link="behance" data-behance-block href="#" target="_blank" rel="noopener noreferrer"
-               class="btn-keepay inline-flex items-center gap-2.5 px-7 py-4 rounded-full bg-white text-keepay-ink font-bold text-base border border-keepay-border hover:border-keepay-green hover:text-keepay-green">
-              Đọc Case Study
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                <path d="M7 17L17 7M7 7h10v10"/>
-              </svg>
-            </a>
-          </div>
-
-          <!-- Quick Proof Stats (số liệu lấy từ biến RESEARCH ở đầu file) -->
-          <div class="pt-5 grid grid-cols-3 gap-4 sm:gap-6 max-w-lg border-t border-keepay-border/70">
-            <div>
-              <div data-stat="0-value" class="text-2xl font-extrabold text-keepay-green">60%</div>
-              <div data-stat="0-label" class="text-xs text-keepay-sub font-medium leading-snug mt-0.5">dễ quên ai đã trả tiền trong nhóm</div>
-            </div>
-            <div>
-              <div data-stat="1-value" class="text-2xl font-extrabold text-keepay-orangeText">80%</div>
-              <div data-stat="1-label" class="text-xs text-keepay-sub font-medium leading-snug mt-0.5">vẫn theo dõi chi tiêu chung bằng chat Zalo/Messenger</div>
-            </div>
-            <div>
-              <div data-stat="2-value" class="text-2xl font-extrabold text-keepay-ink">42,5%</div>
-              <div data-stat="2-label" class="text-xs text-keepay-sub font-medium leading-snug mt-0.5">cho biết khoản nợ thường kéo dài hơn 1 tuần</div>
-            </div>
-          </div>
-
-          <a href="#mvp" class="inline-flex items-center gap-1.5 text-xs font-semibold text-keepay-sub hover:text-keepay-green transition">
-            Dành cho hội đồng &amp; recruiter: xem phụ lục thiết kế
-            <span aria-hidden="true">↓</span>
-          </a>
-        </div>
-
-        <!-- Right Visual: product thật nằm ngay trong màn hình đầu -->
-        <div class="lg:col-span-6 relative flex justify-center items-center">
-          <!-- Decorative shapes (không chặn click) -->
-          <div class="pointer-events-none absolute w-80 h-80 bg-keepay-mint rounded-full -top-8 -right-6 blur-2xl opacity-70"></div>
-          <div class="pointer-events-none absolute w-64 h-64 bg-keepay-gold/25 rounded-full -bottom-10 left-0 blur-2xl"></div>
-
-          <div class="relative flex items-start justify-center">
-            <!-- Main Phone: Home Screen -->
-            <div class="phone-frame w-[250px] sm:w-[290px] z-20 bg-keepay-cream">
-              <img src="assets/screen-home.png" alt="Giao diện trang chủ KeePay" width="813" height="1759" fetchpriority="high" class="w-full h-auto block" />
-            </div>
-
-            <!-- Secondary Phone: Group Detail Screen -->
-            <div class="phone-frame w-[220px] sm:w-[255px] hidden sm:block -ml-10 sm:-ml-14 translate-y-10 z-10 bg-keepay-cream">
-              <img src="assets/screen-group.png" alt="Chi tiết nhóm Đà Lạt cuối tuần" width="813" height="1759" class="w-full h-auto block" />
-            </div>
-
-            <!-- Thẻ bill nổi: motif thương hiệu + bằng chứng sản phẩm -->
-            <div class="hidden sm:block absolute -bottom-10 -left-4 lg:-left-8 z-30 w-[196px] bg-white rounded-t-2xl p-4 receipt-card receipt-serrated -rotate-3">
-              <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider">
-                <span class="text-keepay-sub">Công nợ</span>
-                <span class="text-keepay-green">Đã cấn trừ</span>
-              </div>
-              <div class="mt-2 text-xs font-semibold text-keepay-sub">Ngọc trả bạn</div>
-              <div class="text-xl font-extrabold text-keepay-green">+540.000₫</div>
-              <div class="mt-3 flex items-center gap-2 rounded-xl bg-keepay-cream px-2.5 py-2">
-                <span class="w-8 h-8 rounded-md bg-keepay-ink text-white grid place-items-center text-[9px] font-bold tracking-tight">QR</span>
-                <span class="text-[10px] font-semibold leading-tight text-keepay-ink">Quét VietQR<br/>để tất toán</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 2B. NGƯỜI DÙNG MỤC TIÊU (bối cảnh sử dụng cụ thể, dẫn vào phần Vấn đề) -->
-  <section id="nguoi-dung" class="scroll-mt-28 py-14 lg:py-16 border-t border-keepay-border/60">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6">
-      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-        <div class="max-w-xl">
-          <span class="text-xs font-extrabold uppercase tracking-wider text-keepay-green">Người dùng mục tiêu</span>
-          <h2 class="text-2xl sm:text-3xl font-extrabold text-keepay-ink mt-2">Ai dùng KeePay?</h2>
-          <p class="text-keepay-sub text-sm sm:text-base mt-2">
-            Ba nhóm bạn trẻ có chung một việc: chi tiêu tập thể cần rõ ràng mà không muốn mất lòng nhau.
-          </p>
-        </div>
-        <a href="#van-de" class="inline-flex items-center gap-2 text-sm font-bold text-keepay-green hover:underline">
-          Xem vấn đề họ gặp →
-        </a>
-      </div>
-
-      <div class="mt-8 grid gap-4 md:grid-cols-3">
-        <!-- Persona 1 -->
-        <article class="bg-white rounded-box border border-keepay-border p-5 flex flex-col gap-3">
-          <div class="flex items-center gap-3">
-            <span class="w-10 h-10 flex-none rounded-xl bg-keepay-green/10 text-keepay-green grid place-items-center">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>
-              </svg>
-            </span>
-            <h3 class="font-extrabold text-keepay-ink">Sinh viên ở trọ</h3>
-          </div>
-          <p class="text-sm text-keepay-sub leading-relaxed">
-            Tiền điện, nước, ăn chung mỗi tháng một người ứng trước — đến cuối tháng mới nhớ ra là chưa đòi.
-          </p>
-          <div class="mt-auto pt-3 border-t border-keepay-border/70">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-keepay-sub">KeePay giúp</p>
-            <p class="text-sm font-semibold text-keepay-ink mt-1">Ghi khoản chi kèm ảnh bill ngay lúc phát sinh; cuối tháng chỉ cần xác nhận.</p>
-          </div>
-        </article>
-
-        <!-- Persona 2 -->
-        <article class="bg-white rounded-box border border-keepay-border p-5 flex flex-col gap-3">
-          <div class="flex items-center gap-3">
-            <span class="w-10 h-10 flex-none rounded-xl bg-keepay-gold/20 text-keepay-ink grid place-items-center">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/>
-              </svg>
-            </span>
-            <h3 class="font-extrabold text-keepay-ink">Nhóm bạn du lịch</h3>
-          </div>
-          <p class="text-sm text-keepay-sub leading-relaxed">
-            Ba ngày hai đêm, hàng chục khoản từ homestay, vé xe tới ly cà phê — về tới nhà vẫn chưa chốt được ai nợ ai.
-          </p>
-          <div class="mt-auto pt-3 border-t border-keepay-border/70">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-keepay-sub">KeePay giúp</p>
-            <p class="text-sm font-semibold text-keepay-ink mt-1">Cấn trừ công nợ tự động và chốt sổ bằng VietQR ngay tại chỗ.</p>
-          </div>
-        </article>
-
-        <!-- Persona 3 -->
-        <article class="bg-white rounded-box border border-keepay-border p-5 flex flex-col gap-3">
-          <div class="flex items-center gap-3">
-            <span class="w-10 h-10 flex-none rounded-xl bg-keepay-orange/15 text-keepay-orangeText grid place-items-center">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5.5A1.5 1.5 0 0 1 9.5 4h5A1.5 1.5 0 0 1 16 5.5V7"/><path d="M3 12h18"/>
-              </svg>
-            </span>
-            <h3 class="font-extrabold text-keepay-ink">Dân văn phòng</h3>
-          </div>
-          <p class="text-sm text-keepay-sub leading-relaxed">
-            Ăn trưa, cà phê, team building mỗi tuần — ngại nhắc nợ nên nhiều khoản nhỏ cứ thế bị bỏ qua.
-          </p>
-          <div class="mt-auto pt-3 border-t border-keepay-border/70">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-keepay-sub">KeePay giúp</p>
-            <p class="text-sm font-semibold text-keepay-ink mt-1">Mã QR sẵn trong nhóm, trạng thái “chờ xác nhận” giúp nhắc khéo mà không cần nhắn riêng.</p>
-          </div>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- 3. PROBLEM SECTION (Interactive Tabs giữ đúng layout Relume + nâng cấp trải nghiệm) -->
-  <section id="van-de" class="scroll-mt-28 py-20 bg-white border-y border-keepay-border/60">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6">
-      <div class="text-center max-w-2xl mx-auto space-y-3">
-        <span class="text-xs font-extrabold uppercase tracking-wider text-keepay-orangeText">Vấn đề thực tế</span>
-        <h2 class="text-3xl sm:text-4xl font-extrabold text-keepay-ink">Những rắc rối khi chia tiền nhóm</h2>
-        <p class="text-keepay-sub text-base">
-          Khi đi du lịch, ở trọ chung hay ăn trưa cùng đồng nghiệp, việc ghi nhớ ai ứng tiền và đòi nợ thủ công dễ gây sai sót và ngại ngùng.
-        </p>
-      </div>
-
-      <!-- Problem Tabs -->
-      <div class="mt-10 flex flex-wrap justify-center gap-2 sm:gap-3" role="tablist" aria-label="Ba vấn đề của người dùng">
-        <button type="button" role="tab" aria-controls="prob-panel-0" aria-selected="true" tabindex="0"
-                onclick="switchProblemTab(0)" id="prob-tab-0"
-                class="prob-tab px-5 py-2.5 rounded-full text-sm font-bold bg-keepay-ink text-white transition">
-          1. Tính toán thủ công
-        </button>
-        <button type="button" role="tab" aria-controls="prob-panel-1" aria-selected="false" tabindex="-1"
-                onclick="switchProblemTab(1)" id="prob-tab-1"
-                class="prob-tab px-5 py-2.5 rounded-full text-sm font-bold bg-keepay-groove text-keepay-sub hover:text-keepay-ink transition">
-          2. Thiếu bằng chứng hóa đơn
-        </button>
-        <button type="button" role="tab" aria-controls="prob-panel-2" aria-selected="false" tabindex="-1"
-                onclick="switchProblemTab(2)" id="prob-tab-2"
-                class="prob-tab px-5 py-2.5 rounded-full text-sm font-bold bg-keepay-groove text-keepay-sub hover:text-keepay-ink transition">
-          3. App quốc tế cồng kềnh
-        </button>
-      </div>
-
-      <!-- Tab Content Card -->
-      <div class="mt-8 bg-keepay-cream rounded-card border border-keepay-border p-6 sm:p-10">
-        <!-- Panel 0 -->
-        <div id="prob-panel-0" class="prob-panel grid md:grid-cols-12 gap-8 items-center" role="tabpanel" aria-labelledby="prob-tab-0" tabindex="0">
-          <div class="md:col-span-6 space-y-4">
-            <span class="inline-block px-3 py-1 rounded-full bg-keepay-orange/15 text-keepay-orangeText text-xs font-bold">Vấn đề 01</span>
-            <h3 class="text-2xl sm:text-3xl font-extrabold text-keepay-ink">Tính toán thủ công trong tin nhắn Zalo / Messenger</h3>
-            <p class="text-keepay-sub leading-relaxed">
-              Mỗi lần đi ăn hay du lịch, cả nhóm phải nhắn tin qua lại rồi nhập tay vào Excel. Chỉ cần phát sinh thêm một khoản chi mới là phải cộng trừ lại từ đầu, rất dễ nhầm lẫn và trôi tin nhắn.
-            </p>
-            <a href="#tinh-nang" class="inline-flex items-center gap-2 text-sm font-bold text-keepay-green hover:underline pt-1">
-              Xem cách KeePay giải quyết →
-            </a>
-          </div>
-          <div class="md:col-span-6 bg-white rounded-box p-5 border border-keepay-border space-y-3 shadow-sm">
-            <div class="text-xs font-bold text-keepay-sub">Đoạn chat nhóm "Đà Lạt 3N2Đ"</div>
-            <div class="bg-keepay-groove p-3 rounded-2xl rounded-tl-none text-sm text-keepay-ink max-w-[85%]">
-              Ê hôm qua tui trả tiền lẩu 1tr2, Khánh trả homestay 3tr2, Mai trả cafe 480k. Giờ ai bù ai bao nhiêu vậy? 🤯
-            </div>
-            <div class="bg-keepay-groove p-3 rounded-2xl rounded-tl-none text-sm text-keepay-ink max-w-[80%]">
-              Khoan để tối về mở laptop làm file Excel tính lại nha, giờ đang chạy xe...
-            </div>
-            <div class="text-right">
-              <span class="inline-block bg-keepay-orange/15 text-keepay-orangeText text-xs font-bold px-3 py-1.5 rounded-full">
-                ⚠️ Rủi ro: Quên ghi nợ & sai số liệu
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Panel 1 -->
-        <div id="prob-panel-1" class="prob-panel hidden grid md:grid-cols-12 gap-8 items-center" role="tabpanel" aria-labelledby="prob-tab-1" tabindex="0">
-          <div class="md:col-span-6 space-y-4">
-            <span class="inline-block px-3 py-1 rounded-full bg-keepay-orange/15 text-keepay-orangeText text-xs font-bold">Vấn đề 02</span>
-            <h3 class="text-2xl sm:text-3xl font-extrabold text-keepay-ink">Thiếu ảnh hóa đơn đối chiếu minh bạch</h3>
-            <p class="text-keepay-sub leading-relaxed">
-              Không có hóa đơn lưu kèm từng khoản chi khiến thành viên trong nhóm khó kiểm tra lại chi tiết món ăn hay dịch vụ đã chi, đặc biệt với các nhóm phòng trọ hoặc chuyến đi dài ngày.
-            </p>
-            <a href="#tinh-nang" class="inline-flex items-center gap-2 text-sm font-bold text-keepay-green hover:underline pt-1">
-              Xem tính năng đính kèm bill →
-            </a>
-          </div>
-          <div class="md:col-span-6 bg-white rounded-box p-5 border border-keepay-border space-y-3 shadow-sm">
-            <div class="flex items-center justify-between">
-              <div class="text-xs font-bold text-keepay-sub">Nhóm "Phòng trọ 304"</div>
-              <div class="text-[10px] font-semibold text-keepay-sub">128 tin nhắn</div>
-            </div>
-
-            <div class="bg-keepay-groove p-3 rounded-2xl rounded-tl-none text-sm text-keepay-ink max-w-[88%]">
-              Tiền điện tháng này mình chuyển rồi nha, bill mình gửi trong nhóm.
-            </div>
-
-            <div class="bg-keepay-groove p-2.5 rounded-2xl rounded-tl-none w-[62%] space-y-1.5">
-              <div class="h-12 rounded-lg bg-white/80 border border-keepay-border flex items-center justify-center gap-1.5 text-[10px] font-semibold text-keepay-sub">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path d="M4 16l4.5-4.5a2 2 0 012.8 0L16 16M14 14l1.5-1.5a2 2 0 012.8 0L20 16M4 6h16v12H4z"/>
-                </svg>
-                bill-dien-1024.jpg
-              </div>
-              <div class="text-[10px] text-keepay-sub">3 tuần trước</div>
-            </div>
-
-            <div class="space-y-1.5 py-1" aria-hidden="true">
-              <div class="h-2 w-2/3 rounded-full bg-keepay-groove"></div>
-              <div class="h-2 w-1/2 rounded-full bg-keepay-groove"></div>
-              <div class="h-2 w-3/5 rounded-full bg-keepay-groove"></div>
-            </div>
-
-            <div class="rounded-xl border border-keepay-border px-3 py-2 flex items-center gap-2 text-xs text-keepay-sub">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
-              </svg>
-              Tìm "hóa đơn điện"
-            </div>
-            <div class="rounded-xl bg-keepay-orange/10 px-3 py-2 text-xs font-semibold text-keepay-orangeText">
-              Không tìm thấy kết quả — ảnh đã trôi khỏi cuộc trò chuyện.
-            </div>
-
-            <div class="text-right">
-              <span class="inline-block bg-keepay-orange/15 text-keepay-orangeText text-xs font-bold px-3 py-1.5 rounded-full">
-                Rủi ro: mất bằng chứng khi quyết toán
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Panel 2 -->
-        <div id="prob-panel-2" class="prob-panel hidden grid md:grid-cols-12 gap-8 items-center" role="tabpanel" aria-labelledby="prob-tab-2" tabindex="0">
-          <div class="md:col-span-6 space-y-4">
-            <span class="inline-block px-3 py-1 rounded-full bg-keepay-orange/15 text-keepay-orangeText text-xs font-bold">Vấn đề 03</span>
-            <h3 class="text-2xl sm:text-3xl font-extrabold text-keepay-ink">Ứng dụng quốc tế thiếu thanh toán VietQR</h3>
-            <p class="text-keepay-sub leading-relaxed">
-              Các ứng dụng chia tiền nước ngoài nhiều bước cấu hình đa tiền tệ không cần thiết và không hỗ trợ mã QR ngân hàng nội địa Việt Nam — buộc người dùng phải thoát app, tự copy số tài khoản để chuyển tiền.
-            </p>
-            <a href="#tinh-nang" class="inline-flex items-center gap-2 text-sm font-bold text-keepay-green hover:underline pt-1">
-              Xem giải pháp VietQR tích hợp →
-            </a>
-          </div>
-          <div class="md:col-span-6 bg-white rounded-box p-5 border border-keepay-border space-y-2.5 shadow-sm">
-            <div class="rounded-xl bg-keepay-groove/70 p-3.5">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-keepay-sub mb-2">App chia tiền quốc tế</div>
-              <ol class="space-y-1.5 text-xs text-keepay-sub">
-                <li class="flex items-center gap-2"><span class="w-4 h-4 rounded-full bg-white grid place-items-center text-[9px] font-bold flex-none">1</span> Đổi đơn vị tiền tệ sang VND</li>
-                <li class="flex items-center gap-2"><span class="w-4 h-4 rounded-full bg-white grid place-items-center text-[9px] font-bold flex-none">2</span> Nhập khoản chi bằng tay</li>
-                <li class="flex items-center gap-2"><span class="w-4 h-4 rounded-full bg-white grid place-items-center text-[9px] font-bold flex-none">3</span> Copy số tài khoản người nhận</li>
-                <li class="flex items-center gap-2"><span class="w-4 h-4 rounded-full bg-white grid place-items-center text-[9px] font-bold flex-none">4</span> Thoát app, mở app ngân hàng</li>
-              </ol>
-              <div class="mt-2.5 text-[10px] font-bold text-keepay-orangeText">4 bước • 2 ứng dụng</div>
-            </div>
-
-            <div class="flex items-center justify-center text-keepay-sub" aria-hidden="true">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M12 5v14M6 13l6 6 6-6"/>
-              </svg>
-            </div>
-
-            <div class="rounded-xl bg-keepay-mint/70 p-3.5">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-keepay-darkGreen mb-2">Với KeePay</div>
-              <div class="flex items-center gap-2 text-xs font-semibold text-keepay-darkGreen">
-                <span class="w-7 h-7 rounded-md bg-keepay-green text-white grid place-items-center text-[9px] font-bold flex-none">QR</span>
-                Quét VietQR → xác nhận 1 chạm
-              </div>
-              <div class="mt-2.5 text-[10px] font-bold text-keepay-green">1 bước • ngay trong app</div>
-            </div>
-
-            <div class="text-right">
-              <span class="inline-block bg-keepay-orange/15 text-keepay-orangeText text-xs font-bold px-3 py-1.5 rounded-full">
-                Rủi ro: bỏ sót khoản chưa tất toán
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- So sánh nhanh: KeePay khác gì Excel và Splitwise -->
-      <div class="mt-10">
-        <div class="flex flex-wrap items-end justify-between gap-2 mb-4">
-          <h3 class="text-lg font-extrabold text-keepay-ink">KeePay khác gì Excel và Splitwise?</h3>
-          <span class="text-[11px] font-semibold text-keepay-sub">So sánh theo tính năng công khai, 11/2026</span>
-        </div>
-        <div class="overflow-x-auto no-scrollbar">
-          <table class="w-full min-w-[600px] text-sm border-collapse">
-            <caption class="sr-only">So sánh KeePay với Excel và Splitwise</caption>
-            <thead>
-              <tr class="text-left text-[11px] uppercase tracking-wider text-keepay-sub">
-                <th scope="col" class="py-2 pr-4 font-bold">Tiêu chí</th>
-                <th scope="col" class="py-2 px-3 font-bold">Excel / chat nhóm</th>
-                <th scope="col" class="py-2 px-3 font-bold">Splitwise</th>
-                <th scope="col" class="py-2 px-3 font-bold text-keepay-green bg-keepay-mint/40">KeePay</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-keepay-border/70 border-t border-keepay-border">
-              <tr>
-                <th scope="row" class="py-3 pr-4 text-left font-semibold text-keepay-ink">Ảnh hóa đơn gắn với khoản chi</th>
-                <td class="py-3 px-3 text-keepay-sub">–</td>
-                <td class="py-3 px-3 text-keepay-sub">–</td>
-                <td class="py-3 px-3 font-bold text-keepay-green bg-keepay-mint/40">Có</td>
-              </tr>
-              <tr>
-                <th scope="row" class="py-3 pr-4 text-left font-semibold text-keepay-ink">Mã VietQR ngân hàng Việt Nam</th>
-                <td class="py-3 px-3 text-keepay-sub">Tự nhập tay</td>
-                <td class="py-3 px-3 text-keepay-sub">–</td>
-                <td class="py-3 px-3 font-bold text-keepay-green bg-keepay-mint/40">Có</td>
-              </tr>
-              <tr>
-                <th scope="row" class="py-3 pr-4 text-left font-semibold text-keepay-ink">Chia đều &amp; chia theo %</th>
-                <td class="py-3 px-3 text-keepay-sub">Tự tính</td>
-                <td class="py-3 px-3 text-keepay-sub">Có</td>
-                <td class="py-3 px-3 font-bold text-keepay-green bg-keepay-mint/40">Có</td>
-              </tr>
-              <tr>
-                <th scope="row" class="py-3 pr-4 text-left font-semibold text-keepay-ink">Tự cấn trừ công nợ trong nhóm</th>
-                <td class="py-3 px-3 text-keepay-sub">–</td>
-                <td class="py-3 px-3 text-keepay-sub">Có</td>
-                <td class="py-3 px-3 font-bold text-keepay-green bg-keepay-mint/40">Có</td>
-              </tr>
-              <tr>
-                <th scope="row" class="py-3 pr-4 text-left font-semibold text-keepay-ink">Giao diện &amp; tiền tệ Việt Nam</th>
-                <td class="py-3 px-3 text-keepay-sub">Có</td>
-                <td class="py-3 px-3 text-keepay-sub">–</td>
-                <td class="py-3 px-3 font-bold text-keepay-green bg-keepay-mint/40">Có</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 3B. BẰNG CHỨNG NGHIÊN CỨU (số liệu lấy từ biến RESEARCH ở đầu file) -->
-  <section id="bang-chung" class="scroll-mt-28 py-16 bg-white border-b border-keepay-border/60">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6">
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8">
-        <div>
-          <span class="text-xs font-extrabold uppercase tracking-wider text-keepay-green">Bằng chứng nghiên cứu</span>
-          <h2 class="text-3xl sm:text-4xl font-extrabold text-keepay-ink mt-1">Vấn đề có thật, không phải phỏng đoán</h2>
-        </div>
-        <div class="sm:text-right">
-          <p class="text-[11px] font-semibold text-keepay-sub" data-research-note></p>
-          <span data-research-placeholder class="inline-block mt-1 px-2 py-0.5 rounded-full bg-keepay-gold/30 text-keepay-ink text-[10px] font-bold">Dữ liệu khảo sát n=40 · 19/11/2026</span>
-        </div>
-      </div>
-
-      <div class="grid lg:grid-cols-12 gap-6 items-start">
-        <!-- Trích dẫn người dùng -->
-        <div id="research-quotes" class="lg:col-span-7 grid sm:grid-cols-2 gap-4"></div>
-
-        <!-- Phương pháp nghiên cứu -->
-        <div class="lg:col-span-5 bg-keepay-cream rounded-card border border-keepay-border p-6 sm:p-7">
-          <div class="text-xs font-bold uppercase tracking-wider text-keepay-sub">Cách nhóm nghiên cứu</div>
-          <div id="research-method" class="mt-4 space-y-3"></div>
-          <a href="https://docs.google.com/forms/d/e/1FAIpQLScq0WuZq5nmJ6pLtgmPWqoeyYPaV_rSPWOTDsWu82v5Or4c0g/viewform" target="_blank" rel="noopener noreferrer" class="mt-4 inline-flex items-center gap-1 text-[11px] font-bold text-keepay-green hover:text-keepay-darkGreen transition">
-            Xem bảng hỏi gốc trên Google Forms
-            <span aria-hidden="true">↗</span>
-          </a>
-          <div class="mt-5 rounded-xl bg-keepay-mint/70 p-4">
-            <div class="text-2xl font-extrabold text-keepay-darkGreen" data-usability-value></div>
-            <div class="text-xs font-medium text-keepay-darkGreen leading-snug mt-0.5" data-usability-label></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 4. CORE FEATURES -->
-  <section id="tinh-nang" class="scroll-mt-28 py-20">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6">
-      <div class="text-center max-w-2xl mx-auto space-y-3">
-        <span class="text-xs font-extrabold uppercase tracking-wider text-keepay-green">Tính năng cốt lõi</span>
-        <h2 class="text-3xl sm:text-4xl font-extrabold text-keepay-ink">Giải pháp cho mọi khoản chi</h2>
-        <p class="text-keepay-sub text-base">
-          KeePay biến việc chia tiền nhóm thành chuyện nhỏ với ba tính năng tập trung đúng nhu cầu người Việt.
-        </p>
-      </div>
-
-      <!-- Bento Grid -->
-      <div class="mt-12 grid lg:grid-cols-12 gap-6">
-        
-        <!-- Card 1: Chia nhóm thông minh -->
-        <div class="lg:col-span-3 bg-white rounded-card border border-keepay-border p-6 flex flex-col justify-between hover:shadow-md transition">
-          <div>
-            <div class="rounded-box overflow-hidden border border-keepay-groove bg-keepay-cream mb-5">
-              <img src="assets/feature-split.png" alt="Màn hình chia tiền theo % với kiểm tra đủ 100%" width="480" height="590" loading="lazy" class="w-full h-auto block" />
-            </div>
-            <span class="text-xs font-bold text-keepay-green">Chia tiền</span>
-            <h3 class="text-xl font-extrabold text-keepay-ink mt-1">Chia nhóm thông minh</h3>
-            <p class="text-sm text-keepay-sub mt-2 leading-relaxed">
-              Chia đều hoặc theo tỷ lệ % tùy chỉnh cho từng thành viên chỉ trong vài giây, tự động kiểm tra đủ 100%.
-            </p>
-          </div>
-        </div>
-
-        <!-- Card 2: Ảnh hóa đơn và VietQR -->
-        <div class="lg:col-span-3 bg-white rounded-card border border-keepay-border p-6 flex flex-col justify-between hover:shadow-md transition">
-          <div>
-            <div class="rounded-box overflow-hidden border border-keepay-groove bg-keepay-cream mb-5">
-              <img src="assets/feature-bill.png" alt="Màn hình thêm ảnh bill và tài khoản nhận tiền" width="480" height="590" loading="lazy" class="w-full h-auto block" />
-            </div>
-            <span class="text-xs font-bold text-keepay-orangeText">Hóa đơn & QR</span>
-            <h3 class="text-xl font-extrabold text-keepay-ink mt-1">Ảnh bill và VietQR</h3>
-            <p class="text-sm text-keepay-sub mt-2 leading-relaxed">
-              Chụp ảnh hóa đơn làm bằng chứng minh bạch và tạo ngay mã VietQR chuyển khoản trực tiếp cho người đã trả.
-            </p>
-          </div>
-        </div>
-
-        <!-- Card 3 (Wide): Đơn giản hóa công nợ minh bạch -->
-        <div class="lg:col-span-6 bg-white rounded-card border border-keepay-border p-6 sm:p-8 grid sm:grid-cols-12 gap-6 items-center hover:shadow-md transition">
-          <div class="sm:col-span-6 rounded-box overflow-hidden border border-keepay-groove bg-keepay-cream">
-            <img src="assets/feature-debt.png" alt="Màn hình tổng hợp công nợ KeePay" width="480" height="590" loading="lazy" class="w-full h-auto block" />
-          </div>
-          <div class="sm:col-span-6 space-y-3">
-            <span class="text-xs font-bold text-keepay-green">Công nợ</span>
-            <h3 class="text-2xl font-extrabold text-keepay-ink leading-snug">Đơn giản hóa công nợ minh bạch</h3>
-            <p class="text-sm text-keepay-sub leading-relaxed">
-              Phân tách trực quan bằng màu sắc: <span class="font-bold text-keepay-green">+ Nhận lại</span> màu xanh và <span class="font-bold text-keepay-orangeText">- Cần trả</span> màu cam. Tự động cấn trừ các khoản chi qua lại trong nhóm và xác nhận thanh toán một chạm.
-            </p>
-            <div class="pt-2 flex flex-wrap gap-2">
-              <span class="px-3 py-1 rounded-full bg-keepay-mint text-keepay-darkGreen text-xs font-extrabold">+540.000₫</span>
-              <span class="px-3 py-1 rounded-full bg-keepay-orange/15 text-keepay-orangeText text-xs font-extrabold">-260.000₫</span>
-            </div>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </section>
-
-  <!-- 5. HOW IT WORKS (3-Step Flow từ Relume) -->
-  <section id="cach-hoat-dong" class="scroll-mt-28 py-20 bg-keepay-green text-white">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6">
-      <div class="text-center max-w-2xl mx-auto space-y-3">
-        <span class="text-xs font-extrabold uppercase tracking-wider text-keepay-gold">Cách hoạt động</span>
-        <h2 class="text-3xl sm:text-4xl font-extrabold">Ba bước để chia tiền nhẹ nhàng</h2>
-        <p class="text-keepay-mint text-base">
-          Luồng thao tác tối ưu cho di động — ghi lại ngay tại quán ăn hoặc quầy thanh toán chỉ trong 15 giây.
-        </p>
-      </div>
-
-      <div class="mt-14 grid md:grid-cols-3 gap-8">
-        <!-- Step 1 -->
-        <div class="bg-white/[0.07] border border-white/15 rounded-card p-7 text-center space-y-4">
-          <div class="w-14 h-14 mx-auto rounded-2xl bg-white text-keepay-green flex items-center justify-center font-extrabold text-xl shadow">
-            01
-          </div>
-          <h3 class="text-xl font-extrabold">Tạo nhóm từ danh sách bạn bè</h3>
-          <p class="text-sm text-keepay-mint leading-relaxed">
-            Chọn nhanh bạn bè từ danh sách cố định và đặt tên nhóm cho chuyến du lịch, phòng trọ hoặc bữa ăn trưa.
-          </p>
-        </div>
-
-        <!-- Step 2 -->
-        <div class="bg-white/[0.07] border border-white/15 rounded-card p-7 text-center space-y-4">
-          <div class="w-14 h-14 mx-auto rounded-2xl bg-white text-keepay-green flex items-center justify-center font-extrabold text-xl shadow">
-            02
-          </div>
-          <h3 class="text-xl font-extrabold">Ghi chi phí kèm hóa đơn & VietQR</h3>
-          <p class="text-sm text-keepay-mint leading-relaxed">
-            Nhập số tiền, chọn chia đều hoặc theo %, chụp ảnh bill đính kèm và hệ thống tự xuất mã VietQR người nhận.
-          </p>
-        </div>
-
-        <!-- Step 3 -->
-        <div class="bg-white/[0.07] border border-white/15 rounded-card p-7 text-center space-y-4">
-          <div class="w-14 h-14 mx-auto rounded-2xl bg-white text-keepay-green flex items-center justify-center font-extrabold text-xl shadow">
-            03
-          </div>
-          <h3 class="text-xl font-extrabold">Quyết toán chỉ với một chạm</h3>
-          <p class="text-sm text-keepay-mint leading-relaxed">
-            Thành viên quét mã chuyển khoản và bấm "Tôi đã chuyển", người nhận xác nhận trong 1 chạm để cập nhật số dư.
-          </p>
-        </div>
-      </div>
-
-      <!-- Một hành động chính cho section này -->
-      <div class="mt-12 flex justify-center">
-        <a data-link="figma" href="#" target="_blank" rel="noopener noreferrer"
-           class="btn-keepay inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-keepay-gold text-keepay-ink font-bold text-sm hover:brightness-105 shadow-sm">
-          Trải nghiệm Prototype trên Figma
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-            <path d="M7 17L17 7M7 7h10v10"/>
-          </svg>
-        </a>
-      </div>
-    </div>
-  </section>
-
-  <!-- 6. UI GALLERY (Thư viện 6 màn hình thực tế từ PDF KeePay) -->
-  <section id="thu-vien" class="scroll-mt-28 py-20">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6">
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-        <div>
-          <span class="text-xs font-extrabold uppercase tracking-wider text-keepay-green">Giao diện sản phẩm</span>
-          <h2 class="text-3xl sm:text-4xl font-extrabold text-keepay-ink mt-1">Thư viện màn hình KeePay</h2>
-          <p class="text-keepay-sub text-base mt-2">
-            Thiết kế tối giản "Ít chữ · Số to · Bo tròn · Một việc chính mỗi màn".
-          </p>
-        </div>
-
-        <!-- Carousel Controls -->
-        <div class="flex items-center gap-2">
-          <button type="button" id="gallery-prev" onclick="scrollGallery(-1)" aria-label="Màn hình trước"
-                  class="w-11 h-11 rounded-full bg-white border border-keepay-border flex items-center justify-center text-keepay-ink hover:border-keepay-green hover:text-keepay-green transition disabled:opacity-40 disabled:cursor-not-allowed">
-            ←
-          </button>
-          <button type="button" id="gallery-next" onclick="scrollGallery(1)" aria-label="Màn hình tiếp theo"
-                  class="w-11 h-11 rounded-full bg-white border border-keepay-border flex items-center justify-center text-keepay-ink hover:border-keepay-green hover:text-keepay-green transition disabled:opacity-40 disabled:cursor-not-allowed">
-            →
-          </button>
-        </div>
-      </div>
-
-      <!-- Horizontal Scrollable Screens -->
-      <div id="gallery-track" class="snap-gallery flex gap-6 overflow-x-auto no-scrollbar pb-6 scroll-smooth" role="region" aria-label="Thư viện màn hình KeePay" tabindex="0">
-        
-        <!-- Screen 1 -->
-        <div class="flex-none w-[240px] space-y-3">
-          <div class="phone-frame">
-            <img src="assets/screen-splash.png" alt="Màn hình chào KeePay" width="813" height="1759" loading="lazy" class="w-full h-auto block" />
-          </div>
-          <div class="px-1">
-            <div class="font-bold text-keepay-ink text-sm">01. Màn hình Chào</div>
-            <div class="text-xs text-keepay-sub">Nhận diện thương hiệu & định vị giá trị</div>
-          </div>
-        </div>
-
-        <!-- Screen 2 -->
-        <div class="flex-none w-[240px] space-y-3">
-          <div class="phone-frame">
-            <img src="assets/screen-home.png" alt="Trang chủ KeePay" width="813" height="1759" loading="lazy" class="w-full h-auto block" />
-          </div>
-          <div class="px-1">
-            <div class="font-bold text-keepay-ink text-sm">02. Trang chủ (Home)</div>
-            <div class="text-xs text-keepay-sub">Tổng quan số tiền nhận/trả & danh sách nhóm</div>
-          </div>
-        </div>
-
-        <!-- Screen 3 -->
-        <div class="flex-none w-[240px] space-y-3">
-          <div class="phone-frame">
-            <img src="assets/screen-group.png" alt="Chi tiết nhóm Đà Lạt" width="813" height="1759" loading="lazy" class="w-full h-auto block" />
-          </div>
-          <div class="px-1">
-            <div class="font-bold text-keepay-ink text-sm">03. Chi tiết nhóm</div>
-            <div class="text-xs text-keepay-sub">Theo dõi từng khoản chi trong chuyến đi</div>
-          </div>
-        </div>
-
-        <!-- Screen 4 -->
-        <div class="flex-none w-[240px] space-y-3">
-          <div class="phone-frame">
-            <img src="assets/screen-split.png" alt="Chia tiền theo phần trăm" width="813" height="1759" loading="lazy" class="w-full h-auto block" />
-          </div>
-          <div class="px-1">
-            <div class="font-bold text-keepay-ink text-sm">04. Chia tiền linh hoạt</div>
-            <div class="text-xs text-keepay-sub">Chuyển đổi nhanh giữa Chia đều & Theo %</div>
-          </div>
-        </div>
-
-        <!-- Screen 5 -->
-        <div class="flex-none w-[240px] space-y-3">
-          <div class="phone-frame">
-            <img src="assets/screen-vietqr.png" alt="Xác nhận khoản chi và VietQR" width="813" height="1759" loading="lazy" class="w-full h-auto block" />
-          </div>
-          <div class="px-1">
-            <div class="font-bold text-keepay-ink text-sm">05. Thẻ bill & VietQR</div>
-            <div class="text-xs text-keepay-sub">Tạo mã QR ngân hàng ngay sau khi lưu bill</div>
-          </div>
-        </div>
-
-        <!-- Screen 6 -->
-        <div class="flex-none w-[240px] space-y-3">
-          <div class="phone-frame">
-            <img src="assets/screen-debt.png" alt="Tổng hợp công nợ" width="813" height="1759" loading="lazy" class="w-full h-auto block" />
-          </div>
-          <div class="px-1">
-            <div class="font-bold text-keepay-ink text-sm">06. Tổng hợp công nợ</div>
-            <div class="text-xs text-keepay-sub">Tự động gộp & tối giản giao dịch chéo</div>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </section>
-
-  <!-- 7. PHỤ LỤC: DESIGN SYSTEM & MVP (lớp thông tin riêng cho hội đồng / recruiter) -->
-  <section id="mvp" class="scroll-mt-28 py-20 bg-keepay-groove/40 border-y border-keepay-border/60">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
-
-      <!-- Nhãn phân lớp: phần này không dành cho người dùng cuối -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-dashed border-keepay-border pb-5">
-        <div class="flex items-center gap-2.5">
-          <span class="px-2.5 py-1 rounded-md bg-keepay-ink text-white text-[10px] font-bold uppercase tracking-wider">Phụ lục</span>
-          <span class="text-xs font-semibold text-keepay-sub">Dành cho hội đồng đánh giá &amp; recruiter</span>
-        </div>
-        <span class="text-[11px] text-keepay-sub">Design system • Quyết định thiết kế • Phạm vi MVP</span>
-      </div>
-
-      <!-- Top Row: Title & Key Principles -->
-      <div class="grid lg:grid-cols-12 gap-8 items-start">
-        <div class="lg:col-span-5 space-y-2">
-          <h2 class="text-2xl sm:text-3xl font-extrabold text-keepay-ink leading-tight">
-            Nguyên tắc thiết kế và phạm vi MVP
-          </h2>
-          <p class="text-[11px] font-bold uppercase tracking-wider text-keepay-green">Nhóm L02 — mai rô sơ vít</p>
-        </div>
-
-        <div class="lg:col-span-7 space-y-5">
-          <p class="text-keepay-sub text-sm leading-relaxed">
-            KeePay được xây dựng dựa trên hệ thống thiết kế đồng bộ với kiểu chữ <strong class="text-keepay-ink">Be Vietnam Pro</strong>, bảng màu tương phản rõ ràng giúp nhận diện trạng thái dòng tiền trong tích tắc, và tập trung đúng vào luồng giá trị cốt lõi của phiên bản MVP.
-          </p>
-
-          <ul class="space-y-3 text-sm font-semibold text-keepay-ink">
-            <li class="flex items-start gap-3">
-              <span class="w-6 h-6 rounded-full bg-keepay-mint text-keepay-green flex items-center justify-center font-bold flex-none">✓</span>
-              Kiểu chữ Be Vietnam Pro rõ ràng, số tiền lớn 50/58-800 dễ đọc trên mọi màn hình
-            </li>
-            <li class="flex items-start gap-3">
-              <span class="w-6 h-6 rounded-full bg-keepay-mint text-keepay-green flex items-center justify-center font-bold flex-none">✓</span>
-              Số dư mã hóa màu Xanh chính (#24624F) và Cam chữ (#B8481C) tránh nhầm lẫn
-            </li>
-            <li class="flex items-start gap-3">
-              <span class="w-6 h-6 rounded-full bg-keepay-mint text-keepay-green flex items-center justify-center font-bold flex-none">✓</span>
-              Phạm vi MVP tinh gọn: Tạo nhóm → Nhập khoản chi (chia đều/%) → Ảnh bill + VietQR tĩnh → Xác nhận 1 chạm
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <!-- Bottom Visual: KeePay Design System Color & Token Showcase -->
-      <div class="bg-keepay-cream rounded-card border border-keepay-border p-6 sm:p-10">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
-          <div class="font-extrabold text-lg text-keepay-ink">KeePay Design System — Màu &amp; Thành phần</div>
-          <span class="text-xs font-semibold text-keepay-sub">Bo góc 18px – 28px • Nét icon 2.2px • Nút &amp; badge dạng pill</span>
-        </div>
-
-        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-4">
-          <div class="bg-white p-3 rounded-box border border-keepay-border">
-            <div class="h-14 rounded-xl bg-[#24624F] mb-2.5"></div>
-            <div class="text-xs font-bold text-keepay-ink">Xanh chính</div>
-            <div class="text-[11px] text-keepay-sub font-mono">#24624F</div>
-          </div>
-          <div class="bg-white p-3 rounded-box border border-keepay-border">
-            <div class="h-14 rounded-xl bg-[#1B4C3D] mb-2.5"></div>
-            <div class="text-xs font-bold text-keepay-ink">Xanh đậm</div>
-            <div class="text-[11px] text-keepay-sub font-mono">#1B4C3D</div>
-          </div>
-          <div class="bg-white p-3 rounded-box border border-keepay-border">
-            <div class="h-14 rounded-xl bg-[#F4C55C] mb-2.5"></div>
-            <div class="text-xs font-bold text-keepay-ink">Vàng xu</div>
-            <div class="text-[11px] text-keepay-sub font-mono">#F4C55C</div>
-          </div>
-          <div class="bg-white p-3 rounded-box border border-keepay-border">
-            <div class="h-14 rounded-xl bg-[#E8794A] mb-2.5"></div>
-            <div class="text-xs font-bold text-keepay-ink">Cam cộng</div>
-            <div class="text-[11px] text-keepay-sub font-mono">#E8794A</div>
-          </div>
-          <div class="bg-white p-3 rounded-box border border-keepay-border">
-            <div class="h-14 rounded-xl bg-[#DDE9E0] mb-2.5"></div>
-            <div class="text-xs font-bold text-keepay-ink">Bạc hà</div>
-            <div class="text-[11px] text-keepay-sub font-mono">#DDE9E0</div>
-          </div>
-          <div class="bg-white p-3 rounded-box border border-keepay-border">
-            <div class="h-14 rounded-xl bg-[#F7F6EF] border border-keepay-border mb-2.5"></div>
-            <div class="text-xs font-bold text-keepay-ink">Nền kem</div>
-            <div class="text-[11px] text-keepay-sub font-mono">#F7F6EF</div>
-          </div>
-        </div>
-
-        <!-- Thành phần tiêu biểu -->
-        <div class="mt-8 pt-8 border-t border-keepay-border">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <div class="text-sm font-extrabold uppercase tracking-wider text-keepay-sub">Thành phần tiêu biểu</div>
-            <span class="text-xs text-keepay-sub">Dùng lại đúng token màu, chữ và bán kính của app</span>
-          </div>
-
-          <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            <!-- Button -->
-            <div class="bg-white rounded-box border border-keepay-border p-5">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-keepay-sub">Button</div>
-              <div class="mt-3 flex flex-wrap items-center gap-2" aria-hidden="true">
-                <span class="px-4 py-2 rounded-full bg-keepay-green text-white text-xs font-bold">Xem chi tiết</span>
-                <span class="px-4 py-2 rounded-full border-2 border-keepay-green text-keepay-green text-xs font-bold">Chia đều</span>
-                <span class="px-4 py-2 rounded-full bg-keepay-groove text-keepay-sub text-xs font-bold">Đã chốt</span>
-              </div>
-              <p class="mt-3 text-[11px] text-keepay-sub">Chính / phụ / vô hiệu — cao 40px, chữ 12–14px, pill.</p>
-            </div>
-
-            <!-- Chip & Tab -->
-            <div class="bg-white rounded-box border border-keepay-border p-5">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-keepay-sub">Chip &amp; Tab</div>
-              <div class="mt-3 flex flex-wrap items-center gap-2" aria-hidden="true">
-                <span class="px-3 py-1.5 rounded-full bg-keepay-ink text-white text-xs font-bold">Tất cả</span>
-                <span class="px-3 py-1.5 rounded-full bg-keepay-groove text-keepay-sub text-xs font-bold">Chưa trả</span>
-                <span class="px-3 py-1.5 rounded-full bg-keepay-mint text-keepay-darkGreen text-xs font-bold">Đã trả</span>
-              </div>
-              <p class="mt-3 text-[11px] text-keepay-sub">Trạng thái công nợ dùng màu, không chỉ dùng chữ.</p>
-            </div>
-
-            <!-- Debt rows -->
-            <div class="bg-white rounded-box border border-keepay-border p-5">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-keepay-sub">Dòng công nợ</div>
-              <div class="mt-3 space-y-2" aria-hidden="true">
-                <div class="flex items-center justify-between gap-2 rounded-xl bg-keepay-mint/60 px-3 py-2">
-                  <span class="text-xs font-semibold text-keepay-ink">Ngọc trả bạn</span>
-                  <span class="text-sm font-extrabold text-keepay-green">+540.000₫</span>
-                </div>
-                <div class="flex items-center justify-between gap-2 rounded-xl bg-keepay-orange/10 px-3 py-2">
-                  <span class="text-xs font-semibold text-keepay-ink">Bạn trả Khánh</span>
-                  <span class="text-sm font-extrabold text-keepay-orangeText">−260.000₫</span>
-                </div>
-              </div>
-              <p class="mt-3 text-[11px] text-keepay-sub">Dấu +/− và màu đi kèm để đọc nhanh trong tích tắc.</p>
-            </div>
-
-            <!-- Type scale -->
-            <div class="bg-white rounded-box border border-keepay-border p-5">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-keepay-sub">Số tiền &amp; phân cấp chữ</div>
-              <div class="mt-2 text-3xl font-extrabold text-keepay-ink leading-none" aria-hidden="true">1.070.000₫</div>
-              <div class="mt-1 text-xs font-semibold text-keepay-sub">Số tiền lớn · 50/58 · 800</div>
-              <div class="mt-3 pt-3 border-t border-keepay-border/70 text-sm font-bold text-keepay-ink" aria-hidden="true">Tiêu đề mục · 20/28 · 800</div>
-              <div class="text-xs text-keepay-sub">Nhãn phụ · 12/16 · 500</div>
-            </div>
-
-            <!-- Receipt -->
-            <div class="bg-white rounded-box border border-keepay-border p-5">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-keepay-sub">Thẻ bill</div>
-              <div class="mt-3 rounded-xl bg-keepay-cream px-3 pt-3 pb-5" aria-hidden="true">
-                <div class="bg-white rounded-t-lg px-3 pt-3 pb-2.5 receipt-serrated">
-                  <div class="text-[9px] font-bold uppercase tracking-wider text-keepay-sub">Tổng bill · 4 người</div>
-                  <div class="text-sm font-extrabold text-keepay-ink">1.200.000₫</div>
-                  <div class="text-[9px] text-keepay-sub mt-0.5">Đã lưu ảnh hóa đơn</div>
-                </div>
-              </div>
-              <p class="mt-3 text-[11px] text-keepay-sub">Mép răng cưa gợi hóa đơn giấy — motif nhận diện của KeePay.</p>
-            </div>
-
-            <!-- Avatars -->
-            <div class="bg-white rounded-box border border-keepay-border p-5">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-keepay-sub">Avatar nhóm</div>
-              <div class="mt-3 flex items-center" aria-hidden="true">
-                <span class="w-9 h-9 rounded-full bg-keepay-gold text-keepay-ink text-[10px] font-bold grid place-items-center ring-2 ring-white">NL</span>
-                <span class="w-9 h-9 rounded-full bg-keepay-mint text-keepay-darkGreen text-[10px] font-bold grid place-items-center ring-2 ring-white -ml-2">KT</span>
-                <span class="w-9 h-9 rounded-full bg-keepay-orange text-white text-[10px] font-bold grid place-items-center ring-2 ring-white -ml-2">MN</span>
-                <span class="w-9 h-9 rounded-full bg-keepay-groove text-keepay-ink text-[10px] font-bold grid place-items-center ring-2 ring-white -ml-2">NP</span>
-                <span class="w-9 h-9 rounded-full bg-keepay-cream border border-keepay-border text-keepay-sub text-[10px] font-bold grid place-items-center ring-2 ring-white -ml-2">+3</span>
-              </div>
-              <p class="mt-3 text-[11px] text-keepay-sub">Chữ cái đầu trên nền màu pastel, viền trắng khi chồng nhau.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- 8. DUAL CTA SECTION (Chỉ tập trung vào Figma & Behance) -->
-  <section class="py-20">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6">
-      <div id="cta-grid" class="grid md:grid-cols-2 gap-6">
-        
-        <!-- Left Card: Figma Prototype -->
-        <div class="bg-white rounded-card border border-keepay-border p-8 sm:p-10 text-center space-y-4 flex flex-col items-center justify-between">
-          <div class="space-y-3 flex flex-col items-center">
-            <div class="w-12 h-12 rounded-2xl bg-keepay-mint text-keepay-green flex items-center justify-center">
-              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <path d="M5 5.5A3.5 3.5 0 0 1 8.5 2H12v7H8.5A3.5 3.5 0 0 1 5 5.5z"/>
-                <path d="M12 2h3.5a3.5 3.5 0 1 1 0 7H12V2z"/>
-                <path d="M12 12.5a3.5 3.5 0 1 1 7 0 3.5 3.5 0 1 1-7 0z"/>
-                <path d="M5 19.5A3.5 3.5 0 0 1 8.5 16H12v3.5a3.5 3.5 0 1 1-7 0z"/>
-                <path d="M5 12.5A3.5 3.5 0 0 1 8.5 9H12v7H8.5A3.5 3.5 0 0 1 5 12.5z"/>
-              </svg>
-            </div>
-            <h3 class="text-2xl sm:text-3xl font-extrabold text-keepay-ink">Sẵn sàng trải nghiệm?</h3>
-            <p class="text-sm text-keepay-sub max-w-sm">
-              Mở file Figma để xem toàn bộ hệ thống Design System, Component và tương tác trực tiếp với Prototype KeePay.
-            </p>
-          </div>
-          <div class="pt-2">
-            <a data-link="figma-file" href="#" target="_blank" rel="noopener noreferrer"
-               class="btn-keepay inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-keepay-green text-white font-bold text-sm hover:bg-keepay-darkGreen shadow-sm">
-              Mở Figma Project File
-            </a>
-          </div>
-        </div>
-
-        <!-- Right Card: Behance Case Study -->
-        <div data-behance-block class="bg-keepay-green text-white rounded-card p-8 sm:p-10 text-center space-y-4 flex flex-col items-center justify-between">
-          <div class="space-y-3 flex flex-col items-center">
-            <div class="w-12 h-12 rounded-2xl bg-keepay-gold text-keepay-ink flex items-center justify-center">
-              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-              </svg>
-            </div>
-            <h3 class="text-2xl sm:text-3xl font-extrabold">Xem Case Study</h3>
-            <p class="text-sm text-keepay-mint max-w-sm">
-              Đọc trọn vẹn câu chuyện thiết kế trên Behance: từ nghiên cứu vấn đề, chân dung người dùng đến giải pháp MVP.
-            </p>
-          </div>
-          <div class="pt-2">
-            <a data-link="behance" href="#" target="_blank" rel="noopener noreferrer"
-               class="btn-keepay inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-keepay-gold text-keepay-ink font-bold text-sm hover:brightness-105 shadow-sm">
-              Đọc trên Behance
-            </a>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </section>
-
-  </main>
-
-  <!-- 9. CLEAN FOOTER -->
-  <footer class="bg-white border-t border-keepay-border py-12">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6">
-      <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-8 pb-8 border-b border-keepay-border/70">
-        
-        <!-- Brand & Team Info -->
-        <div class="space-y-2">
-          <div class="flex items-center gap-2.5">
-            <img src="assets/favicon.svg" alt="" class="w-8 h-8" />
-            <span class="text-xl font-extrabold text-keepay-ink">Kee<span class="text-keepay-green">Pay</span></span>
-          </div>
-          <p class="text-sm text-keepay-sub">
-            Tiền bạc rõ ràng, tình bạn nhẹ nhàng.
-          </p>
-          <p class="text-xs font-semibold text-keepay-green">
-            Dự án UI/UX MVP • Nhóm L02 — mai rô sơ vít
-          </p>
-        </div>
-
-        <!-- Direct Navigation & Project Deliverables -->
-        <div class="flex flex-wrap gap-8 sm:gap-12 text-sm">
-          <div class="space-y-2.5">
-            <div class="font-bold text-keepay-ink">Nội dung</div>
-            <ul class="space-y-2 text-keepay-sub">
-              <li><a href="#van-de" class="hover:text-keepay-green transition">Vấn đề</a></li>
-              <li><a href="#bang-chung" class="hover:text-keepay-green transition">Nghiên cứu</a></li>
-              <li><a href="#tinh-nang" class="hover:text-keepay-green transition">Tính năng</a></li>
-              <li><a href="#cach-hoat-dong" class="hover:text-keepay-green transition">Cách hoạt động</a></li>
-              <li><a href="#thu-vien" class="hover:text-keepay-green transition">Giao diện</a></li>
-              <li><a href="#mvp" class="hover:text-keepay-green transition">Phụ lục thiết kế</a></li>
-            </ul>
-          </div>
-
-          <div class="space-y-2.5">
-            <div class="font-bold text-keepay-ink">Tài nguyên dự án</div>
-            <ul class="space-y-2 text-keepay-sub">
-              <li>
-                <a data-link="figma-file" href="#" target="_blank" rel="noopener noreferrer" class="hover:text-keepay-green font-semibold transition">
-                  Figma Project File ↗
-                </a>
-              </li>
-              <li data-behance-block>
-                <a data-link="behance" href="#" target="_blank" rel="noopener noreferrer" class="hover:text-keepay-green font-semibold transition">
-                  Behance Case Study ↗
-                </a>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-      </div>
-
-      <!-- Bottom Copyright -->
-      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-keepay-sub">
-        <div>© 2026 KeePay — Nhóm L02 (mai rô sơ vít).</div>
-        <div>UI/UX Design Landing Page</div>
-      </div>
-    </div>
-  </footer>
-
-  <!-- Toast thông báo khi link Figma/Behance chưa được điền -->
-  <div id="link-toast" role="status" aria-live="polite" class="fixed bottom-6 right-6 z-50 hidden bg-keepay-ink text-white px-5 py-3.5 rounded-2xl shadow-xl text-sm font-medium max-w-sm border border-white/10">
-    <div class="font-bold text-keepay-gold mb-0.5">Sắp cập nhật</div>
-    <div id="link-toast-msg" class="text-xs text-white">Đường dẫn đang được hoàn thiện. Bạn xem tạm phần thiết kế và phạm vi MVP ngay bên dưới nhé.</div>
+    <div class="noi xanh" data-c="1" style="left:74%;top:9%;transform:translateZ(110px)">Kết bạn nhé?</div>
+    <div class="noi b" data-c="1" style="left:-46%;top:66%;transform:translateZ(80px)">Đồng ý!</div>
+    <div class="noi xe" data-c="2" style="left:-58%;top:16%;transform:translateZ(90px) rotate(-9deg)">60.000đ</div>
+    <div class="noi xe b" data-c="2" style="left:86%;top:30%;transform:translateZ(130px) rotate(7deg)">60.000đ</div>
+    <div class="noi xe c" data-c="2" style="left:84%;top:72%;transform:translateZ(110px) rotate(5deg)">60.000đ</div>
+    <div class="noi xanh" data-c="3" style="left:-48%;top:17%;transform:translateZ(110px)">45.000đ</div>
+    <div class="noi b" data-c="3" style="left:-56%;top:64%;transform:translateZ(90px)">Nhận rồi nha!</div>
+    <div class="noi xanh" data-c="4" style="left:-56%;top:14%;transform:translateZ(90px)">Không gấp đâu</div>
+    <div class="noi b" data-c="4" style="left:84%;top:80%;transform:translateZ(120px)">Ơ mình quên mất!</div>
+  </div></div>
+
+  <nav class="cham" aria-label="Chuyển tính năng"><a class="dang" href="#" aria-label="Mở đầu"></a><a href="#canh1" aria-label="Kết bạn"></a><a href="#canh2" aria-label="Chia tiền"></a><a href="#canh3" aria-label="Trả tiền"></a><a href="#canh4" aria-label="Nhắc nợ"></a></nav>
+</div></section>
+
+<section class="dai thu-chia" id="chia-thu"><div class="khung">
+  <div class="hien">
+    <h2>Chia thử liền nè</h2>
+    <div class="tien"><button type="button" data-them="-10000" aria-label="Bớt 10.000đ">−</button><input id="tien" inputmode="numeric" autocomplete="off" aria-label="Số tiền cả bữa" value="250.000đ" maxlength="14"><button type="button" data-them="10000" aria-label="Thêm 10.000đ">+</button></div>
+    <fieldset><legend>Ai ăn cùng bạn?</legend><div class="an" id="an"></div></fieldset>
   </div>
+  <div class="may-in"><div class="khe"></div><div class="ra"><div class="giay" id="giay"><ul id="phan"></ul><output id="ket" for="tien an"></output></div></div></div>
+</div></section>
 
-  <!-- Interactive Scripts -->
-  <script>
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+<section class="dai go-roi" id="go-roi">
+  <div class="hien"><h2>Rối cỡ nào cũng gỡ</h2><p>Kéo thử các bạn, rồi bấm Gỡ rối.</p></div>
+  <div class="san-day" id="san-day" aria-hidden="true"><svg></svg></div>
+  <div class="dem"><output id="dem"></output><button class="nut den" id="go" type="button">Gỡ rối</button></div>
+  <p class="an-chu" id="ke" aria-live="polite"></p>
+</section>
 
-    // -------------------------------------------------------------
-    // 0. Đổ nội dung nghiên cứu từ biến RESEARCH (đầu file)
-    // -------------------------------------------------------------
-    (function renderResearch() {
-      const toneMap = {
-        green: 'text-keepay-green',
-        orange: 'text-keepay-orangeText',
-        ink: 'text-keepay-ink'
-      };
+<section class="dai ngan-hang"><h2>49 ngân hàng và ví, <b>một mã QR</b></h2><div class="tuong" aria-hidden="true"><svg class="van" viewBox="0 0 1500 750"><path d="M864 375L872 377L880 380L886 383L890 385L892 388L891 391L888 393L883 395L875 396L867 397L858 398L848 398L840 398L832 398L826 398L822 399L819 400L819 401L820 404L822 407L826 411L829 415L832 420L835 424L836 429L836 433L834 436L831 438L826 439L820 439L813 438L806 436L799 433L792 430L785 426L780 423L775 421L771 419L767 418L765 419L762 420L760 423L757 426L754 431L750 435L746 439L741 443L736 446L730 449L725 450L720 449L716 448L712 445L709 441L707 437L707 432L706 427L706 422L706 418L706 415L705 413L703 411L700 411L695 412L689 413L682 415L674 417L665 418L656 420L648 420L640 420L634 419L630 417L628 415L628 412L631 408L635 405L640 401L646 397L653 394L659 391L663 388L667 386L668 384L667 383L664 381L659 380L652 379L644 377L636 375L628 373L620 370L614 367L610 365L608 362L609 359L612 357L617 355L625 354L633 353L642 352L652 352L660 352L668 352L674 352L678 351L681 350L681 349L680 346L678 343L674 339L671 335L668 330L665 326L664 321L664 317L666 314L669 312L674 311L680 311L687 312L694 314L701 317L708 320L715 324L720 327L725 329L729 331L733 332L735 331L738 330L740 327L743 324L746 319L750 315L754 311L759 307L764 304L770 301L775 300L780 301L784 302L788 305L791 309L793 313L793 318L794 323L794 328L794 332L794 335L795 337L797 339L800 339L805 338L811 337L818 335L826 333L835 332L844 330L852 330L860 330L866 331L870 333L872 335L872 338L869 342L865 345L860 349L854 353L847 356L841 359L837 362L833 364L832 366L833 367L836 369L841 370L848 371L856 373ZM864 375L856 377L848 379L841 380L836 381L833 383L832 384L833 386L837 388L841 391L847 394L854 397L860 401L865 405L869 408L872 412L872 415L870 417L866 419L860 420L852 420L844 420L835 418L826 417L818 415L811 413L805 412L800 411L797 411L795 413L794 415L794 418L794 422L794 427L793 432L793 437L791 441L788 445L784 448L780 449L775 450L770 449L764 446L759 443L754 439L750 435L746 431L743 426L740 423L738 420L735 419L733 418L729 419L725 421L720 423L715 426L708 430L701 433L694 436L687 438L680 439L674 439L669 438L666 436L664 433L664 429L665 424L668 420L671 415L674 411L678 407L680 404L681 401L681 400L678 399L674 398L668 398L660 398L652 398L642 398L633 397L625 396L617 395L612 393L609 391L608 388L610 385L614 383L620 380L628 377L636 375L644 373L652 371L659 370L664 369L667 367L668 366L667 364L663 362L659 359L653 356L646 353L640 349L635 345L631 342L628 338L628 335L630 333L634 331L640 330L648 330L656 330L665 332L674 333L682 335L689 337L695 338L700 339L703 339L705 337L706 335L706 332L706 328L706 323L707 318L707 313L709 309L712 305L716 302L720 301L725 300L730 301L736 304L741 307L746 311L750 315L754 319L757 324L760 327L762 330L765 331L767 332L771 331L775 329L780 327L785 324L792 320L799 317L806 314L813 312L820 311L826 311L831 312L834 314L836 317L836 321L835 326L832 330L829 335L826 339L822 343L820 346L819 349L819 350L822 351L826 352L832 352L840 352L848 352L858 352L867 353L875 354L883 355L888 357L891 359L892 362L890 365L886 367L880 370L872 373Z"/><path d="M929 375L941 379L952 382L960 387L964 391L965 395L962 399L955 402L944 404L932 406L918 407L904 408L892 408L882 409L874 410L870 412L869 414L871 418L876 423L881 429L887 435L892 442L895 449L896 455L895 460L890 463L883 465L874 465L863 463L851 460L839 456L828 452L818 448L810 445L803 444L797 444L793 445L790 449L788 454L785 461L781 468L777 475L771 481L765 486L758 489L750 490L742 489L735 486L729 481L723 475L719 468L715 461L712 454L710 449L707 445L703 444L697 444L690 445L682 448L672 452L661 456L649 460L637 463L626 465L617 465L610 463L605 460L604 455L605 449L608 442L613 435L619 429L624 423L629 418L631 414L630 412L626 410L618 409L608 408L596 408L582 407L568 406L556 404L545 402L538 399L535 395L536 391L540 387L548 382L559 379L571 375L584 372L595 369L604 367L611 365L613 362L612 360L608 356L601 352L592 348L582 343L573 337L565 332L560 326L559 321L561 318L566 315L575 313L587 312L600 313L613 315L626 316L638 318L648 320L656 320L661 319L663 317L664 313L663 307L662 301L661 294L660 286L661 279L664 274L669 269L675 267L683 267L692 268L701 272L710 277L719 282L727 288L734 294L740 298L745 301L750 302L755 301L760 298L766 294L773 288L781 282L790 277L799 272L808 268L817 267L825 267L831 269L836 274L839 279L840 286L839 294L838 301L837 307L836 313L837 317L839 319L844 320L852 320L862 318L874 316L887 315L900 313L913 312L925 313L934 315L939 317L941 321L940 326L935 332L927 337L918 343L908 348L899 352L892 356L888 360L887 362L889 365L896 367L905 369L916 372ZM929 375L916 378L905 381L896 383L889 385L887 388L888 390L892 394L899 398L908 402L918 407L927 413L935 418L940 424L941 429L939 432L934 435L925 437L913 438L900 437L887 435L874 434L862 432L852 430L844 430L839 431L837 433L836 437L837 443L838 449L839 456L840 464L839 471L836 476L831 481L825 483L817 483L808 482L799 478L790 473L781 468L773 462L766 456L760 452L755 449L750 448L745 449L740 452L734 456L727 462L719 468L710 473L701 478L692 482L683 483L675 483L669 481L664 476L661 471L660 464L661 456L662 449L663 443L664 437L663 433L661 431L656 430L648 430L638 432L626 434L613 435L600 437L587 438L575 437L566 435L561 432L559 429L560 424L565 418L573 413L582 407L592 402L601 398L608 394L612 390L613 388L611 385L604 383L595 381L584 378L571 375L559 371L548 368L540 363L536 359L535 355L538 351L545 348L556 346L568 344L582 343L596 342L608 342L618 341L626 340L630 338L631 336L629 332L624 327L619 321L613 315L608 308L605 301L604 295L605 290L610 287L617 285L626 285L637 287L649 290L661 294L672 298L682 302L690 305L697 306L703 306L707 305L710 301L712 296L715 289L719 282L723 275L729 269L735 264L742 261L750 260L758 261L765 264L771 269L777 275L781 282L785 289L788 296L790 301L793 305L797 306L803 306L810 305L818 302L828 298L839 294L851 290L863 287L874 285L883 285L890 287L895 290L896 295L895 301L892 308L887 315L881 321L876 327L871 332L869 336L870 338L874 340L882 341L892 342L904 342L918 343L932 344L944 346L955 348L962 351L965 355L964 359L960 363L952 368L941 371Z"/><path d="M993 375L1010 380L1024 385L1034 391L1039 396L1037 402L1030 406L1017 410L1000 413L981 415L963 416L946 417L933 418L925 420L922 423L924 428L929 434L938 442L947 450L955 459L961 468L963 476L960 482L953 485L941 487L927 486L910 483L893 479L877 474L862 469L850 466L841 465L835 467L832 471L829 478L827 487L825 497L822 507L817 515L809 522L801 526L791 527L780 525L769 519L759 512L750 503L742 494L735 486L729 480L723 476L716 476L708 478L699 483L688 489L675 497L661 504L647 509L634 513L622 513L613 511L607 505L604 498L605 488L607 479L611 469L614 460L616 453L615 449L610 446L601 446L588 447L572 448L553 450L534 452L517 452L502 450L492 447L488 442L489 436L495 429L506 422L519 415L532 408L545 402L554 397L558 393L557 389L551 386L539 383L524 379L507 375L490 370L476 365L466 359L461 354L463 348L470 344L483 340L500 337L519 335L537 334L554 333L567 332L575 330L578 327L576 322L571 316L562 308L553 300L545 291L539 282L537 274L540 268L547 265L559 263L573 264L590 267L607 271L623 276L638 281L650 284L659 285L665 283L668 279L671 272L673 263L675 253L678 243L683 235L691 228L699 224L709 223L720 225L731 231L741 238L750 247L758 256L765 264L771 270L777 274L784 274L792 272L801 267L812 261L825 253L839 246L853 241L866 237L878 237L887 239L893 245L896 252L895 262L893 271L889 281L886 290L884 297L885 301L890 304L899 304L912 303L928 302L947 300L966 298L983 298L998 300L1008 303L1012 308L1011 314L1005 321L994 328L981 335L968 342L955 348L946 353L942 357L943 361L949 364L961 367L976 371ZM993 375L976 379L961 383L949 386L943 389L942 393L946 397L955 402L968 408L981 415L994 422L1005 429L1011 436L1012 442L1008 447L998 450L983 452L966 452L947 450L928 448L912 447L899 446L890 446L885 449L884 453L886 460L889 469L893 479L895 488L896 498L893 505L887 511L878 513L866 513L853 509L839 504L825 497L812 489L801 483L792 478L784 476L777 476L771 480L765 486L758 494L750 503L741 512L731 519L720 525L709 527L699 526L691 522L683 515L678 507L675 497L673 487L671 478L668 471L665 467L659 465L650 466L638 469L623 474L607 479L590 483L573 486L559 487L547 485L540 482L537 476L539 468L545 459L553 450L562 442L571 434L576 428L578 423L575 420L567 418L554 417L537 416L519 415L500 413L483 410L470 406L463 402L461 396L466 391L476 385L490 380L507 375L524 371L539 367L551 364L557 361L558 357L554 353L545 348L532 342L519 335L506 328L495 321L489 314L488 308L492 303L502 300L517 298L534 298L553 300L572 302L588 303L601 304L610 304L615 301L616 297L614 290L611 281L607 271L605 262L604 252L607 245L613 239L622 237L634 237L647 241L661 246L675 253L688 261L699 267L708 272L716 274L723 274L729 270L735 264L742 256L750 247L759 238L769 231L780 225L791 223L801 224L809 228L817 235L822 243L825 253L827 263L829 272L832 279L835 283L841 285L850 284L862 281L877 276L893 271L910 267L927 264L941 263L953 265L960 268L963 274L961 282L955 291L947 300L938 308L929 316L924 322L922 327L925 330L933 332L946 333L963 334L981 335L1000 337L1017 340L1030 344L1037 348L1039 354L1034 359L1024 365L1010 370Z"/><path d="M1058 375L1080 381L1098 388L1110 395L1113 402L1108 408L1094 413L1074 417L1050 420L1025 422L1004 424L987 425L978 428L976 433L981 440L991 448L1004 459L1017 470L1027 481L1032 491L1030 499L1022 504L1007 505L987 504L964 500L941 495L920 490L903 486L890 484L882 486L878 492L877 501L878 513L878 526L876 539L871 550L862 557L851 560L837 559L822 554L807 545L793 534L780 524L769 514L759 508L750 506L741 508L731 514L720 524L707 534L693 545L678 554L663 559L649 560L638 557L629 550L624 539L622 526L622 513L623 501L622 492L618 486L610 484L597 486L580 490L559 495L536 500L513 504L493 505L478 504L470 499L468 491L473 481L483 470L496 459L509 448L519 440L524 433L522 428L513 425L496 424L475 422L450 420L426 417L406 413L392 408L387 402L390 395L402 388L420 381L442 375L464 370L484 365L497 361L503 357L501 352L492 346L476 339L458 331L440 322L425 313L416 304L415 297L422 291L437 287L458 286L482 287L507 289L529 290L547 291L559 290L564 287L564 280L559 271L552 259L546 247L541 234L541 224L546 216L556 212L571 211L588 215L608 222L627 230L645 238L660 245L672 249L681 249L688 245L694 237L700 226L707 214L715 201L726 191L737 184L750 182L763 184L774 191L785 201L793 214L800 226L806 237L812 245L819 249L828 249L840 245L855 238L873 230L892 222L912 215L929 211L944 212L954 216L959 224L959 234L954 247L948 259L941 271L936 280L936 287L941 290L953 291L971 290L993 289L1018 287L1042 286L1063 287L1078 291L1085 297L1084 304L1075 313L1060 322L1042 331L1024 339L1008 346L999 352L997 357L1003 361L1016 365L1036 370ZM1058 375L1036 380L1016 385L1003 389L997 393L999 398L1008 404L1024 411L1042 419L1060 428L1075 437L1084 446L1085 453L1078 459L1063 463L1042 464L1018 463L993 461L971 460L953 459L941 460L936 463L936 470L941 479L948 491L954 503L959 516L959 526L954 534L944 538L929 539L912 535L892 528L873 520L855 512L840 505L828 501L819 501L812 505L806 513L800 524L793 536L785 549L774 559L763 566L750 568L737 566L726 559L715 549L707 536L700 524L694 513L688 505L681 501L672 501L660 505L645 512L627 520L608 528L588 535L571 539L556 538L546 534L541 526L541 516L546 503L552 491L559 479L564 470L564 463L559 460L547 459L529 460L507 461L482 463L458 464L437 463L422 459L415 453L416 446L425 437L440 428L458 419L476 411L492 404L501 398L503 393L497 389L484 385L464 380L442 375L420 369L402 362L390 355L387 348L392 342L406 337L426 333L450 330L475 328L496 326L513 325L522 322L524 317L519 310L509 302L496 291L483 280L473 269L468 259L470 251L478 246L493 245L513 246L536 250L559 255L580 260L597 264L610 266L618 264L622 258L623 249L622 237L622 224L624 211L629 200L638 193L649 190L663 191L678 196L693 205L707 216L720 226L731 236L741 242L750 244L759 242L769 236L780 226L793 216L807 205L822 196L837 191L851 190L862 193L871 200L876 211L878 224L878 237L877 249L878 258L882 264L890 266L903 264L920 260L941 255L964 250L987 246L1007 245L1022 246L1030 251L1032 259L1027 269L1017 280L1004 291L991 302L981 310L976 317L978 322L987 325L1004 326L1025 328L1050 330L1074 333L1094 337L1108 342L1113 348L1110 355L1098 362L1080 369Z"/><path d="M1122 375L1150 382L1172 391L1185 399L1186 407L1175 414L1154 420L1125 424L1094 427L1066 429L1044 431L1032 435L1031 441L1039 449L1054 460L1073 473L1089 487L1101 500L1104 510L1097 518L1081 521L1057 520L1028 516L999 511L972 505L951 501L937 501L931 506L930 515L933 529L936 545L938 561L936 575L928 585L915 590L898 588L878 582L857 571L837 558L819 546L804 537L792 534L782 536L772 544L762 556L750 571L736 586L720 597L704 604L689 605L675 599L664 587L656 572L651 556L647 541L643 530L636 524L625 523L609 527L588 535L564 545L538 554L513 560L493 561L479 558L473 549L474 536L481 521L492 506L503 492L510 481L510 474L501 470L483 470L458 471L427 473L397 474L370 473L350 469L342 462L344 453L358 442L378 431L402 421L425 411L442 404L449 397L444 392L429 387L406 381L378 375L350 368L328 359L315 351L314 343L325 336L346 330L375 326L406 323L434 321L456 319L468 315L469 309L461 301L446 290L427 277L411 263L399 250L396 240L403 232L419 229L443 230L472 234L501 239L528 245L549 249L563 249L569 244L570 235L567 221L564 205L562 189L564 175L572 165L585 160L602 162L622 168L643 179L663 192L681 204L696 213L708 216L718 214L728 206L738 194L750 179L764 164L780 153L796 146L811 145L825 151L836 163L844 178L849 194L853 209L857 220L864 226L875 227L891 223L912 215L936 205L962 196L987 190L1007 189L1021 192L1027 201L1026 214L1019 229L1008 244L997 258L990 269L990 276L999 280L1017 280L1042 279L1073 277L1103 276L1130 277L1150 281L1158 288L1156 297L1142 308L1122 319L1098 329L1075 339L1058 346L1051 353L1056 358L1071 363L1094 369ZM1122 375L1094 381L1071 387L1056 392L1051 397L1058 404L1075 411L1098 421L1122 431L1142 442L1156 453L1158 462L1150 469L1130 473L1103 474L1073 473L1042 471L1017 470L999 470L990 474L990 481L997 492L1008 506L1019 521L1026 536L1027 549L1021 558L1007 561L987 560L962 554L936 545L912 535L891 527L875 523L864 524L857 530L853 541L849 556L844 572L836 587L825 599L811 605L796 604L780 597L764 586L750 571L738 556L728 544L718 536L708 534L696 537L681 546L663 558L643 571L622 582L602 588L585 590L572 585L564 575L562 561L564 545L567 529L570 515L569 506L563 501L549 501L528 505L501 511L472 516L443 520L419 521L403 518L396 510L399 500L411 487L427 473L446 460L461 449L469 441L468 435L456 431L434 429L406 427L375 424L346 420L325 414L314 407L315 399L328 391L350 382L378 375L406 369L429 363L444 358L449 353L442 346L425 339L402 329L378 319L358 308L344 297L342 288L350 281L370 277L397 276L427 277L458 279L483 280L501 280L510 276L510 269L503 258L492 244L481 229L474 214L473 201L479 192L493 189L513 190L538 196L564 205L588 215L609 223L625 227L636 226L643 220L647 209L651 194L656 178L664 163L675 151L689 145L704 146L720 153L736 164L750 179L762 194L772 206L782 214L792 216L804 213L819 204L837 192L857 179L878 168L898 162L915 160L928 165L936 175L938 189L936 205L933 221L930 235L931 244L937 249L951 249L972 245L999 239L1028 234L1057 230L1081 229L1097 232L1104 240L1101 250L1089 263L1073 277L1054 290L1039 301L1031 309L1032 315L1044 319L1066 321L1094 323L1125 326L1154 330L1175 336L1186 343L1185 351L1172 359L1150 368Z"/><path d="M1187 375L1221 384L1247 393L1260 403L1258 413L1239 420L1208 426L1171 430L1135 433L1106 436L1089 440L1086 446L1096 456L1117 469L1141 484L1162 500L1175 515L1176 526L1163 533L1139 535L1105 532L1069 526L1035 520L1008 515L991 516L984 522L986 534L993 551L1000 570L1005 589L1002 605L992 614L973 616L949 610L922 599L895 584L871 571L851 561L837 558L826 563L817 576L808 593L797 612L784 630L768 642L750 646L732 642L716 630L703 612L692 593L683 576L674 563L663 558L649 561L629 571L605 584L578 599L551 610L527 616L508 614L498 605L495 589L500 570L507 551L514 534L516 522L509 516L492 515L465 520L431 526L395 532L361 535L337 533L324 526L325 515L338 500L359 484L383 469L404 456L414 446L411 440L394 436L365 433L329 430L292 426L261 420L242 413L240 403L253 393L279 384L313 375L347 368L375 361L391 355L392 349L378 341L354 331L323 319L295 306L274 294L267 283L275 274L298 269L331 267L369 268L405 270L434 271L452 269L456 263L450 252L436 236L419 218L406 200L401 185L406 174L422 169L448 171L479 179L512 189L542 199L565 207L581 208L590 202L593 190L594 172L596 152L601 133L611 119L625 112L644 113L665 123L687 137L706 155L723 171L737 182L750 186L763 182L777 171L794 155L813 137L835 123L856 113L875 112L889 119L899 133L904 152L906 172L907 190L910 202L919 208L935 207L958 199L988 189L1021 179L1052 171L1078 169L1094 174L1099 185L1094 200L1081 218L1064 236L1050 252L1044 263L1048 269L1066 271L1095 270L1131 268L1169 267L1202 269L1225 274L1233 283L1226 294L1205 306L1177 319L1146 331L1122 341L1108 349L1109 355L1125 361L1153 368ZM1187 375L1153 382L1125 389L1109 395L1108 401L1122 409L1146 419L1177 431L1205 444L1226 456L1233 467L1225 476L1202 481L1169 483L1131 482L1095 480L1066 479L1048 481L1044 487L1050 498L1064 514L1081 532L1094 550L1099 565L1094 576L1078 581L1052 579L1021 571L988 561L958 551L935 543L919 542L910 548L907 560L906 578L904 598L899 617L889 631L875 638L856 637L835 627L813 613L794 595L777 579L763 568L750 564L737 568L723 579L706 595L687 613L665 627L644 637L625 638L611 631L601 617L596 598L594 578L593 560L590 548L581 542L565 543L542 551L512 561L479 571L448 579L422 581L406 576L401 565L406 550L419 532L436 514L450 498L456 487L452 481L434 479L405 480L369 482L331 483L298 481L275 476L267 467L274 456L295 444L323 431L354 419L378 409L392 401L391 395L375 389L347 382L313 375L279 366L253 357L240 347L242 337L261 330L292 324L329 320L365 317L394 314L411 310L414 304L404 294L383 281L359 266L338 250L325 235L324 224L337 217L361 215L395 218L431 224L465 230L492 235L509 234L516 228L514 216L507 199L500 180L495 161L498 145L508 136L527 134L551 140L578 151L605 166L629 179L649 189L663 192L674 187L683 174L692 157L703 138L716 120L732 108L750 104L768 108L784 120L797 138L808 157L817 174L826 187L837 192L851 189L871 179L895 166L922 151L949 140L973 134L992 136L1002 145L1005 161L1000 180L993 199L986 216L984 228L991 234L1008 235L1035 230L1069 224L1105 218L1139 215L1163 217L1176 224L1175 235L1162 250L1141 266L1117 281L1096 294L1086 304L1089 310L1106 314L1135 317L1171 320L1208 324L1239 330L1258 337L1260 347L1247 357L1221 366Z"/><path d="M1252 375L1292 385L1323 396L1335 407L1327 418L1299 426L1258 432L1213 436L1174 439L1148 443L1140 450L1151 460L1176 475L1206 492L1234 510L1250 527L1249 539L1231 546L1197 546L1155 541L1111 535L1074 529L1050 527L1040 533L1042 546L1053 565L1066 588L1075 610L1074 628L1062 638L1039 638L1007 630L973 615L940 599L912 586L892 581L879 584L872 598L866 619L858 643L847 664L831 679L812 683L790 676L769 660L750 639L734 617L720 600L707 592L691 594L673 606L649 624L623 643L595 659L569 668L549 666L536 653L532 633L533 609L536 587L537 569L530 560L513 560L485 567L449 578L408 589L371 597L343 597L328 589L329 575L343 555L364 534L386 514L399 500L399 491L381 487L348 487L305 489L259 490L221 487L198 481L194 470L209 457L240 442L277 428L311 416L334 406L338 398L322 391L290 383L248 375L208 365L177 354L165 343L173 332L201 324L242 318L287 314L326 311L352 307L360 300L349 290L324 275L294 258L266 240L250 223L251 211L269 204L303 204L345 209L389 215L426 221L450 223L460 217L458 204L447 185L434 162L425 140L426 122L438 112L461 112L493 120L527 135L560 151L588 164L608 169L621 166L628 152L634 131L642 107L653 86L669 71L688 67L710 74L731 90L750 111L766 133L780 150L793 158L809 156L827 144L851 126L877 107L905 91L931 82L951 84L964 97L968 117L967 141L964 163L963 181L970 190L987 190L1015 183L1051 172L1092 161L1129 153L1157 153L1172 161L1171 175L1157 195L1136 216L1114 236L1101 250L1101 259L1119 263L1152 263L1195 261L1241 260L1279 263L1302 269L1306 280L1291 293L1260 308L1223 322L1189 334L1166 344L1162 352L1178 359L1210 367ZM1252 375L1210 383L1178 391L1162 398L1166 406L1189 416L1223 428L1260 442L1291 457L1306 470L1302 481L1279 487L1241 490L1195 489L1152 487L1119 487L1101 491L1101 500L1114 514L1136 534L1157 555L1171 575L1172 589L1157 597L1129 597L1092 589L1051 578L1015 567L987 560L970 560L963 569L964 587L967 609L968 633L964 653L951 666L931 668L905 659L877 643L851 624L827 606L809 594L793 592L780 600L766 617L750 639L731 660L710 676L688 683L669 679L653 664L642 643L634 619L628 598L621 584L608 581L588 586L560 599L527 615L493 630L461 638L438 638L426 628L425 610L434 588L447 565L458 546L460 533L450 527L426 529L389 535L345 541L303 546L269 546L251 539L250 527L266 510L294 492L324 475L349 460L360 450L352 443L326 439L287 436L242 432L201 426L173 418L165 407L177 396L208 385L248 375L290 367L322 359L338 352L334 344L311 334L277 322L240 308L209 293L194 280L198 269L221 263L259 260L305 261L348 263L381 263L399 259L399 250L386 236L364 216L343 195L329 175L328 161L343 153L371 153L408 161L449 172L485 183L513 190L530 190L537 181L536 163L533 141L532 117L536 97L549 84L569 82L595 91L623 107L649 126L673 144L691 156L707 158L720 150L734 133L750 111L769 90L790 74L812 67L831 71L847 86L858 107L866 131L872 152L879 166L892 169L912 164L940 151L973 135L1007 120L1039 112L1062 112L1074 122L1075 140L1066 162L1053 185L1042 204L1040 217L1050 223L1074 221L1111 215L1155 209L1197 204L1231 204L1249 211L1250 223L1234 240L1206 258L1176 275L1151 290L1140 300L1148 307L1174 311L1213 314L1258 318L1299 324L1327 332L1335 343L1323 354L1292 365Z"/></svg><div class="day"><div class="chay"><div><span><img src="assets/ngan-hang/970436.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970422.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970407.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970418.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970415.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970405.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970416.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970432.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970423.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970448.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970443.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970441.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/422589.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/546034.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/546035.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/668888.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/963388.webp" width="84" height="84" loading="lazy" alt=""></span></div><div aria-hidden="true"><span><img src="assets/ngan-hang/970436.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970422.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970407.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970418.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970415.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970405.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970416.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970432.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970423.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970448.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970443.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970441.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/422589.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/546034.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/546035.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/668888.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/963388.webp" width="84" height="84" loading="lazy" alt=""></span></div></div><div class="chay"><div><span><img src="assets/ngan-hang/970400.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970403.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970409.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970412.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970414.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970419.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970424.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970425.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970426.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970427.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970428.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970429.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970430.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970431.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970433.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970434.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970437.webp" width="84" height="84" loading="lazy" alt=""></span></div><div aria-hidden="true"><span><img src="assets/ngan-hang/970400.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970403.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970409.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970412.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970414.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970419.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970424.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970425.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970426.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970427.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970428.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970429.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970430.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970431.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970433.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970434.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970437.webp" width="84" height="84" loading="lazy" alt=""></span></div></div><div class="chay"><div><span><img src="assets/ngan-hang/970438.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970440.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970444.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970446.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970449.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970452.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970454.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970457.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970462.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970463.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/971022.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/971025.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/971032.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/971101.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/971133.webp" width="84" height="84" loading="lazy" alt=""></span></div><div aria-hidden="true"><span><img src="assets/ngan-hang/970438.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970440.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970444.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970446.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970449.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970452.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970454.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970457.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970462.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/970463.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/971022.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/971025.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/971032.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/971101.webp" width="84" height="84" loading="lazy" alt=""></span><span><img src="assets/ngan-hang/971133.webp" width="84" height="84" loading="lazy" alt=""></span></div></div></div></div></section>
 
-      RESEARCH.stats.forEach((stat, i) => {
-        const valueEl = document.querySelector(`[data-stat="${i}-value"]`);
-        const labelEl = document.querySelector(`[data-stat="${i}-label"]`);
-        if (valueEl) {
-          valueEl.textContent = stat.value;
-          if (toneMap[stat.tone]) valueEl.classList.add(toneMap[stat.tone]);
-        }
-        if (labelEl) labelEl.textContent = stat.label;
-      });
+<section class="dai an-tam" id="cam-ket"><div class="khung">
+  <div class="hien"><h2>Tụi mình không giữ tiền của bạn</h2><img src="assets/linh-vat-vui.webp" width="400" height="400" loading="lazy" alt=""></div>
+  <ul class="hien"><li>Chuyển khoản thẳng trong app ngân hàng</li><li>Người nhận xác nhận, nợ mới giảm</li><li>Link xem nợ tự hết hạn sau 7 ngày</li></ul>
+</div></section>
 
-      const quotesEl = document.getElementById('research-quotes');
-      if (quotesEl) {
-        quotesEl.innerHTML = RESEARCH.quotes.map((quote) => {
-          const initials = quote.name.trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
-          return `
-            <figure class="bg-keepay-cream rounded-2xl border border-keepay-border p-5 flex flex-col">
-              <div class="text-keepay-gold text-3xl font-extrabold leading-none" aria-hidden="true">&ldquo;</div>
-              <blockquote class="mt-1 text-sm text-keepay-ink leading-relaxed flex-1">${quote.text}</blockquote>
-              <figcaption class="mt-4 pt-3.5 border-t border-keepay-border/70 flex items-center gap-2.5">
-                <span class="w-8 h-8 rounded-full bg-keepay-mint text-keepay-darkGreen grid place-items-center text-xs font-bold">${initials}</span>
-                <span>
-                  <span class="block text-xs font-bold text-keepay-ink">${quote.name}</span>
-                  <span class="block text-[11px] text-keepay-sub">${quote.role}</span>
-                </span>
-              </figcaption>
-            </figure>`;
-        }).join('');
-      }
+<section class="dai tai" id="cai-dat">
+  <div class="hien"><h2>Bữa tới, <b style="display:block">để KeePay nhớ.</b></h2>
+  <div class="hang"><a class="nut" id="nut-tai" data-apk href="#cai-dat">Tải cho Android</a><a class="nut trang" href="https://docs.google.com/forms/d/e/1FAIpQLSfax-2jynYgjgJ6kQA2AR7txmEdtV90VndUEm1FEtvI8yLTOQ/viewform" target="_blank" rel="noopener">Góp ý cho nhóm</a></div>
+  <p class="phu" id="chua-co" hidden>File cài đặt sắp có ở đây.</p></div>
+  <div class="qr"><svg viewBox="0 0 33 33" shape-rendering="crispEdges" role="img" aria-label="Mã QR mở trang KeePay"><path d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM10 0h1v1h-1zM12 0h1v1h-1zM13 0h1v1h-1zM14 0h1v1h-1zM16 0h1v1h-1zM17 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM21 0h1v1h-1zM23 0h1v1h-1zM26 0h1v1h-1zM27 0h1v1h-1zM28 0h1v1h-1zM29 0h1v1h-1zM30 0h1v1h-1zM31 0h1v1h-1zM32 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM10 1h1v1h-1zM11 1h1v1h-1zM13 1h1v1h-1zM14 1h1v1h-1zM15 1h1v1h-1zM16 1h1v1h-1zM17 1h1v1h-1zM20 1h1v1h-1zM21 1h1v1h-1zM22 1h1v1h-1zM26 1h1v1h-1zM32 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM12 2h1v1h-1zM13 2h1v1h-1zM15 2h1v1h-1zM16 2h1v1h-1zM17 2h1v1h-1zM18 2h1v1h-1zM19 2h1v1h-1zM20 2h1v1h-1zM21 2h1v1h-1zM22 2h1v1h-1zM26 2h1v1h-1zM28 2h1v1h-1zM29 2h1v1h-1zM30 2h1v1h-1zM32 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM11 3h1v1h-1zM14 3h1v1h-1zM15 3h1v1h-1zM16 3h1v1h-1zM19 3h1v1h-1zM20 3h1v1h-1zM22 3h1v1h-1zM23 3h1v1h-1zM24 3h1v1h-1zM26 3h1v1h-1zM28 3h1v1h-1zM29 3h1v1h-1zM30 3h1v1h-1zM32 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM15 4h1v1h-1zM17 4h1v1h-1zM18 4h1v1h-1zM21 4h1v1h-1zM23 4h1v1h-1zM26 4h1v1h-1zM28 4h1v1h-1zM29 4h1v1h-1zM30 4h1v1h-1zM32 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM12 5h1v1h-1zM15 5h1v1h-1zM16 5h1v1h-1zM20 5h1v1h-1zM21 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM29 6h1v1h-1zM30 6h1v1h-1zM31 6h1v1h-1zM32 6h1v1h-1zM8 7h1v1h-1zM15 7h1v1h-1zM21 7h1v1h-1zM22 7h1v1h-1zM23 7h1v1h-1zM24 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM15 8h1v1h-1zM17 8h1v1h-1zM22 8h1v1h-1zM23 8h1v1h-1zM24 8h1v1h-1zM26 8h1v1h-1zM27 8h1v1h-1zM28 8h1v1h-1zM29 8h1v1h-1zM30 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM3 9h1v1h-1zM5 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM16 9h1v1h-1zM19 9h1v1h-1zM20 9h1v1h-1zM21 9h1v1h-1zM23 9h1v1h-1zM26 9h1v1h-1zM27 9h1v1h-1zM29 9h1v1h-1zM30 9h1v1h-1zM32 9h1v1h-1zM1 10h1v1h-1zM3 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM15 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM21 10h1v1h-1zM22 10h1v1h-1zM28 10h1v1h-1zM30 10h1v1h-1zM31 10h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM7 11h1v1h-1zM9 11h1v1h-1zM11 11h1v1h-1zM12 11h1v1h-1zM14 11h1v1h-1zM15 11h1v1h-1zM16 11h1v1h-1zM19 11h1v1h-1zM21 11h1v1h-1zM22 11h1v1h-1zM26 11h1v1h-1zM28 11h1v1h-1zM29 11h1v1h-1zM30 11h1v1h-1zM32 11h1v1h-1zM0 12h1v1h-1zM2 12h1v1h-1zM4 12h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM10 12h1v1h-1zM12 12h1v1h-1zM15 12h1v1h-1zM18 12h1v1h-1zM22 12h1v1h-1zM23 12h1v1h-1zM24 12h1v1h-1zM27 12h1v1h-1zM28 12h1v1h-1zM29 12h1v1h-1zM31 12h1v1h-1zM32 12h1v1h-1zM1 13h1v1h-1zM2 13h1v1h-1zM3 13h1v1h-1zM5 13h1v1h-1zM10 13h1v1h-1zM11 13h1v1h-1zM13 13h1v1h-1zM14 13h1v1h-1zM15 13h1v1h-1zM16 13h1v1h-1zM20 13h1v1h-1zM22 13h1v1h-1zM26 13h1v1h-1zM29 13h1v1h-1zM30 13h1v1h-1zM31 13h1v1h-1zM32 13h1v1h-1zM0 14h1v1h-1zM3 14h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM12 14h1v1h-1zM14 14h1v1h-1zM17 14h1v1h-1zM19 14h1v1h-1zM21 14h1v1h-1zM25 14h1v1h-1zM26 14h1v1h-1zM29 14h1v1h-1zM31 14h1v1h-1zM0 15h1v1h-1zM1 15h1v1h-1zM3 15h1v1h-1zM4 15h1v1h-1zM5 15h1v1h-1zM7 15h1v1h-1zM8 15h1v1h-1zM10 15h1v1h-1zM12 15h1v1h-1zM16 15h1v1h-1zM18 15h1v1h-1zM19 15h1v1h-1zM20 15h1v1h-1zM21 15h1v1h-1zM22 15h1v1h-1zM23 15h1v1h-1zM25 15h1v1h-1zM26 15h1v1h-1zM29 15h1v1h-1zM30 15h1v1h-1zM0 16h1v1h-1zM2 16h1v1h-1zM3 16h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM7 16h1v1h-1zM10 16h1v1h-1zM14 16h1v1h-1zM17 16h1v1h-1zM19 16h1v1h-1zM20 16h1v1h-1zM23 16h1v1h-1zM24 16h1v1h-1zM25 16h1v1h-1zM27 16h1v1h-1zM28 16h1v1h-1zM32 16h1v1h-1zM0 17h1v1h-1zM1 17h1v1h-1zM2 17h1v1h-1zM4 17h1v1h-1zM11 17h1v1h-1zM16 17h1v1h-1zM17 17h1v1h-1zM18 17h1v1h-1zM19 17h1v1h-1zM20 17h1v1h-1zM21 17h1v1h-1zM23 17h1v1h-1zM24 17h1v1h-1zM26 17h1v1h-1zM27 17h1v1h-1zM29 17h1v1h-1zM30 17h1v1h-1zM32 17h1v1h-1zM0 18h1v1h-1zM1 18h1v1h-1zM5 18h1v1h-1zM6 18h1v1h-1zM8 18h1v1h-1zM12 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM17 18h1v1h-1zM20 18h1v1h-1zM21 18h1v1h-1zM24 18h1v1h-1zM25 18h1v1h-1zM26 18h1v1h-1zM27 18h1v1h-1zM28 18h1v1h-1zM30 18h1v1h-1zM2 19h1v1h-1zM3 19h1v1h-1zM5 19h1v1h-1zM10 19h1v1h-1zM11 19h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1zM14 19h1v1h-1zM17 19h1v1h-1zM18 19h1v1h-1zM20 19h1v1h-1zM21 19h1v1h-1zM23 19h1v1h-1zM24 19h1v1h-1zM26 19h1v1h-1zM27 19h1v1h-1zM28 19h1v1h-1zM29 19h1v1h-1zM30 19h1v1h-1zM31 19h1v1h-1zM0 20h1v1h-1zM1 20h1v1h-1zM5 20h1v1h-1zM6 20h1v1h-1zM8 20h1v1h-1zM10 20h1v1h-1zM11 20h1v1h-1zM16 20h1v1h-1zM19 20h1v1h-1zM22 20h1v1h-1zM24 20h1v1h-1zM25 20h1v1h-1zM28 20h1v1h-1zM29 20h1v1h-1zM32 20h1v1h-1zM0 21h1v1h-1zM2 21h1v1h-1zM9 21h1v1h-1zM10 21h1v1h-1zM11 21h1v1h-1zM12 21h1v1h-1zM15 21h1v1h-1zM17 21h1v1h-1zM18 21h1v1h-1zM23 21h1v1h-1zM24 21h1v1h-1zM26 21h1v1h-1zM32 21h1v1h-1zM0 22h1v1h-1zM2 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM7 22h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM11 22h1v1h-1zM13 22h1v1h-1zM15 22h1v1h-1zM16 22h1v1h-1zM18 22h1v1h-1zM20 22h1v1h-1zM21 22h1v1h-1zM22 22h1v1h-1zM25 22h1v1h-1zM26 22h1v1h-1zM27 22h1v1h-1zM29 22h1v1h-1zM30 22h1v1h-1zM31 22h1v1h-1zM0 23h1v1h-1zM3 23h1v1h-1zM5 23h1v1h-1zM9 23h1v1h-1zM10 23h1v1h-1zM11 23h1v1h-1zM12 23h1v1h-1zM13 23h1v1h-1zM14 23h1v1h-1zM15 23h1v1h-1zM19 23h1v1h-1zM20 23h1v1h-1zM21 23h1v1h-1zM22 23h1v1h-1zM23 23h1v1h-1zM27 23h1v1h-1zM28 23h1v1h-1zM29 23h1v1h-1zM30 23h1v1h-1zM32 23h1v1h-1zM0 24h1v1h-1zM2 24h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM8 24h1v1h-1zM9 24h1v1h-1zM15 24h1v1h-1zM17 24h1v1h-1zM19 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM25 24h1v1h-1zM26 24h1v1h-1zM27 24h1v1h-1zM28 24h1v1h-1zM29 24h1v1h-1zM8 25h1v1h-1zM10 25h1v1h-1zM11 25h1v1h-1zM13 25h1v1h-1zM14 25h1v1h-1zM16 25h1v1h-1zM19 25h1v1h-1zM21 25h1v1h-1zM22 25h1v1h-1zM23 25h1v1h-1zM24 25h1v1h-1zM28 25h1v1h-1zM30 25h1v1h-1zM31 25h1v1h-1zM32 25h1v1h-1zM0 26h1v1h-1zM1 26h1v1h-1zM2 26h1v1h-1zM3 26h1v1h-1zM4 26h1v1h-1zM5 26h1v1h-1zM6 26h1v1h-1zM10 26h1v1h-1zM11 26h1v1h-1zM12 26h1v1h-1zM14 26h1v1h-1zM15 26h1v1h-1zM16 26h1v1h-1zM18 26h1v1h-1zM20 26h1v1h-1zM21 26h1v1h-1zM23 26h1v1h-1zM24 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM30 26h1v1h-1zM31 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM8 27h1v1h-1zM9 27h1v1h-1zM12 27h1v1h-1zM14 27h1v1h-1zM15 27h1v1h-1zM16 27h1v1h-1zM19 27h1v1h-1zM20 27h1v1h-1zM21 27h1v1h-1zM22 27h1v1h-1zM24 27h1v1h-1zM28 27h1v1h-1zM29 27h1v1h-1zM30 27h1v1h-1zM31 27h1v1h-1zM0 28h1v1h-1zM2 28h1v1h-1zM3 28h1v1h-1zM4 28h1v1h-1zM6 28h1v1h-1zM8 28h1v1h-1zM18 28h1v1h-1zM19 28h1v1h-1zM22 28h1v1h-1zM24 28h1v1h-1zM25 28h1v1h-1zM26 28h1v1h-1zM27 28h1v1h-1zM28 28h1v1h-1zM29 28h1v1h-1zM0 29h1v1h-1zM2 29h1v1h-1zM3 29h1v1h-1zM4 29h1v1h-1zM6 29h1v1h-1zM8 29h1v1h-1zM9 29h1v1h-1zM10 29h1v1h-1zM11 29h1v1h-1zM12 29h1v1h-1zM13 29h1v1h-1zM14 29h1v1h-1zM15 29h1v1h-1zM16 29h1v1h-1zM19 29h1v1h-1zM21 29h1v1h-1zM22 29h1v1h-1zM24 29h1v1h-1zM28 29h1v1h-1zM29 29h1v1h-1zM30 29h1v1h-1zM31 29h1v1h-1zM32 29h1v1h-1zM0 30h1v1h-1zM2 30h1v1h-1zM3 30h1v1h-1zM4 30h1v1h-1zM6 30h1v1h-1zM8 30h1v1h-1zM11 30h1v1h-1zM20 30h1v1h-1zM24 30h1v1h-1zM25 30h1v1h-1zM26 30h1v1h-1zM27 30h1v1h-1zM30 30h1v1h-1zM0 31h1v1h-1zM6 31h1v1h-1zM10 31h1v1h-1zM16 31h1v1h-1zM18 31h1v1h-1zM21 31h1v1h-1zM26 31h1v1h-1zM28 31h1v1h-1zM29 31h1v1h-1zM30 31h1v1h-1zM0 32h1v1h-1zM1 32h1v1h-1zM2 32h1v1h-1zM3 32h1v1h-1zM4 32h1v1h-1zM5 32h1v1h-1zM6 32h1v1h-1zM8 32h1v1h-1zM9 32h1v1h-1zM10 32h1v1h-1zM11 32h1v1h-1zM17 32h1v1h-1zM18 32h1v1h-1zM19 32h1v1h-1zM22 32h1v1h-1zM23 32h1v1h-1zM24 32h1v1h-1zM25 32h1v1h-1zM27 32h1v1h-1zM31 32h1v1h-1z" fill="#16241F"/></svg><span>Quét để mở trên điện thoại</span></div>
+  <div class="doan" id="doan"><img src="assets/capy.webp" alt="" loading="lazy"><img src="assets/cat.webp" alt="" loading="lazy"><img src="assets/tam.webp" alt="" loading="lazy"><img src="assets/frog.webp" alt="" loading="lazy"><img src="assets/duck.webp" alt="" loading="lazy"></div>
+</section>
+</main>
+<footer><div class="khung">
+  <div class="truong">
+    <div class="logo"><img src="assets/logo-bach-khoa.webp" width="360" height="360" loading="lazy" alt="Logo Trường Đại học Bách Khoa, ĐHQG-HCM"></div>
+    <div><strong>Trường Đại học Bách Khoa, ĐHQG-HCM</strong><p>Phát triển ứng dụng trên thiết bị di động. GVHD: Thầy Hoàng Lê Hải Thanh</p></div>
+    <div><strong>Nhóm Mai-rô-sơ vít</strong><ul style="margin-top:12px"><li>Huỳnh Nhật Linh</li><li>Cao Thành Lộc</li><li>Ngô Minh Thư</li><li>Bùi Nhật Tân</li><li>Nguyễn Lê Phú Tài</li></ul></div>
+  </div>
+  <div class="cuoi"><span>KeePay, 2026</span><nav aria-label="Tài liệu dự án"><a href="https://github.com/L02-Mai-ro-so-vit-KeePay/Keepay">GitHub</a><a href="https://www.figma.com/design/1kQWIXgeDLNasVtYsPqMTK/KeePay-%E2%80%93-UI-UX-MVP?node-id=0-1">Figma</a><a href="https://www.behance.net/gallery/258761573/KeePay-Case-Study">Behance</a></nav></div>
+</div></footer>
 
-      const methodEl = document.getElementById('research-method');
-      if (methodEl) {
-        methodEl.innerHTML = RESEARCH.method.map((item) => `
-          <div class="flex items-baseline gap-3">
-            <div class="text-xl font-extrabold text-keepay-green w-9 flex-none">${item.n}</div>
-            <div class="text-xs text-keepay-sub leading-snug">${item.label}</div>
-          </div>`).join('');
-      }
+<script>
+// Dán link tải APK vào đây. Để trống thì các nút tải dẫn xuống cuối trang và báo sắp có.
+const LINK_APK = '';
 
-      const usabilityValue = document.querySelector('[data-usability-value]');
-      const usabilityLabel = document.querySelector('[data-usability-label]');
-      if (usabilityValue) usabilityValue.textContent = RESEARCH.usability.value;
-      if (usabilityLabel) usabilityLabel.textContent = RESEARCH.usability.label;
+{
+  const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+  const it = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const kep = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), em = (x) => { x = kep(x); return x * x * (3 - 2 * x); }, tron = (a, b, k) => a + (b - a) * k;
+  if (LINK_APK) $$('[data-apk]').forEach((a) => (a.href = LINK_APK));
+  else { $('#nut-tai').style.display = 'none'; $('#chua-co').hidden = false; }
 
-      const noteEl = document.querySelector('[data-research-note]');
-      if (noteEl) noteEl.textContent = RESEARCH.surveyNote;
+  /* ---------- tiếng Anh: chữ gốc trong HTML là tiếng Việt, bảng này chỉ giữ bản dịch ---------- */
+  const EN = [['.nhay', 'Skip the intro'], ['header nav a', 'Features', 'Try a split', 'Untangle', 'Our promise'], ['header .nut', 'Get KeePay'], ['h1', 'Settle up. <b>Stay friends.</b>'], ['.mo-dau .nut', 'Get it for Android'],
+    ['.canh h2', '<span>Scan and</span> <span>you’re friends</span>', '<span>Split to the</span> <span>last đồng</span>', '<span>No account</span> <span>numbers to type</span>', '<span>Reminders</span> <span>made easy</span>'],
+    ['.canh p', 'QR code, phone number or link.', 'Equally, by amount or by percentage.', 'Name and amount already filled in.', 'Friends pay from a link. No app.'],
+    ['.noi:not(.xe)', 'Be friends?', 'Yes!', '45.000đ', 'Got it!', 'No rush', 'Oops, I forgot!'],
+    ['.thu-chia h2', 'Try a split'], ['legend', 'Who ate with you?'], ['.go-roi h2', 'Any tangle, untied'], ['.go-roi .hien p', 'Drag the friends around, then untangle.'], ['.ngan-hang h2', '49 banks and wallets, <b>one QR code</b>'], ['.an-tam h2', 'We never hold your money'],
+    ['.an-tam li', 'You pay straight from your banking app', 'Debts drop only after the receiver confirms', 'Debt links expire after 7 days'], ['.tai h2', 'Next meal, <b style="display:block">KeePay’s got it.</b>'], ['.tai .nut', 'Get it for Android', 'Give us feedback'], ['#chua-co', 'The download is coming soon.'], ['.qr>span', 'Scan to open on your phone'],
+    ['.truong strong', 'Ho Chi Minh City University of Technology, VNU-HCM', 'Team Mai-rô-sơ vít'], ['.truong p', 'Mobile application development. Instructor: Hoàng Lê Hải Thanh']];
+  const NHAN = [['header nav', 'Sections'], ['#tieng', 'Sound'], ['#san', 'Features'], ['.cham', 'Jump to a feature'], ['.cham a', 'Intro', 'Add friends', 'Split', 'Pay', 'Remind'], ['.truoc video', 'Scan a QR code to add a friend', 'Create a group and split a bill', 'Pay with a VietQR code', 'Send a ready-made reminder'], ['[data-them]', '10.000đ less', '10.000đ more'], ['#tien', 'Total bill'], ['footer nav', 'Project links'], ['.thu img', 'KeePay octopus', 'Capybara with an orange on its head', 'Duck holding a 60k slip', 'Cat holding a 60k slip', 'Frog holding a 60k slip'], ['.qr svg', 'QR code to the KeePay page'], ['.truong img', 'Logo of Ho Chi Minh City University of Technology']];
+  const KHAC = { vi: { ban: 'Bạn', lai: 'Bạn nhận lại', mot: 'Ăn một mình', nut: 'Switch to English', td: document.title }, en: { ban: 'You', lai: 'You get back', mot: 'Eating alone', nut: 'Chuyển sang tiếng Việt', td: 'KeePay: split bills, pay by VietQR' } };
+  const goc = new Map(); let ngu = 'vi';
+  const doiNgu = (moi, luu = true) => {
+    ngu = moi; const en = moi === 'en';
+    EN.forEach(([s, ...ds]) => $$(s).forEach((e, i) => { if (!goc.has(e)) goc.set(e, e.innerHTML); e.innerHTML = en ? ds[i] : goc.get(e); }));
+    NHAN.forEach(([s, ...ds]) => $$(s).forEach((e, i) => { const a = e.alt ? 'alt' : 'aria-label'; e.dataset.vi ??= e.getAttribute(a); e.setAttribute(a, en ? ds[i] : e.dataset.vi); }));
+    document.documentElement.lang = moi; document.title = KHAC[moi].td; $('#ngon-ngu').setAttribute('aria-label', KHAC[moi].nut);
+    $$('#ngon-ngu span').forEach((e) => e.classList.toggle('dang', e.textContent.toLowerCase() === moi));
+    if (luu) try { localStorage.setItem('keepay-ngon-ngu', moi); } catch {}
+  };
 
-      const placeholderEl = document.querySelector('[data-research-placeholder]');
-      if (placeholderEl && !RESEARCH.isPlaceholder) placeholderEl.classList.add('hidden');
-    })();
+  /* ---------- âm thanh: tổng hợp bằng Web Audio, mặc định tắt ---------- */
+  let ac, bat = false;
+  const not = (f, t = 0, d = 0.14, kieu = 'sine', v = 0.16, toi = f) => { const o = ac.createOscillator(), g = ac.createGain(), a = ac.currentTime + t; o.type = kieu; o.frequency.setValueAtTime(f, a); o.frequency.exponentialRampToValueAtTime(toi, a + d); g.gain.setValueAtTime(0.0001, a); g.gain.exponentialRampToValueAtTime(v, a + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, a + d); o.connect(g).connect(ac.destination); o.start(a); o.stop(a + d + 0.02); };
+  const gio = (t, d, f, toi, v) => { const n = ac.createBufferSource(), b = ac.createBuffer(1, ac.sampleRate * d, ac.sampleRate), x = b.getChannelData(0), l = ac.createBiquadFilter(), g = ac.createGain(), a = ac.currentTime + t; for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; n.buffer = b; l.type = 'bandpass'; l.Q.value = 1.1; l.frequency.setValueAtTime(f, a); l.frequency.exponentialRampToValueAtTime(toi, a + d); g.gain.setValueAtTime(0.0001, a); g.gain.exponentialRampToValueAtTime(v, a + d * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, a + d); n.connect(l).connect(g).connect(ac.destination); n.start(a); };
+  const KEU = { bup: () => not(340, 0, 0.13, 'sine', 0.2, 760), vut: () => gio(0, 0.42, 380, 2400, 0.2), in: () => { for (let i = 0; i < 9; i++) gio(i * 0.075, 0.05, 1900, 1500, 0.13); not(1318, 0.72, 0.3, 'triangle', 0.13); not(1976, 0.8, 0.45, 'triangle', 0.11); }, vui: () => [523, 659, 784, 1047].forEach((f, i) => not(f, i * 0.09, 0.32, 'triangle', 0.15)) };
+  const keu = (k) => { if (bat) KEU[k](); };
+  $('#tieng').onclick = async (e) => { bat = !bat; e.currentTarget.setAttribute('aria-pressed', bat); if (bat) { ac ??= new AudioContext(); await ac.resume(); keu('vui'); } };
 
-    // -------------------------------------------------------------
-    // 1. Tự động gắn link Figma & Behance từ cấu hình PROJECT_LINKS
-    // -------------------------------------------------------------
-    document.querySelectorAll('[data-link="figma"]').forEach(el => {
-      if (PROJECT_LINKS.figmaUrl && PROJECT_LINKS.figmaUrl.trim() !== "") {
-        el.href = PROJECT_LINKS.figmaUrl;
-      } else {
-        el.addEventListener('click', (e) => {
-          e.preventDefault();
-          showToast("Link Figma đang được hoàn thiện. Bạn xem tạm thư viện màn hình và phạm vi MVP trên trang nhé.");
-        });
-      }
+  /* ---------- sân khấu: x, y tính theo % khung từ tâm; ry là góc xoay của điện thoại ---------- */
+  const san = $('#san'), ghim = $('#ghim'), khoi = $('#khoi'), may = $('#may'), nen = $$('.nen'), canh = $$('.canh'), cham = $$('.cham a'), noi = $$('.noi'), phim = $$('.truoc video');
+  for (let i = 0; i < 12; i++) { const l = document.createElement('div'); l.className = 'lop'; l.style.transform = `translateZ(${-1.6 * i}px)`; may.prepend(l); }
+  const THU = Object.fromEntries($$('.thu').map((e) => [e.dataset.thu, e])), PHIM = [1, 0, 1, 2, 3];
+  // [x, y, tỉ lệ] ở từng cảnh; h là chiều cao theo % khung.
+  const RONG = { may: [[0, 41, 1.04, -16, 10, 0], [21, 3, 1, -24, 4, 3], [-21, 3, 1, 24, 4, -3], [21, 3, 1, -24, 4, 3], [-21, 3, 1, 24, 4, -3]],
+    tam: { h: 52, c: [[-17.5, 23, 1], [-80, 10, 1], [80, 10, 1], [-80, 10, 1], [80, 10, 1]] },
+    capy: { h: 43, c: [[-41, 26, 1], [-75, 26, 1], [-39, 24, 1.05], [-75, 26, 1], [-75, 26, 1]] },
+    duck: { h: 43, c: [[39, 25, 1], [38.5, 22, 1.12], [75, 26, 1], [75, 26, 1], [75, 26, 1]] },
+    cat: { h: 41, c: [[-29, 34, 1], [-75, 30, 1], [-75, 30, 1], [39, 24, 1.18], [75, 30, 1]] },
+    frog: { h: 41, c: [[26, 33, 1], [75, 30, 1], [75, 30, 1], [75, 30, 1], [-37.5, 24, 1.12]] } };
+  const HEP = { may: [[0, 37, 1, -14, 8, 0], [0, 14, 1, -20, 4, 2], [0, 14, 1, 20, 4, -2], [0, 14, 1, -20, 4, 2], [0, 14, 1, 20, 4, -2]],
+    tam: { h: 31, c: [[-22, 9, 1], [-120, 10, 1], [120, 10, 1], [-120, 10, 1], [120, 10, 1]] },
+    capy: { h: 23, c: [[-34, 29, 1], [-120, 30, 1], [-33, 36, 1.05], [-120, 30, 1], [-120, 30, 1]] },
+    duck: { h: 23, c: [[33, 13, 1], [32, 36, 1.05], [120, 30, 1], [120, 30, 1], [120, 30, 1]] },
+    cat: { h: 22, c: [[-23, 40, 1], [-120, 36, 1], [-120, 36, 1], [32, 36, 1.1], [120, 36, 1]] },
+    frog: { h: 22, c: [[27, 39, 1], [120, 36, 1], [120, 36, 1], [120, 36, 1], [-32, 36, 1.1]] } };
+  let W, H, B, hien = -1, trc = -1, mx = 0, my = 0, tx = 0, ty = 0, cho = 0;
+  const N = 4, tong = () => san.offsetHeight - H;
+  const dat = (el, a, b, k) => { const u = Math.min(W, 1560) / 100; el.style.transform = `translate(${tron(a[0], b[0], k) * u}px,${tron(a[1], b[1], k) * H / 100}px) scale(${tron(a[2], b[2], k)})`; };
+  function ve() {
+    cho = 0;
+    const s = kep((scrollY - san.offsetTop) / tong()) * N, i = Math.min(N - 1, Math.floor(s)), k = s >= N ? 1 : it ? Math.round(s - i) : kep(s - i), j = i + 1, gan = k < 0.5 ? i : j;
+    if (scrollY > san.offsetTop + san.offsetHeight) { if (trc >= 0) phim[trc].pause(); trc = -1; return; }
+    const m = B.may, a = m[i], b = m[j], q = (n) => tron(a[n], b[n], k), u = Math.min(W, 1560) / 100;
+    mx += (tx - mx) * 0.12; my += (ty - my) * 0.12;
+    const vong = it ? 0 : 360 * (i + k);
+    khoi.style.transform = `translate3d(${q(0) * u}px,${(q(1) - Math.sin(k * Math.PI) * 5) * H / 100}px,0) scale(${q(2)}) rotateX(${q(4) - my * 7}deg) rotateY(${q(3) + vong + mx * 11}deg) rotateZ(${q(5)}deg)`;
+    may.style.setProperty('--bong', (mx * 40) + '%');
+    for (const n in THU) dat(THU[n], B[n].c[i], B[n].c[j], k);
+    const R = Math.hypot(W, H) * 0.86;
+    nen.forEach((e, n) => { if (!n) return; const v = n <= i ? 1 : n === j ? k : 0; e.style.visibility = v ? '' : 'hidden'; e.style.setProperty('--r', v * R + 'px'); e.style.setProperty('--cx', 50 + m[n][0] * u / W * 100 + '%'); });
+    canh[0].style.transform = `translateY(${-(i ? 1 : k) * H * 0.5}px)`;
+    if (gan !== hien) {
+      if (hien >= 0) keu('vut'); hien = gan;
+      canh.forEach((e, n) => e.classList.toggle('dang', n === gan)); cham.forEach((e, n) => { e.classList.toggle('dang', n === gan); n === gan ? e.setAttribute('aria-current', 'true') : e.removeAttribute('aria-current'); });
+      noi.forEach((e) => e.classList.toggle('dang', +e.dataset.c === gan)); ghim.classList.toggle('toi', !gan);
+    }
+    if (PHIM[gan] !== trc) { trc = PHIM[gan]; phim.forEach((v, n) => { v.classList.toggle('dang', n === trc); if (n !== trc) v.pause(); }); const v = phim[trc]; if (!v.src) v.src = v.dataset.src; v.playbackRate = v.defaultPlaybackRate = 1.25; if (v.currentTime) v.currentTime = 0; if (!it) v.play().catch(() => {}); }
+    if (Math.abs(tx - mx) + Math.abs(ty - my) > 0.004) goi();
+  }
+  const goi = () => { cho ||= requestAnimationFrame(ve); };
+  const do_ = () => { W = innerWidth; H = ghim.offsetHeight; B = W > 860 ? RONG : HEP; for (const n in THU) THU[n].style.setProperty('--h', B[n].h * H / 100 + 'px'); goi(); };
+  /* Mỗi lần lăn chuột, vuốt hay bấm phím đi đúng một cảnh, chuyển cảnh chạy trọn vẹn rồi mới nhận lần tiếp theo. */
+  const day = () => san.offsetTop + san.offsetHeight, moc = (n) => n > N ? day() : san.offsetTop + tong() * n / N;
+  let chay = 0, xongLuc = 0, huong = 1;
+  const luot = (y, ms) => {
+    const a = scrollY, d = y - a; if (Math.abs(d) < 1) return;
+    if (it) { scrollTo({ top: y, behavior: 'instant' }); return; }
+    cancelAnimationFrame(chay); const t0 = performance.now();
+    const buoc = (t) => { const x = kep((t - t0) / ms), e = x < 0.5 ? 8 * x ** 4 : 1 - (-2 * x + 2) ** 4 / 2; scrollTo({ top: a + d * e, behavior: 'instant' }); if (x < 1) chay = requestAnimationFrame(buoc); else { chay = 0; xongLuc = performance.now(); } };
+    chay = requestAnimationFrame(buoc);
+  };
+  const canhNay = () => (scrollY - san.offsetTop) / tong() * N, toiCanh = (n) => luot(moc(n), 1100);
+  const trongSan = (h) => h > 0 ? scrollY < day() - 2 : scrollY > 2 && scrollY <= day() + 2;
+  const sang = (h) => { const c = canhNay(), n = h > 0 ? Math.floor(c + 0.02) + 1 : Math.ceil(c - 0.02) - 1; luot(moc(kep(scrollY >= day() - 2 && h < 0 ? N : n, 0, N + 1)), 1100); };
+  if (!it) {
+    let lanCuoi = 0, manh = 0;
+    addEventListener('wheel', (e) => {
+      if (e.ctrlKey || !e.deltaY) return;
+      const h = Math.sign(e.deltaY), m = Math.abs(e.deltaY) * (e.deltaMode ? 32 : 1), t = performance.now(), cach = t - lanCuoi, truoc = manh; lanCuoi = t; manh = m;
+      if (!chay && !trongSan(h)) return;
+      e.preventDefault(); if (chay) return;
+      // Đà trượt của touchpad giảm dần nên bị bỏ qua, chỉ nhận cú lăn mới.
+      if (cach > 160 || m > truoc * 1.3 || (m >= 40 && m >= truoc && t - xongLuc > 250)) sang(h);
+    }, { passive: false });
+    let y0 = null, x0 = 0, giu = false;
+    addEventListener('touchstart', (e) => { y0 = e.touches.length === 1 ? e.touches[0].clientY : null; x0 = e.touches[0].clientX; giu = false; }, { passive: true });
+    addEventListener('touchmove', (e) => {
+      if (y0 === null) return; const d = y0 - e.touches[0].clientY;
+      if (chay || giu) { if (e.cancelable) e.preventDefault(); return; }
+      if (!d || Math.abs(d) < Math.abs(x0 - e.touches[0].clientX) || !trongSan(Math.sign(d)) || !e.cancelable) return;
+      e.preventDefault(); if (Math.abs(d) > 28) { giu = true; sang(Math.sign(d)); }
+    }, { passive: false });
+    addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input') || (e.key === ' ' && e.target.closest?.('button,a'))) return;
+      const h = e.key === 'ArrowDown' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey) ? 1 : e.key === 'ArrowUp' || e.key === 'PageUp' || (e.key === ' ' && e.shiftKey) ? -1 : 0;
+      if (h && (chay || trongSan(h))) { e.preventDefault(); if (!chay) sang(h); }
     });
+    // Kéo thanh cuộn dừng giữa chừng thì tự về cảnh gần nhất.
+    let yCu = 0, hen = 0; const ve1 = () => { if (chay || scrollY >= day() - 2 || scrollY < 2) return; const c = canhNay(), n = c > N ? (huong > 0 ? N + 1 : N) : Math.round(c); if (Math.abs(moc(n) - scrollY) > 2) luot(moc(n), 700); };
+    addEventListener('scroll', () => { if (scrollY !== yCu) huong = scrollY > yCu ? 1 : -1; yCu = scrollY; clearTimeout(hen); hen = setTimeout(ve1, 170); }, { passive: true });
+  }
+  $$('a[href^="#canh"],.cham a').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); toiCanh(+a.hash.slice(5) || 0); }));
+  addEventListener('scroll', goi, { passive: true }); addEventListener('resize', do_);
+  if (!it && matchMedia('(hover:hover)').matches) ghim.addEventListener('pointermove', (e) => { tx = e.clientX / W * 2 - 1; ty = e.clientY / H * 2 - 1; goi(); });
+  for (const n in THU) THU[n].onclick = () => { THU[n].classList.remove('nhay-len'); void THU[n].offsetWidth; THU[n].classList.add('nhay-len'); keu('bup'); };
+  for (const n in THU) THU[n].addEventListener('animationend', () => THU[n].classList.remove('nhay-len'));
+  do_(); ve();
+  document.documentElement.classList.add('san-sang');
+  // Màn mở đầu: từng bạn bật lên từ dưới, điện thoại xoay vào giữa.
+  if (!it && scrollY < 80) {
+    const nay = 'cubic-bezier(.2,1.5,.4,1)';
+    ['tam', 'capy', 'duck', 'cat', 'frog'].forEach((n, i) => THU[n].firstElementChild.animate([{ transform: 'translateY(130%) rotate(-14deg)' }, { transform: 'none' }], { duration: 760, delay: 380 + i * 110, easing: nay, fill: 'backwards' }));
+    may.animate([{ transform: 'translateY(120%) rotateY(-300deg)' }, { transform: 'none' }], { duration: 1300, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
+    canh[0].animate([{ opacity: 0, translate: '0 -40px' }, { opacity: 1, translate: '0 0' }], { duration: 700, easing: nay, fill: 'backwards' });
+  }
 
-    document.querySelectorAll('[data-link="figma-file"]').forEach(el => {
-      el.href = (PROJECT_LINKS.figmaFileUrl || PROJECT_LINKS.figmaUrl).trim();
+  /* ---------- hiện dần khi cuộn tới, pháo giấy ở cuối trang ---------- */
+  const xem = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('thay'); xem.unobserve(e.target); } }), { threshold: 0.2 });
+  $$('.hien').forEach((e) => xem.observe(e));
+  const phao = () => { if (it) return; for (let i = 0; i < 70; i++) { const g = document.createElement('i'), x = innerWidth * (0.5 + (Math.random() - 0.5) * 0.3), y = innerHeight * 0.75; g.className = 'giay-mau'; g.style.background = ['#F4C55C', '#C9B3EA', '#A5D3B8', '#F2966A', '#fff'][i % 5]; document.body.append(g); g.animate([{ transform: `translate(${x}px,${y}px)` }, { transform: `translate(${x + (Math.random() - 0.5) * innerWidth * 0.8}px,${y - innerHeight * (0.3 + Math.random() * 0.45)}px) rotate(${Math.random() * 500}deg)`, offset: 0.45, easing: 'ease-in' }, { transform: `translate(${x + (Math.random() - 0.5) * innerWidth}px,${innerHeight + 40}px) rotate(${Math.random() * 1100}deg)` }], { duration: 2000 + Math.random() * 1100, easing: 'cubic-bezier(.1,.7,.4,1)' }).onfinish = () => g.remove(); } };
+  const cuoi = new IntersectionObserver((es) => { if (es[0].isIntersecting) { cuoi.disconnect(); phao(); keu('vui'); } }, { threshold: 0.5 }); cuoi.observe($('#doan'));
+
+  /* ---------- chia thử: cùng quy tắc với splitEqually trong packages/shared ---------- */
+  const BAN = [[{ vi: 'Capy', en: 'Capy' }, 'capy', '#F2966A', 0], [{ vi: 'Vịt', en: 'Duck' }, 'duck', '#fff', 1], [{ vi: 'Mèo', en: 'Cat' }, 'cat', '#F4C55C', 1], [{ vi: 'Ếch', en: 'Frog' }, 'frog', '#A5D3B8', 0]];
+  const dong = (n) => n.toLocaleString('vi-VN') + 'đ', the = (t, chu = '') => Object.assign(document.createElement(t), { textContent: chu }), anh = (k) => Object.assign(new Image(), { src: `assets/${k}-mat.webp`, alt: '' });
+  BAN.forEach(([ten, k, mau, on], i) => { const l = the('label'), o = Object.assign(the('input'), { type: 'checkbox', id: 'ban' + i, defaultChecked: !!on }), v = the('i'); v.style.setProperty('--m', mau); v.append(anh(k)); l.append(o, v, the('span', ten.vi)); $('#an').append(l); });
+  const chia = (t, n) => Array.from({ length: n }, (_, i) => Math.floor(t / n) + (i < t % n ? 1 : 0)), so = () => Number($('#tien').value.replace(/\D/g, '').slice(0, 9));
+  let henIn;
+  function tinh(inRa = true) {
+    const t = so(), nhom = [[{ vi: KHAC.vi.ban, en: KHAC.en.ban }, 'tam'], ...BAN.filter((_, i) => $('#ban' + i).checked)], p = chia(t, nhom.length);
+    $('#phan').replaceChildren(...nhom.map(([ten, k], i) => { const li = the('li'); li.append(k === 'tam' ? Object.assign(anh(k), { src: 'assets/tam.webp' }) : anh(k), ten[ngu], the('b', dong(p[i]))); return li; }));
+    $('#ket').replaceChildren(KHAC[ngu][nhom.length > 1 ? 'lai' : 'mot'], the('b', dong(t - p[0])));
+    if (inRa) { clearTimeout(henIn); henIn = setTimeout(() => { const g = $('#giay'); g.classList.remove('in'); void g.offsetWidth; g.classList.add('in'); keu('in'); }, 160); }
+  }
+  $('#tien').addEventListener('input', () => { const n = so(), o = $('#tien'); o.value = n ? dong(n) : ''; if (n) o.setSelectionRange(o.value.length - 1, o.value.length - 1); tinh(); });
+  $$('[data-them]').forEach((b) => (b.onclick = () => { $('#tien').value = dong(kep(so() + +b.dataset.them, 10000, 999999999)); keu('bup'); tinh(); }));
+  $('#an').addEventListener('change', () => { keu('bup'); tinh(); });
+
+  /* ---------- gỡ rối: rút gọn nợ cùng quy tắc với simplifyDebts của máy chủ ---------- */
+  const NG = [[{ vi: 'Bạn', en: 'You' }, 'tam', '#7E57B8'], [{ vi: 'Capy', en: 'Capy' }, 'capy', '#9A5B33'], [{ vi: 'Vịt', en: 'Duck' }, 'duck', '#E0506A'], [{ vi: 'Mèo', en: 'Cat' }, 'cat', '#E07F1F'], [{ vi: 'Ếch', en: 'Frog' }, 'frog', '#2F7D3C']];
+  const sanDay = $('#san-day'), svg = sanDay.firstElementChild, ngau = (a, b) => a + Math.random() * (b - a);
+  const nguoi = NG.map(([, k], i) => { const e = the('div'), v = the('i'); e.className = 'ban'; v.append(Object.assign(anh(k), k === 'tam' ? { src: 'assets/tam.webp' } : {})); e.append(v, the('span')); sanDay.append(e); return { e, i, x: 0, y: 0, fx: 0, fy: 0, vx: 0, vy: 0, keo: false }; });
+  const rutGon = (no) => {
+    const du = NG.map(() => 0); no.forEach(([a, b, t]) => { du[a] -= t; du[b] += t; });
+    const xep = (p, q) => q[1] - p[1] || p[0] - q[0], chu = du.map((v, i) => [i, v]).filter((v) => v[1] > 0).sort(xep), con = du.map((v, i) => [i, -v]).filter((v) => v[1] > 0).sort(xep), ra = [];
+    while (chu.length && con.length) { const t = Math.min(chu[0][1], con[0][1]); ra.push([con[0][0], chu[0][0], t]); chu[0][1] -= t; con[0][1] -= t; if (!chu[0][1]) chu.shift(); if (!con[0][1]) con.shift(); chu.sort(xep); con.sort(xep); }
+    return ra;
+  };
+  const DAU = [[1, 0, 60000], [2, 0, 90000], [0, 3, 40000], [3, 2, 30000], [4, 1, 60000], [4, 3, 50000], [2, 4, 50000], [1, 3, 40000]];
+  const noMoi = () => { for (;;) { const cap = []; for (let a = 0; a < 5; a++) for (let b = a + 1; b < 5; b++) cap.push(Math.random() < 0.5 ? [a, b] : [b, a]); cap.sort(() => Math.random() - 0.5); const no = cap.slice(0, 7 + Math.floor(Math.random() * 3)).map(([a, b]) => [a, b, Math.round(ngau(2, 14)) * 10000]), kq = rutGon(no); if ((kq.length === 3 || kq.length === 4) && kq.every((k) => k[2] >= 20000)) return no; } };
+  const NS = 'http://www.w3.org/2000/svg', taoP = (a) => { const p = document.createElementNS(NS, a.r ? 'circle' : 'path'); for (const k in a) p.setAttribute(k, a[k]); svg.append(p); return p; };
+  let no = DAU, kq = rutGon(no), daGo = false, day9 = [], dongHo = 0, chayDay = 0, thay = false, dW = 1, dH = 1;
+  const taoDay = () => {
+    svg.replaceChildren(); sanDay.querySelectorAll('.gia').forEach((e) => e.remove());
+    day9 = no.map(([a, b, t]) => { const mau = NG[a][2], g = the('div'); g.className = 'gia'; sanDay.append(g);
+      return { a, b, t, song: 1, ngan: 1, vien: taoP({ stroke: '#16241F', 'stroke-width': 15 }), ruot: taoP({ stroke: mau, 'stroke-width': 8 }), g, p: [0, 0, 0, 0, 0, 0, 0, 0], v: [0, 0, 0, 0, 0, 0, 0, 0], l: [ngau(-0.42, 0.42), ngau(-0.62, 0.62), ngau(-0.42, 0.42), ngau(-0.62, 0.62)], pha: ngau(0, 6) }; });
+    day9.forEach((d) => { d.mui = taoP({ stroke: '#16241F', 'stroke-width': 5, fill: NG[d.a][2] }); d.mui.style.fill = NG[d.a][2]; d.xu = taoP({ r: 10, fill: '#F4C55C', stroke: '#16241F', 'stroke-width': 4 }); });
+  };
+  const dichDay = (d) => { // 4 điểm của đường cong: hai đầu dây và hai điểm uốn
+    const A = nguoi[d.a], B = nguoi[d.b], dx = B.x - A.x, dy = B.y - A.y;
+    if (daGo) { const l = Math.hypot(dx, dy) || 1, c = Math.min(60, l * 0.14), nx = -dy / l * c, ny = dx / l * c; return [A.x, A.y, A.x + dx / 3 + nx, A.y + dy / 3 + ny, A.x + dx * 2 / 3 + nx, A.y + dy * 2 / 3 + ny, B.x, B.y]; }
+    const s = Math.sin(dongHo * 1.3 + d.pha) * 9; return [A.x, A.y, A.x + dx * 0.2 + d.l[0] * dW, kep(A.y + dy * 0.2 + d.l[1] * dH, 0, dH) + s, A.x + dx * 0.8 + d.l[2] * dW, kep(A.y + dy * 0.8 + d.l[3] * dH, 0, dH) - s, B.x, B.y];
+  };
+  const diem = (p, t) => { const u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, e = t * t * t; return [a * p[0] + b * p[2] + c * p[4] + e * p[6], a * p[1] + b * p[3] + c * p[5] + e * p[7]]; };
+  const veDay = (dt) => {
+    dongHo += dt; const R = nguoi[0].e.offsetWidth / 2;
+    nguoi.forEach((n) => { if (!n.keo) { const tx = n.fx * dW, ty = n.fy * dH + (it ? 0 : Math.sin(dongHo * 1.1 + n.i * 1.7) * 6); if (it || !dt) { n.x = tx; n.y = ty; } else { n.vx += ((tx - n.x) * 60 - n.vx * 8) * dt; n.vy += ((ty - n.y) * 60 - n.vy * 8) * dt; n.x += n.vx * dt; n.y += n.vy * dt; } } n.e.style.transform = `translate(${n.x}px,${n.y}px)`; });
+    day9.forEach((d) => {
+      const dich = dichDay(d); for (let i = 0; i < 8; i++) { if (it || !dt) d.p[i] = dich[i]; else if (!daGo && (i < 2 || i > 5)) { d.p[i] = dich[i]; d.v[i] = 0; } else { d.v[i] += ((dich[i] - d.p[i]) * 95 - d.v[i] * 8.5) * dt; d.p[i] += d.v[i] * dt; } }
+      d.ngan += ((d.song ? 1 : 0) - d.ngan) * (it || !dt ? 1 : Math.min(1, dt * 9));
+      const an = d.ngan < 0.03; [d.vien, d.ruot].forEach((e) => (e.style.display = an ? 'none' : ''));
+      const A = d.p, dau = []; let t1 = d.ngan; if (d.song) while (t1 > 0.5) { const q = diem(A, t1); if (Math.hypot(q[0] - A[6], q[1] - A[7]) > R + (daGo ? 24 : 0)) break; t1 -= 0.01; }
+      for (let i = 0; i <= 26; i++) dau.push(diem(A, t1 * i / 26)); const m = 'M' + dau.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L'); d.vien.setAttribute('d', m); d.ruot.setAttribute('d', m);
+      const roi = daGo && d.song; d.mui.style.display = d.xu.style.display = roi ? '' : 'none'; d.g.classList.toggle('hien-gia', roi && dongHo - moc9 > 0.55);
+      if (roi) { const q = dau[26], q0 = dau[24], g = Math.atan2(q[1] - q0[1], q[0] - q0[0]), c = Math.cos(g), s = Math.sin(g), z = (x, y) => (q[0] + x * c - y * s).toFixed(1) + ' ' + (q[1] + x * s + y * c).toFixed(1); d.mui.setAttribute('d', `M${z(17, 0)}L${z(-7, 15)}L${z(-7, -15)}Z`);
+        const x = diem(A, t1 * ((dongHo * 0.42 + d.pha) % 1)); d.xu.setAttribute('cx', x[0]); d.xu.setAttribute('cy', x[1]); const y = diem(A, 0.5); d.g.style.transform = `translate(${y[0]}px,${y[1]}px) translate(-50%,-50%)`; }
     });
+  };
+  let moc9 = 0, truoc9 = 0;
+  const lap = (t) => { veDay(Math.min(0.032, (t - truoc9) / 1000 || 0.016)); truoc9 = t; chayDay = thay ? requestAnimationFrame(lap) : 0; };
+  const chuGo = () => {
+    const en = ngu === 'en', n = daGo ? kq.length : no.length;
+    $('#dem').replaceChildren(the('b', n), en ? (daGo ? 'transfers' : 'debts') : daGo ? 'lần chuyển' : 'món nợ'); $('#go').textContent = en ? (daGo ? 'Tangle again' : 'Untangle') : daGo ? 'Rối lại' : 'Gỡ rối';
+    nguoi.forEach((p, i) => (p.e.lastElementChild.textContent = NG[i][0][ngu])); day9.forEach((d) => (d.g.textContent = dong(d.t)));
+    $('#ke').textContent = daGo ? kq.map(([a, b, t]) => `${NG[a][0][ngu]} ${en ? 'pays' : 'trả'} ${NG[b][0][ngu]} ${dong(t)}`).join('. ') : '';
+  };
+  const doDay = () => { dW = sanDay.clientWidth; dH = sanDay.clientHeight; const H9 = W <= 860, C = H9 ? [[0.5, 0.12], [0.13, 0.42], [0.87, 0.42], [0.24, 0.84], [0.76, 0.84]] : [[0.5, 0.13], [0.09, 0.4], [0.91, 0.4], [0.26, 0.84], [0.74, 0.84]]; nguoi.forEach((n, i) => { [n.fx, n.fy] = C[i]; }); veDay(0); };
+  $('#go').onclick = () => {
+    if (!daGo) { // giữ lại đúng số dây cần, mỗi dây chuyển hai đầu sang cặp mới, dây thừa rút về
+      const dung = new Set(); kq.forEach(([a, b, t]) => { const con = day9.filter((d) => !dung.has(d)), d = con.find((d) => d.a === a && d.b === b) || con.find((d) => d.a === a) || con[0]; dung.add(d); d.moi = [a, b, t]; });
+      day9.forEach((d) => { if (dung.has(d)) { [d.a, d.b, d.t] = d.moi; d.ruot.setAttribute('stroke', NG[d.a][2]); d.mui.style.fill = NG[d.a][2]; } else d.song = 0; }); daGo = true; moc9 = dongHo; keu('vut'); setTimeout(() => keu('vui'), 420);
+      if (!it) nguoi.forEach((n, i) => n.e.firstElementChild.animate([{ transform: 'none' }, { transform: 'scale(1.12,.86)', offset: 0.2 }, { transform: 'translateY(-26px) scale(.95,1.07)', offset: 0.5 }, { transform: 'none' }], { duration: 620, delay: 380 + i * 70, easing: 'ease-out' }));
+      else dongHo += 1;
+    } else { daGo = false; no = noMoi(); kq = rutGon(no); taoDay(); day9.forEach((d) => { const q = dichDay(d); d.p = q.map((v, i) => (i % 2 ? (q[1] + q[7]) / 2 : (q[0] + q[6]) / 2)); }); keu('bup'); }
+    chuGo(); if (it) veDay(0);
+  };
+  nguoi.forEach((n) => {
+    n.e.addEventListener('pointerdown', (e) => { n.e.setPointerCapture(e.pointerId); n.keo = true; n.vx = n.vy = 0; keu('bup'); e.preventDefault(); });
+    n.e.addEventListener('pointermove', (e) => { if (!n.keo) return; const r = sanDay.getBoundingClientRect(); n.x = kep(e.clientX - r.left, 0, dW); n.y = kep(e.clientY - r.top, 0, dH); if (it) veDay(0); });
+    ['pointerup', 'pointercancel'].forEach((k) => n.e.addEventListener(k, () => { n.keo = false; if (it) veDay(0); }));
+  });
+  taoDay(); doDay(); chuGo(); addEventListener('resize', doDay);
+  if (!it) new IntersectionObserver((es) => { thay = es[0].isIntersecting; if (thay && !chayDay) { truoc9 = performance.now(); chayDay = requestAnimationFrame(lap); } }).observe(sanDay);
 
-    const behanceUrl = (PROJECT_LINKS.behanceUrl || "").trim();
-    if (behanceUrl) {
-      document.querySelectorAll('[data-link="behance"]').forEach(el => {
-        el.href = behanceUrl;
-      });
-    } else {
-      document.querySelectorAll('[data-behance-block]').forEach(el => {
-        el.style.display = "none";
-      });
-      const ctaGrid = document.getElementById("cta-grid");
-      if (ctaGrid) {
-        ctaGrid.classList.remove("md:grid-cols-2");
-        ctaGrid.classList.add("md:max-w-2xl", "md:mx-auto");
-      }
-    }
-
-    function showToast(msg) {
-      const toast = document.getElementById('link-toast');
-      document.getElementById('link-toast-msg').textContent = msg;
-      toast.classList.remove('hidden');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 4000);
-    }
-
-    // -------------------------------------------------------------
-    // 2. Chuyển tab phần Vấn đề (hỗ trợ bàn phím + aria)
-    // -------------------------------------------------------------
-    const tabButtons = Array.from(document.querySelectorAll('.prob-tab'));
-    const tabPanels = Array.from(document.querySelectorAll('.prob-panel'));
-
-    function switchProblemTab(index) {
-      tabButtons.forEach((btn, i) => {
-        const selected = i === index;
-        btn.setAttribute('aria-selected', String(selected));
-        btn.tabIndex = selected ? 0 : -1;
-        btn.classList.toggle('bg-keepay-ink', selected);
-        btn.classList.toggle('text-white', selected);
-        btn.classList.toggle('bg-keepay-groove', !selected);
-        btn.classList.toggle('text-keepay-sub', !selected);
-      });
-
-      tabPanels.forEach((panel, i) => {
-        panel.classList.toggle('hidden', i !== index);
-      });
-    }
-
-    tabButtons.forEach((btn, i) => {
-      btn.addEventListener('keydown', (event) => {
-        const handled = ['ArrowRight', 'ArrowLeft', 'Home', 'End'];
-        if (!handled.includes(event.key)) return;
-        event.preventDefault();
-        let next = i;
-        if (event.key === 'ArrowRight') next = (i + 1) % tabButtons.length;
-        if (event.key === 'ArrowLeft') next = (i - 1 + tabButtons.length) % tabButtons.length;
-        if (event.key === 'Home') next = 0;
-        if (event.key === 'End') next = tabButtons.length - 1;
-        switchProblemTab(next);
-        tabButtons[next].focus();
-      });
-    });
-
-    // -------------------------------------------------------------
-    // 3. Cuộn ngang Thư viện màn hình
-    // -------------------------------------------------------------
-    function scrollGallery(direction) {
-      const track = document.getElementById('gallery-track');
-      if (!track) return;
-      const firstCard = track.querySelector(':scope > *');
-      const gap = 24;
-      const step = (firstCard ? firstCard.getBoundingClientRect().width : 240) + gap;
-      track.scrollBy({ left: direction * step, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
-    }
-
-    function updateGalleryButtons() {
-      const track = document.getElementById('gallery-track');
-      const prev = document.getElementById('gallery-prev');
-      const next = document.getElementById('gallery-next');
-      if (!track || !prev || !next) return;
-      const maxScroll = track.scrollWidth - track.clientWidth - 2;
-      prev.disabled = track.scrollLeft <= 1;
-      next.disabled = track.scrollLeft >= maxScroll;
-    }
-
-    (function initGallery() {
-      const track = document.getElementById('gallery-track');
-      if (!track) return;
-      track.addEventListener('scroll', () => window.requestAnimationFrame(updateGalleryButtons), { passive: true });
-      window.addEventListener('resize', updateGalleryButtons);
-      track.addEventListener('keydown', (event) => {
-        if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
-        event.preventDefault();
-        scrollGallery(event.key === 'ArrowRight' ? 1 : -1);
-      });
-      updateGalleryButtons();
-    })();
-  </script>
+  const doi = (moi, luu) => { doiNgu(moi, luu); $$('#an label>span').forEach((e, i) => (e.textContent = BAN[i][0][moi])); tinh(false); chuGo(); };
+  $('#ngon-ngu').onclick = () => { keu('bup'); doi(ngu === 'vi' ? 'en' : 'vi'); };
+  let luuCu = new URLSearchParams(location.search).get('lang'); try { luuCu ??= localStorage.getItem('keepay-ngon-ngu'); } catch {}
+  luuCu === 'en' ? doi('en', false) : tinh(false);
+  const mayIn = new IntersectionObserver((es) => { if (es[0].isIntersecting) { mayIn.disconnect(); tinh(); } }, { threshold: 0.4 }); mayIn.observe($('.may-in'));
+}
+</script>
 </body>
 </html>
