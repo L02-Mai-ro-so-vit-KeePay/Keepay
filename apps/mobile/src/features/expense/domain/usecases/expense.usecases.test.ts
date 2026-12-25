@@ -6,6 +6,7 @@ import {
   DeleteExpenseUseCase,
   GetExpenseUseCase,
   ListExpensesUseCase,
+  peopleIn,
   UpdateExpenseUseCase,
   UploadBillUseCase,
 } from './expense.usecases';
@@ -182,4 +183,11 @@ it('xem, xoá, tải ảnh: đúng nhóm, đúng khoản chi', async () => {
   expect(fns.remove).toHaveBeenCalledWith('g1', 'e1');
   expect(await new UploadBillUseCase(repo).execute('file:///bill.jpg')).toBe('https://anh');
   expect(fns.uploadBill).toHaveBeenCalledWith('file:///bill.jpg');
+});
+
+it('peopleIn: không đếm người có phần bằng 0', () => {
+  const none = { userId: 'b', amount: 0, percent: 0 };
+  expect(peopleIn({ type: 'equal', userIds: ['a', 'b'] })).toBe(2);
+  expect(peopleIn({ type: 'custom', splits: [{ userId: 'a', amount: 100 }, none] })).toBe(1);
+  expect(peopleIn({ type: 'percent', parts: [{ userId: 'a', percent: 100 }, none] })).toBe(1);
 });

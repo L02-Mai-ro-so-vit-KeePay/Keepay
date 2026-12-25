@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { toErrorMessage } from '@/core/error/errorMessage';
+import { isUnexpected, toErrorMessage } from '@/core/error/errorMessage';
+import { reportError } from '@/core/metrics/metrics';
 import { showToast } from '../components/Toast';
 
 /**
@@ -18,6 +19,7 @@ export function useAsyncAction({ toast = false } = {}) {
         setError(null);
         return result;
       } catch (e) {
+        if (isUnexpected(e)) reportError(e);
         const message = toErrorMessage(e);
         setError(message);
         if (toast) showToast(message, 'error');

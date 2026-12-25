@@ -3,6 +3,8 @@ import * as Linking from 'expo-linking';
 import { useEffect, useRef, useState } from 'react';
 import { BANK_RETURN_URL } from '@/core/config/env';
 import { container } from '@/core/di/container';
+import { yesNo } from '@/core/metrics/events';
+import { track } from '@/core/metrics/metrics';
 import { BankLogo } from '@/shared/bank/BankLogo';
 import { BankPickerSheet } from '@/shared/bank/BankPickerSheet';
 import { Button } from '@/shared/components/Button';
@@ -53,6 +55,7 @@ export function OpenBankCard({ qr, saveQrImage, onLeave }: Props) {
       }
       onLeave();
       await Linking.openURL(bankAppLink(target, qr, BANK_RETURN_URL));
+      track('bank_opened', { autofill: yesNo(canAutofill(target, qr)) });
     });
 
   const pick = (picked: string) => {
