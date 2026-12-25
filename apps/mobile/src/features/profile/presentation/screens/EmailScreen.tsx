@@ -54,14 +54,7 @@ export function EmailScreen({ first = false }: Props) {
       footer={
         <>
           {sent ? (
-            <>
-              <Button title="Xác nhận" loading={act.loading} onPress={() => void confirm()} />
-              <Button
-                variant="ghost"
-                title="Sửa email hoặc gửi lại mã"
-                onPress={() => setSent(false)}
-              />
-            </>
+            <Button title="Xác nhận" loading={act.loading} onPress={() => void confirm()} />
           ) : (
             <Button title="Gửi mã xác nhận" loading={act.loading} onPress={() => void send()} />
           )}
@@ -101,6 +94,14 @@ export function EmailScreen({ first = false }: Props) {
         </>
       )}
       <ErrorText message={act.error} />
+      {sent ? (
+        <Button
+          compact
+          variant="ghost"
+          title="Sửa email hoặc gửi lại mã"
+          onPress={() => setSent(false)}
+        />
+      ) : null}
     </Screen>
   );
 }

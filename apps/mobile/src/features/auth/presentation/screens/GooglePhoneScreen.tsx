@@ -4,6 +4,7 @@ import { useAppDispatch, useAppSelector } from '@/core/store/hooks';
 import { Button } from '@/shared/components/Button';
 import { ErrorText, Screen } from '@/shared/components/Screen';
 import { TextField } from '@/shared/components/TextField';
+import { useKeyboardVisible } from '@/shared/hooks/useKeyboardVisible';
 import { googleRegister } from '../../store/authSlice';
 import { AuthHeader } from '../components/AuthHeader';
 import { LegalNote } from '../components/LegalNote';
@@ -17,6 +18,8 @@ export function GooglePhoneScreen() {
   const signedIn = useAppSelector((s) => !!s.auth.user);
   const form = useAuthForm(['displayName', 'phone']);
   const [displayName, setDisplayName] = useState(signUp?.displayName ?? '');
+  // Đang gõ thì chỉ giữ nút chính, nhường chỗ cho ô nhập.
+  const typing = useKeyboardVisible();
   const [phone, setPhone] = useState('');
   // Tạo xong thì AuthGate chuyển về trang chủ, đừng giành quyền điều hướng.
   if (!signUp) return signedIn ? null : <Redirect href="/login" />;
@@ -28,11 +31,13 @@ export function GooglePhoneScreen() {
       footer={
         <>
           <Button title="Hoàn tất" loading={form.submitting} onPress={submit} />
-          <Button
-            title="Quay lại đăng nhập"
-            variant="ghost"
-            onPress={() => router.replace('/login')}
-          />
+          {typing ? null : (
+            <Button
+              title="Quay lại đăng nhập"
+              variant="ghost"
+              onPress={() => router.replace('/login')}
+            />
+          )}
         </>
       }
     >

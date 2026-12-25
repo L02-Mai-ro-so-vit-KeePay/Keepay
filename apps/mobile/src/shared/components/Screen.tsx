@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { OFFLINE_MESSAGE } from '@/core/error/errorMessage';
 import { useRetryWhileOffline } from '../hooks/useRetryWhileOffline';
+import { useRevealInput } from '../hooks/useRevealInput';
 import { colors, space, themed } from '../theme';
 import { Banner } from './Banner';
 
@@ -38,6 +39,7 @@ export function Screen({
   brand,
 }: Props) {
   const focused = useIsFocused();
+  const reveal = useRevealInput();
   return (
     <SafeAreaView
       style={[styles.root, (brandTop || brand) && styles.brandTop]}
@@ -47,6 +49,7 @@ export function Screen({
       {header}
       <KeyboardAvoidingView behavior="padding" style={styles.fill}>
         <ScrollView
+          {...reveal}
           style={[styles.root, brand && styles.brandTop]}
           contentContainerStyle={[
             styles.content,

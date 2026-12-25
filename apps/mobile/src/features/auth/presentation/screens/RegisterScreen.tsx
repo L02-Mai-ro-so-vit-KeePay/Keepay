@@ -4,6 +4,7 @@ import { useAppDispatch } from '@/core/store/hooks';
 import { Button } from '@/shared/components/Button';
 import { ErrorText, Screen } from '@/shared/components/Screen';
 import { TextField } from '@/shared/components/TextField';
+import { useKeyboardVisible } from '@/shared/hooks/useKeyboardVisible';
 import { register } from '../../store/authSlice';
 import { useAuthForm } from '../useAuthForm';
 import { AuthHeader } from '../components/AuthHeader';
@@ -15,6 +16,8 @@ export function RegisterScreen() {
   const router = useRouter();
   const form = useAuthForm(['displayName', 'phone', 'password']);
   const [displayName, setDisplayName] = useState('');
+  // Đang gõ thì chỉ giữ nút chính, nhường chỗ cho ô nhập.
+  const typing = useKeyboardVisible();
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [hidingPassword, setHidingPassword] = useState(false);
@@ -29,12 +32,16 @@ export function RegisterScreen() {
             disabled={form.locked}
             onPress={() => void dispatch(register({ phone, password, displayName }))}
           />
-          <GoogleButton />
-          <Button
-            title="Đã có tài khoản? Đăng nhập"
-            variant="ghost"
-            onPress={() => router.replace('/login')}
-          />
+          {typing ? null : (
+            <>
+              <GoogleButton />
+              <Button
+                title="Đã có tài khoản? Đăng nhập"
+                variant="ghost"
+                onPress={() => router.replace('/login')}
+              />
+            </>
+          )}
         </>
       }
     >
