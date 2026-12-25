@@ -1,4 +1,4 @@
-import { Tabs, useIsFocused, useRouter } from 'expo-router';
+import { Tabs, useIsFocused } from 'expo-router';
 import { useState } from 'react';
 import { usePushSetup } from '@/core/push/usePushSetup';
 import { GroupPickerSheet } from '@/features/expense/presentation/components/GroupPickerSheet';
@@ -9,6 +9,7 @@ import { BottomNav } from '@/shared/components/BottomNav';
 import { Button } from '@/shared/components/Button';
 import { Sheet } from '@/shared/components/Sheet';
 import { colors } from '@/shared/theme';
+import { useAppRouter } from '@/shared/hooks/useAppRouter';
 
 const icons = {
   index: 'home',
@@ -18,7 +19,7 @@ const icons = {
 } as const;
 
 export default function MainLayout() {
-  const router = useRouter();
+  const router = useAppRouter();
   const [picking, setPicking] = useState(false);
   const push = usePushSetup();
   const unread = useUnread();

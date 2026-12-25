@@ -46,7 +46,7 @@ export class RemoveAvatarUseCase {
 }
 export class StartEmailChangeUseCase {
   constructor(private readonly repo: ProfileRepository) {}
-  async execute(raw: { email: string; password: string }) {
+  async execute(raw: { email: string; password?: string }) {
     await this.repo.startEmailChange(parseOrThrow(changeEmailSchema, raw));
   }
 }

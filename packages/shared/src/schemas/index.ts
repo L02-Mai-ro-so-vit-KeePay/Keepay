@@ -48,6 +48,15 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Nhập mật khẩu'),
 });
 
+/** ID token do Google cấp cho app; máy chủ tự kiểm tra chữ ký và nơi nhận. */
+const googleIdToken = z.string().min(1).max(4096);
+export const googleLoginSchema = z.object({ idToken: googleIdToken });
+export const googleRegisterSchema = z.object({
+  idToken: googleIdToken,
+  phone: phoneSchema,
+  displayName: displayNameSchema,
+});
+
 export const forgotPasswordSchema = z.object({ phone: phoneSchema });
 export const resetPasswordSchema = z.object({
   phone: phoneSchema,
@@ -61,7 +70,11 @@ export const avatarPresetSchema = z.object({
 });
 const currentPassword = z.string().min(1, 'Nhập mật khẩu hiện tại');
 export const changePasswordSchema = z.object({ currentPassword, newPassword: passwordSchema });
-export const changeEmailSchema = z.object({ email: emailSchema, password: currentPassword });
+/** Bỏ trống `password` được ngay sau khi đăng ký, lúc tài khoản chưa có email. */
+export const changeEmailSchema = z.object({
+  email: emailSchema,
+  password: currentPassword.optional(),
+});
 export const confirmEmailSchema = z.object({ code: emailCodeSchema });
 export const deleteAccountSchema = z.object({ password: currentPassword });
 
@@ -115,8 +128,12 @@ export const inviteCodeSchema = z.object({
     .regex(/^[A-Z0-9]{6,12}$/, 'Mã mời không hợp lệ'),
 });
 
-/** Người muốn kết bạn: tìm theo số điện thoại hoặc theo mã mời (QR, link). */
-export const friendTargetSchema = z.union([z.object({ phone: phoneSchema }), inviteCodeSchema]);
+/** Người muốn kết bạn: tìm theo số điện thoại, email đã xác nhận hoặc mã mời (QR, link). */
+export const friendTargetSchema = z.union([
+  z.object({ phone: phoneSchema }),
+  z.object({ email: emailSchema }),
+  inviteCodeSchema,
+]);
 
 /** Link mời dạng keepay://invite/<code>; QR kết bạn mã hoá chính link này. */
 export const INVITE_LINK_PREFIX = 'keepay://invite/';
@@ -179,6 +196,8 @@ export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 export type AvatarPresetInput = z.infer<typeof avatarPresetSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+export type GoogleLoginInput = z.infer<typeof googleLoginSchema>;
+export type GoogleRegisterInput = z.infer<typeof googleRegisterSchema>;
 export type ChangeEmailInput = z.infer<typeof changeEmailSchema>;
 export type ConfirmEmailInput = z.infer<typeof confirmEmailSchema>;
 export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;

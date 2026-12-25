@@ -7,7 +7,7 @@ import type { FriendRepository } from '../repositories/FriendRepository';
 import {
   AcceptFriendRequestUseCase,
   FindByInviteUseCase,
-  FindByPhoneUseCase,
+  FindByContactUseCase,
   GetFriendDebtsUseCase,
   ListFriendRequestsUseCase,
   ListFriendsUseCase,
@@ -24,17 +24,24 @@ const repo = () => {
   return { lookup, sendRequest } as unknown as FriendRepository;
 };
 
-describe('FindByPhoneUseCase', () => {
+describe('FindByContactUseCase', () => {
   it('chuẩn hoá số, chỉ tìm chứ không gửi lời mời', async () => {
     const r = repo();
-    const found = await new FindByPhoneUseCase(r).execute('+84 901 234 567');
+    const found = await new FindByContactUseCase(r).execute('+84 901 234 567');
     expect(found).toEqual({ target: { phone: '0901234567' }, candidate });
     expect(r.lookup).toHaveBeenCalledWith({ phone: '0901234567' });
     expect(r.sendRequest).not.toHaveBeenCalled();
   });
-  it('số sai: AppError, không gọi API', async () => {
+  it('có @ thì tìm theo email', async () => {
     const r = repo();
-    await expect(new FindByPhoneUseCase(r).execute('123')).rejects.toThrow(AppError);
+    const found = await new FindByContactUseCase(r).execute(' An@Example.com ');
+    expect(found.target).toEqual({ email: 'an@example.com' });
+    expect(r.lookup).toHaveBeenCalledWith({ email: 'an@example.com' });
+  });
+  it('số hoặc email sai: AppError, không gọi API', async () => {
+    const r = repo();
+    await expect(new FindByContactUseCase(r).execute('123')).rejects.toThrow(AppError);
+    await expect(new FindByContactUseCase(r).execute('an@')).rejects.toThrow('Email không hợp lệ');
     expect(r.lookup).not.toHaveBeenCalled();
   });
 });

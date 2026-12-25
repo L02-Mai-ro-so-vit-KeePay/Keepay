@@ -1,5 +1,5 @@
 import { Feather } from '@expo/vector-icons';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
@@ -21,13 +21,14 @@ import { TopBar } from '@/shared/components/TopBar';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { colors, radius, space, themed } from '@/shared/theme';
 import { pickPhoto, type PhotoSource } from '@/shared/utils/pickPhoto';
+import { useAppRouter } from '@/shared/hooks/useAppRouter';
 import type { Profile } from '../../domain/entities/Profile';
 
 const AVATAR_WIDTH = 512;
 
-/** Ảnh, tên, email khôi phục, mật khẩu và xoá tài khoản. */
+/** Ảnh, tên, email, mật khẩu và xoá tài khoản. */
 export function AccountScreen() {
-  const router = useRouter();
+  const router = useAppRouter();
   const dispatch = useAppDispatch();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [photoOpen, setPhotoOpen] = useState(false);
@@ -119,8 +120,8 @@ export function AccountScreen() {
                   <Feather name="mail" size={20} color={colors.ink} />
                 </IconTile>
               }
-              title="Email khôi phục"
-              subtitle={profile.email ?? 'Để lấy lại mật khẩu khi quên'}
+              title="Email"
+              subtitle={profile.email ?? 'Chưa xác nhận'}
               trailing={<Chevron />}
               onPress={() => router.push('/account/email')}
             />

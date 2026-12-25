@@ -46,7 +46,8 @@ export const PRIVACY: LegalSection[] = [
     title: 'Dữ liệu KeePay lưu',
     points: [
       'Số điện thoại, tên hiển thị và mật khẩu đã mã hoá một chiều.',
-      'Nếu bạn thêm: ảnh đại diện, email khôi phục, tài khoản ngân hàng nhận tiền.',
+      'Nếu bạn vào bằng Google: tên, email và mã tài khoản Google. KeePay không nhận mật khẩu Google của bạn.',
+      'Nếu bạn thêm: ảnh đại diện, email, tài khoản ngân hàng nhận tiền.',
       'Nhóm, khoản chi, ảnh hoá đơn, các lần trả tiền và danh sách bạn bè.',
       'Mã thiết bị để gửi thông báo, nếu bạn cho phép.',
       'Số liệu sử dụng trên Android: màn đã mở, thao tác đã làm (ví dụ tạo nhóm, chọn cách chia), thời gian dùng, loại máy và lỗi app. Không gồm tên, số điện thoại, số tài khoản, số tiền hay nội dung khoản chi.',
@@ -56,6 +57,7 @@ export const PRIVACY: LegalSection[] = [
   {
     title: 'Ai thấy được',
     points: [
+      'Người biết số điện thoại hoặc email đã xác nhận của bạn tìm được tên và ảnh của bạn để mời kết bạn. KeePay không cho họ xem email.',
       'Bạn bè trên KeePay thấy tên, ảnh và số điện thoại của bạn.',
       'Thành viên cùng nhóm thấy khoản chi, công nợ và tài khoản ngân hàng nhận tiền của bạn.',
       'Khi bạn tạo link xem nợ, ai có link đều xem được số nợ và tài khoản nhận tiền của bạn. Link hết hạn sau 7 ngày và bạn tắt được bất cứ lúc nào.',

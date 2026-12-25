@@ -6,9 +6,11 @@ export interface UserRecord {
   inviteCode: string;
   notificationsEnabled: boolean;
   email: string | null;
+  googleId: string | null;
   avatarUrl: string | null;
   tokenVersion: number;
   deletedAt: Date | null;
+  createdAt: Date;
 }
 export interface BankAccountRecord {
   userId: string;
@@ -23,6 +25,7 @@ export const toPublicUser = ({ id, displayName, avatarUrl }: UserRecord): Public
   displayName,
   avatarUrl,
 });
-export type ProfileChanges = Partial<Pick<UserRecord, 'displayName' | 'email' | 'avatarUrl'>>;
+export type ProfileChanges = Partial<Pick<UserRecord, 'displayName' | 'avatarUrl'>>;
 /** Mã mời do DB sinh, cài đặt thông báo có giá trị mặc định. */
-export type NewUser = Pick<UserRecord, 'phone' | 'passwordHash' | 'displayName'>;
+export type NewUser = Pick<UserRecord, 'phone' | 'passwordHash' | 'displayName'> &
+  Partial<Pick<UserRecord, 'email' | 'googleId'>>;

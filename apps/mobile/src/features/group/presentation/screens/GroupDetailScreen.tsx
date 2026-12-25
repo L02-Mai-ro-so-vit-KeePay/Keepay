@@ -1,5 +1,4 @@
 import { Feather } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
@@ -21,6 +20,7 @@ import { TopBar } from '@/shared/components/TopBar';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { colors, space } from '@/shared/theme';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
+import { useAppRouter } from '@/shared/hooks/useAppRouter';
 import { myBalance } from '../../domain/myBalance';
 import { MyBalanceCard } from '../components/MyBalanceCard';
 import { AddMembersSheet } from '../components/AddMembersSheet';
@@ -39,7 +39,7 @@ const tabs: { value: Tab; label: string }[] = [
 ];
 
 export function GroupDetailScreen({ groupId }: { groupId: string }) {
-  const router = useRouter();
+  const router = useAppRouter();
   const meId = useAppSelector((s) => s.auth.user?.id ?? '');
   const { detail, balances, expenses, loading, error, reload } = useGroupDetail(groupId);
   const [tab, setTab] = useState<Tab>('expenses');

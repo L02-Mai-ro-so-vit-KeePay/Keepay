@@ -1,4 +1,4 @@
-import { parseInviteCode, phoneSchema, type FriendTargetInput } from '@keepay/shared';
+import { emailSchema, parseInviteCode, phoneSchema, type FriendTargetInput } from '@keepay/shared';
 import { AppError } from '@/core/error/AppError';
 import { parseOrThrow } from '@/core/validation/parseOrThrow';
 import type { GroupRepository } from '@/features/group/domain/repositories/GroupRepository';
@@ -14,11 +14,13 @@ export class ListFriendsUseCase {
   }
 }
 
-/** Tìm rồi cho xem là ai; chỉ gửi lời mời khi người dùng bấm. */
-export class FindByPhoneUseCase {
+/** Tìm theo số điện thoại hoặc email rồi cho xem là ai; chỉ gửi lời mời khi người dùng bấm. */
+export class FindByContactUseCase {
   constructor(private readonly repo: FriendRepository) {}
-  async execute(rawPhone: string): Promise<FoundPerson> {
-    const target = { phone: parseOrThrow(phoneSchema, rawPhone) };
+  async execute(raw: string): Promise<FoundPerson> {
+    const target = raw.includes('@')
+      ? { email: parseOrThrow(emailSchema, raw) }
+      : { phone: parseOrThrow(phoneSchema, raw) };
     return { target, candidate: await this.repo.lookup(target) };
   }
 }

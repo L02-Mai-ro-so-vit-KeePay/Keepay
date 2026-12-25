@@ -1,5 +1,5 @@
 import { Feather } from '@expo/vector-icons';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
@@ -23,6 +23,7 @@ import { showToast } from '@/shared/components/Toast';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { colors, space } from '@/shared/theme';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
+import { useAppRouter } from '@/shared/hooks/useAppRouter';
 import type { Friend } from '../../domain/entities/Friend';
 import type { FriendDebt, FriendDebtGroup } from '../../domain/entities/FriendDebt';
 import type { FriendRequests } from '../../domain/entities/FriendRequest';
@@ -50,7 +51,7 @@ function debtCaption(debt: FriendDebt): string {
 
 /** Tab Bạn bè (thiết kế 06): ai đang nợ ai, tìm và lọc nhanh. */
 export function FriendsScreen() {
-  const router = useRouter();
+  const router = useAppRouter();
   const meId = useAppSelector((s) => s.auth.user?.id) ?? '';
   const [friends, setFriends] = useState<Friend[] | null>(null);
   /** null = chưa tải được công nợ: không hiện số để khỏi báo nhầm là hết nợ. */
@@ -118,7 +119,7 @@ export function FriendsScreen() {
         <EmptyState
           mood="nofriend"
           title="Chưa có bạn bè"
-          message="Thêm bằng số điện thoại, mã QR hoặc gửi link mời."
+          message="Thêm bằng số điện thoại, email, mã QR hoặc gửi link mời."
           actionLabel="Thêm bạn"
           onAction={() => setAdding(true)}
         />

@@ -1,5 +1,5 @@
 import { Feather } from '@expo/vector-icons';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useState, type ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { container } from '@/core/di/container';
@@ -14,6 +14,7 @@ import { SkeletonList } from '@/shared/components/Skeleton';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { colors, space } from '@/shared/theme';
 import { timeAgo } from '@/shared/utils/timeAgo';
+import { useAppRouter } from '@/shared/hooks/useAppRouter';
 import type { AppNotification } from '../../domain/entities/AppNotification';
 
 const icons: Record<string, ComponentProps<typeof Feather>['name']> = {
@@ -25,7 +26,7 @@ const icons: Record<string, ComponentProps<typeof Feather>['name']> = {
 
 /** Mọi thông báo đã nhận, kể cả khi tắt push. Thông báo mới có nền vàng và chữ "Mới". */
 export function NotificationsScreen() {
-  const router = useRouter();
+  const router = useAppRouter();
   const [items, setItems] = useState<AppNotification[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const { loading, error, run } = useAsyncAction();

@@ -1,5 +1,5 @@
 import { Feather } from '@expo/vector-icons';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { container } from '@/core/di/container';
 import { AppText } from '@/shared/components/AppText';
@@ -8,10 +8,11 @@ import { Chevron } from '@/shared/components/Chevron';
 import { ListRow } from '@/shared/components/ListRow';
 import { Tam } from '@/shared/components/Tam';
 import { colors } from '@/shared/theme';
+import { useAppRouter } from '@/shared/hooks/useAppRouter';
 
 /** Người mới chưa có nhóm nào: ba việc cần làm, bấm vào là tới đúng màn. */
 export function StarterCard() {
-  const router = useRouter();
+  const router = useAppRouter();
   const [done, setDone] = useState({ friend: false, bank: false });
   useFocusEffect(
     useCallback(() => {

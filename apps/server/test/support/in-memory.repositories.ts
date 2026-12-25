@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import type { BankAccountInput, CreateExpenseInput, SettlementStatus } from '@keepay/shared';
 import { assertNotArchived } from '../../src/prisma/lock-group';
 import type { PageCursor } from '../../src/common/paging/cursor';
@@ -31,6 +31,7 @@ import {
   type EmailCodePurpose,
   type EmailCodeRecord,
 } from '../../src/modules/auth/email-codes.repository';
+import { GoogleVerifier, type GoogleIdentity } from '../../src/modules/auth/google-verifier';
 import { MailSender, type MailMessage } from '../../src/modules/mail/mail-sender';
 import { deletedIdentity } from '../../src/modules/users/deleted-user';
 import { FileStorage, type FileFolder } from '../../src/modules/uploads/file-storage';
@@ -76,19 +77,33 @@ export class InMemoryUsersRepository extends UsersRepository {
     const id = nextId('user');
     const u: UserRecord = {
       id,
+      email: null,
+      googleId: null,
       ...data,
       inviteCode: `INV${String(counter).padStart(5, '0')}`,
       notificationsEnabled: true,
-      email: null,
       avatarUrl: null,
       tokenVersion: 0,
       deletedAt: null,
+      createdAt: new Date(),
     };
     this.users.push(u);
     return u;
   }
   async findByPhone(phone: string) {
     return this.users.find((u) => u.phone === phone) ?? null;
+  }
+  async findByGoogleId(googleId: string) {
+    return this.users.find((u) => u.googleId === googleId) ?? null;
+  }
+  async linkGoogle(userId: string, googleId: string) {
+    Object.assign(
+      this.users.find((x) => x.id === userId)!,
+      { googleId },
+    );
+  }
+  async findByEmail(email: string) {
+    return this.users.find((u) => u.email === email) ?? null;
   }
   async findByInviteCode(code: string) {
     return this.users.find((u) => u.inviteCode === code) ?? null;
@@ -117,6 +132,14 @@ export class InMemoryUsersRepository extends UsersRepository {
       this.users.find((x) => x.id === userId)!,
       data,
     );
+  }
+  async setEmail(userId: string, email: string) {
+    if (this.users.some((u) => u.email === email && u.id !== userId)) return false;
+    Object.assign(
+      this.users.find((x) => x.id === userId)!,
+      { email },
+    );
+    return true;
   }
   async setPassword(userId: string, passwordHash: string) {
     const u = this.users.find((x) => x.id === userId)!;
@@ -446,6 +469,17 @@ export class InMemoryEmailCodesRepository extends EmailCodesRepository {
   async consume({ userId, purpose, codeHash }: EmailCodeRecord) {
     const key = `${userId}|${purpose}`;
     return this.codes.get(key)?.codeHash === codeHash && this.codes.delete(key);
+  }
+}
+
+/** ID token giả: test đăng ký trước token nào ứng với người nào. */
+@Injectable()
+export class FakeGoogleVerifier extends GoogleVerifier {
+  people = new Map<string, GoogleIdentity>();
+  async verify(idToken: string) {
+    const person = this.people.get(idToken);
+    if (!person) throw new UnauthorizedException();
+    return person;
   }
 }
 

@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   CancelReportSheet,
@@ -21,6 +20,7 @@ import { SectionHeader } from '@/shared/components/SectionHeader';
 import { colors } from '@/shared/theme';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
 import { timeAgo } from '@/shared/utils/timeAgo';
+import { useAppRouter } from '@/shared/hooks/useAppRouter';
 import type { Balances } from '../../domain/entities/Group';
 import { mineFirst } from '../../domain/myBalance';
 
@@ -35,7 +35,7 @@ interface Props {
 
 /** Công nợ đã rút gọn + các lần trả đang chờ người nhận xác nhận. */
 export function DebtsTab({ groupId, groupName, meId, balances, nameOf, onChanged }: Props) {
-  const router = useRouter();
+  const router = useAppRouter();
   const [cancelling, setCancelling] = useState<CancelTarget | null>(null);
   const [remind, setRemind] = useState<ReminderTarget | null>(null);
   const who = (id: string) => (id === meId ? 'Bạn' : nameOf(id));

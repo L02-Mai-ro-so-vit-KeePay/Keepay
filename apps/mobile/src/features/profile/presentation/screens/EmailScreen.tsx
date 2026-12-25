@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { container } from '@/core/di/container';
+import { track } from '@/core/metrics/metrics';
 import { AppText } from '@/shared/components/AppText';
 import { Button } from '@/shared/components/Button';
 import { CodeField } from '@/shared/components/CodeField';
@@ -11,8 +12,13 @@ import { TopBar } from '@/shared/components/TopBar';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { colors } from '@/shared/theme';
 
-/** Thêm hoặc đổi email khôi phục: nhập email và mật khẩu, rồi nhập mã gửi tới email đó. */
-export function RecoveryEmailScreen() {
+interface Props {
+  /** Mở ngay sau khi đăng ký: không hỏi lại mật khẩu và cho để sau. */
+  first?: boolean;
+}
+
+/** Xác nhận hoặc đổi email: nhập email, rồi nhập mã 6 số gửi tới email đó. */
+export function EmailScreen({ first = false }: Props) {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -22,7 +28,9 @@ export function RecoveryEmailScreen() {
 
   const send = async () => {
     const ok = await act.run(() =>
-      container.profile.startEmailChange.execute({ email, password }).then(() => true),
+      container.profile.startEmailChange
+        .execute({ email, password: first ? undefined : password })
+        .then(() => true),
     );
     if (ok) {
       setCode('');
@@ -31,26 +39,33 @@ export function RecoveryEmailScreen() {
   };
   const confirm = async () => {
     if (!(await act.run(() => container.profile.confirmEmail.execute(code)))) return;
-    showToast('Đã lưu email khôi phục');
+    showToast('Đã xác nhận email');
+    router.back();
+  };
+  const later = () => {
+    track('email_skipped');
     router.back();
   };
 
   return (
     <Screen
-      header={<TopBar title="Email khôi phục" />}
+      header={<TopBar title="Xác nhận email" onBack={first ? null : undefined} />}
       footer={
-        sent ? (
-          <>
-            <Button title="Xác nhận" loading={act.loading} onPress={() => void confirm()} />
-            <Button
-              variant="ghost"
-              title="Sửa email hoặc gửi lại mã"
-              onPress={() => setSent(false)}
-            />
-          </>
-        ) : (
-          <Button title="Gửi mã xác nhận" loading={act.loading} onPress={() => void send()} />
-        )
+        <>
+          {sent ? (
+            <>
+              <Button title="Xác nhận" loading={act.loading} onPress={() => void confirm()} />
+              <Button
+                variant="ghost"
+                title="Sửa email hoặc gửi lại mã"
+                onPress={() => setSent(false)}
+              />
+            </>
+          ) : (
+            <Button title="Gửi mã xác nhận" loading={act.loading} onPress={() => void send()} />
+          )}
+          {first ? <Button variant="ghost" title="Để sau" onPress={later} /> : null}
+        </>
       }
     >
       {sent ? (
@@ -64,7 +79,8 @@ export function RecoveryEmailScreen() {
       ) : (
         <>
           <AppText variant="body" color={colors.textSecondary}>
-            KeePay gửi mã tới email này khi bạn quên mật khẩu. Người khác không thấy email của bạn.
+            KeePay gửi mã 6 số tới email này. Email giúp bạn lấy lại mật khẩu và để bạn bè tìm thấy
+            bạn.
           </AppText>
           <TextField
             label="Email"
@@ -75,13 +91,15 @@ export function RecoveryEmailScreen() {
             autoComplete="email"
             autoCorrect={false}
           />
-          <TextField
-            label="Mật khẩu hiện tại"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            autoComplete="current-password"
-          />
+          {first ? null : (
+            <TextField
+              label="Mật khẩu hiện tại"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoComplete="current-password"
+            />
+          )}
         </>
       )}
       <ErrorText message={act.error} />

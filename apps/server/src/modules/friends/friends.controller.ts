@@ -12,7 +12,7 @@ import {
 import { ApiNoContent, ApiResult, RequireAuth, ZodBody } from '../../common/openapi/zod-openapi';
 import { FriendsService } from './friends.service';
 
-/** Chặn việc dò hàng loạt số điện thoại để lấy tên, và gửi lời mời dồn dập. */
+/** Chặn việc dò hàng loạt số điện thoại, email để lấy tên, và gửi lời mời dồn dập. */
 const LookupThrottle = () => Throttle({ default: { ttl: 60_000, limit: 30 } });
 
 @ApiTags('Bạn bè')
@@ -27,11 +27,15 @@ export class FriendsController {
     return this.friends.list(user.id);
   }
 
-  /** Dùng POST để số điện thoại không nằm trong URL và log. */
+  /** Dùng POST để số điện thoại và email không nằm trong URL và log. */
   @LookupThrottle()
   @Post('lookup')
   @HttpCode(200)
-  @ApiResult('Tìm người theo số điện thoại hoặc mã mời', 200, friendCandidateResult)
+  @ApiResult(
+    'Tìm người theo số điện thoại, email đã xác nhận hoặc mã mời',
+    200,
+    friendCandidateResult,
+  )
   lookup(
     @CurrentUser() user: AuthUser,
     @ZodBody(friendTargetSchema, { phone: '0901234567' }) body: FriendTargetInput,

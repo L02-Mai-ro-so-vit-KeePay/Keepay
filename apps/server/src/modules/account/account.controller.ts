@@ -91,7 +91,7 @@ export class AccountController {
   @PasswordThrottle()
   @Post('email')
   @HttpCode(204)
-  @ApiNoContent('Gửi mã xác nhận tới email khôi phục mới')
+  @ApiNoContent('Gửi mã 6 số tới email mới; vừa đăng ký xong thì không cần mật khẩu')
   startEmailChange(
     @CurrentUser() user: AuthUser,
     @ZodBody(changeEmailSchema, { email: 'minhanh@example.com', password: 'matkhau123' })
@@ -102,7 +102,7 @@ export class AccountController {
 
   @Post('email/confirm')
   @HttpCode(200)
-  @ApiResult('Nhập mã để lưu email khôi phục', 200, profileResult)
+  @ApiResult('Nhập mã để xác nhận email', 200, profileResult)
   confirmEmail(
     @CurrentUser() user: AuthUser,
     @ZodBody(confirmEmailSchema, { code: '123456' }) body: ConfirmEmailInput,

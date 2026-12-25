@@ -40,6 +40,10 @@ export class UsersService {
     return this.users.findByPhone(phone);
   }
 
+  findByEmail(email: string) {
+    return this.users.findByEmail(email);
+  }
+
   findByInviteCode(code: string) {
     return this.users.findByInviteCode(code);
   }

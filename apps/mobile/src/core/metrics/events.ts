@@ -9,6 +9,8 @@ export interface MetricEvents {
   sign_up: Record<string, never>;
   login: Record<string, never>;
   password_reset: Record<string, never>;
+  email_verified: Record<string, never>;
+  email_skipped: Record<string, never>;
   account_deleted: Record<string, never>;
   bank_account_saved: Record<string, never>;
   avatar_saved: { kind: 'photo' | 'preset' };

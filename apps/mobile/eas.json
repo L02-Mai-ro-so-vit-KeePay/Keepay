@@ -6,7 +6,10 @@
       "distribution": "internal",
       "autoIncrement": true,
       "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_API_URL": "https://keepay-production.up.railway.app/api/v1" }
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://keepay-production.up.railway.app/api/v1",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "980125378379-vaj6hv82fj34hjg2mnf8fn50up46la4a.apps.googleusercontent.com"
+      }
     },
     "production": {}
   }

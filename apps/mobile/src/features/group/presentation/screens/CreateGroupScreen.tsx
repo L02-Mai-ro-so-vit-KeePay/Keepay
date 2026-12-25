@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { container } from '@/core/di/container';
 import type { Friend } from '@/features/friend/domain/entities/Friend';
@@ -18,10 +17,11 @@ import { TopBar } from '@/shared/components/TopBar';
 import { useBackHandler } from '@/shared/hooks/useBackHandler';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { colors } from '@/shared/theme';
+import { useAppRouter } from '@/shared/hooks/useAppRouter';
 
 /** Nhóm chỉ gồm bạn bè (người lạ cần kết bạn trước), như thiết kế 47. */
 export function CreateGroupScreen() {
-  const router = useRouter();
+  const router = useAppRouter();
   const [discarding, setDiscarding] = useState(false);
   const [name, setName] = useState('');
   const [friends, setFriends] = useState<Friend[] | null>(null);

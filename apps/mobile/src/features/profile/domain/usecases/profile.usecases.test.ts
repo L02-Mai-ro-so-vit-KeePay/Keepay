@@ -70,7 +70,7 @@ describe('tài khoản', () => {
     expect(fns.rename).toHaveBeenCalledOnce();
   });
 
-  it('thêm email: chặn email sai và thiếu mật khẩu trước khi gọi API', async () => {
+  it('thêm email: chặn email sai và mật khẩu trống trước khi gọi API', async () => {
     const { fns, repo } = fake();
     const start = new StartEmailChangeUseCase(repo);
     await expect(start.execute({ email: 'khong-phai-email', password: 'pw' })).rejects.toThrow(
@@ -80,6 +80,8 @@ describe('tài khoản', () => {
       AppError,
     );
     expect(fns.startEmailChange).not.toHaveBeenCalled();
+    await start.execute({ email: 'an@example.com' });
+    expect(fns.startEmailChange).toHaveBeenLastCalledWith({ email: 'an@example.com' });
     await start.execute({ email: 'an@example.com', password: 'pw' });
     expect(fns.startEmailChange).toHaveBeenCalledWith({ email: 'an@example.com', password: 'pw' });
   });

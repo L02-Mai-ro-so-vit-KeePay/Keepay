@@ -19,6 +19,8 @@ const envSchema = z
     MAILJET_API_KEY: z.string().min(1).optional(),
     MAILJET_SECRET_KEY: z.string().min(1).optional(),
     MAIL_FROM: z.string().email().optional(),
+    /** OAuth client ID loại Web của Google; bỏ trống thì tắt đăng nhập bằng Google. Không phải bí mật. */
+    GOOGLE_CLIENT_ID: z.string().min(1).optional(),
     /** Header chứa IP thật do proxy đặt (Railway: x-real-ip). Chỉ đặt khi server chắc chắn chạy sau proxy đó. */
     CLIENT_IP_HEADER: z.string().min(1).optional(),
     /** Các origin web được gọi API, cách nhau bằng dấu phẩy. */

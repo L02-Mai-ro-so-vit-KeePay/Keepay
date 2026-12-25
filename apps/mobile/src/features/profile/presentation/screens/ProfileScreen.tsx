@@ -1,6 +1,6 @@
 import { bankNameOf } from '@keepay/shared';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 import { container } from '@/core/di/container';
@@ -20,12 +20,13 @@ import { ErrorText, Screen } from '@/shared/components/Screen';
 import { Sheet } from '@/shared/components/Sheet';
 import { useAsyncAction } from '@/shared/hooks/useAsyncAction';
 import { colors, radius, space, themed } from '@/shared/theme';
+import { useAppRouter } from '@/shared/hooks/useAppRouter';
 import type { Profile } from '../../domain/entities/Profile';
 
 /** Tab Tôi (thiết kế 09). */
 export function ProfileScreen() {
   const dispatch = useAppDispatch();
-  const router = useRouter();
+  const router = useAppRouter();
   const user = useAppSelector((s) => s.auth.user);
   const [leaving, setLeaving] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -92,7 +93,9 @@ export function ProfileScreen() {
               </IconTile>
             }
             title="Tài khoản"
-            subtitle="Ảnh, tên, email, mật khẩu"
+            subtitle={
+              profile && !profile.email ? 'Chưa xác nhận email' : 'Ảnh, tên, email, mật khẩu'
+            }
             trailing={<Chevron />}
           />
         </Card>
