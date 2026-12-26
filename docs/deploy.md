@@ -47,7 +47,7 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 
 Đổi `JWT_SECRET` sau này sẽ đăng xuất mọi người dùng.
 
-**Không chạy seed trên server thật**: tài khoản demo có mật khẩu công khai trong README.
+**Không chạy seed trên server thật**: tài khoản demo có mật khẩu công khai trong `docs/development.md`.
 
 ## Gửi email bằng Mailjet
 
