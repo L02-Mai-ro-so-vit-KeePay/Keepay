@@ -1,139 +1,64 @@
 <div align="center">
 
-<img src="apps/mobile/assets/icon.png" alt="Logo KeePay" width="96" />
+<img src="apps/mobile/assets/icon.png" alt="KeePay logo" width="96" />
 
 # KeePay
 
-**Chia tiền nhóm và trả nhau bằng mã VietQR**
+**Split bills with friends. Pay back with one scan.**
 
-[![CI](https://github.com/L02-Mai-ro-so-vit-KeePay/Keepay/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/L02-Mai-ro-so-vit-KeePay/Keepay/actions/workflows/ci.yml)
-![Expo SDK 57](https://img.shields.io/badge/Expo_SDK-57-1f1f1f)
-![NestJS 10](https://img.shields.io/badge/NestJS-10-e0234e)
-![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-336791)
-![TypeScript 5](https://img.shields.io/badge/TypeScript-5-3178c6)
+[![Download for Android](https://img.shields.io/badge/Download_for_Android-25624f?style=for-the-badge&logo=android&logoColor=white)](https://github.com/L02-Mai-ro-so-vit-KeePay/Keepay/releases/latest/download/KeePay.apk)
+[![Visit the website](https://img.shields.io/badge/Visit_the_website-e87a4a?style=for-the-badge)](https://l02-mai-ro-so-vit-keepay.github.io/Keepay/)
 
-[Trang giới thiệu](https://l02-mai-ro-so-vit-keepay.github.io/Keepay/) |
-[Tải APK Android](https://drive.google.com/file/d/1nbCfnBaZCPmf0iAO78oyUh8a0W43-PdL/view) |
-[Tài liệu API](https://keepay-production.up.railway.app/docs)
+<img src="docs/images/intro.gif" alt="Friends share a meal, wonder who paid, then settle up with KeePay" width="260" />
 
 </div>
 
-KeePay ghi lại các khoản chi chung của nhóm, tính ai còn nợ ai và tạo sẵn mã VietQR đúng số tiền, đúng người nhận. KeePay
-không giữ tiền: người dùng chuyển khoản bằng app ngân hàng của mình, và khoản nợ chỉ được trừ khi người nhận xác nhận.
+Dinner, rent, a weekend trip: someone always pays first. KeePay remembers who owes whom and prepares a VietQR code with the
+right amount for the right person, so nobody has to do the maths or ask twice.
+
+## How it works
 
 <div align="center">
 
-|                                         Trang chủ                                          |                                        Chia tiền                                         |                                   Trả bằng VietQR                                   |                                 Xác nhận đã nhận                                 |
-| :----------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------: | :------------------------------------------------------------------------------: |
-| <img src="docs/images/trang-chu.png" alt="Trang chủ với các việc cần xử lý" width="190" /> | <img src="docs/images/ghi-khoan-chi.png" alt="Màn chia tiền cho ba người" width="190" /> | <img src="docs/images/tra-tien.png" alt="Màn trả tiền với mã VietQR" width="190" /> | <img src="docs/images/xac-nhan.png" alt="Màn báo đã nhận đủ tiền" width="190" /> |
+|                                                1. Split the bill                                                 |                                      2. Scan and pay                                      |                                   3. Remind gently                                    |
+| :--------------------------------------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------: |
+| <img src="docs/images/split.gif" alt="Creating a group and splitting a bill between four friends" width="230" /> | <img src="docs/images/pay.gif" alt="Paying a friend through a banking app" width="230" /> | <img src="docs/images/remind.gif" alt="Sending a reminder from KeePay" width="230" /> |
+|                                       Equally, by amount or by percentage.                                       |                     The amount and receiver are already in the code.                      |                  KeePay sends the reminder, without your name on it.                  |
 
 </div>
 
-## Tính năng
+## Why KeePay
 
-- **Ghi khoản chi:** chia đều, theo số tiền hoặc theo phần trăm, kèm ảnh hoá đơn.
-- **Công nợ rút gọn:** gộp các khoản chi thành ít lần chuyển tiền hơn.
-- **Trả bằng VietQR:** mã có sẵn số tiền và người nhận, mở nhanh app ngân hàng hoặc lưu ảnh mã.
-- **Xác nhận hai bên:** người trả báo đã chuyển, người nhận xác nhận thì nợ mới được trừ.
-- **Nhắc khéo:** KeePay nhắc người nợ mà không nêu tên người nhờ nhắc.
-- **Link xem nợ trên web:** gửi cho bạn chưa cài app, có hạn 7 ngày và tắt được.
-- **Bạn bè và nhóm:** kết bạn bằng số điện thoại, email, mã QR hoặc link, lưu trữ nhóm khi đã huề.
-- **Tài khoản:** đăng nhập bằng số điện thoại hoặc Google, lấy lại mật khẩu qua email, thông báo đẩy.
+- **Fewer transfers.** KeePay combines everyone's bills into a short list of who pays whom.
+- **Your money stays yours.** You pay from your own banking app. KeePay never holds your money.
+- **No arguments.** A debt is cleared only when the receiver confirms the money arrived.
+- **Friends without the app can still pay.** Send them a web link with the amount and QR code. It expires after 7 days.
 
-## Công nghệ
+## Get the app
 
-| Phần       | Thư mục           | Công nghệ                                                  |
-| ---------- | ----------------- | ---------------------------------------------------------- |
-| Ứng dụng   | `apps/mobile`     | React Native 0.86, Expo SDK 57, Expo Router, Redux Toolkit |
-| Server     | `apps/server`     | NestJS 10, Prisma 6, PostgreSQL 16                         |
-| Dùng chung | `packages/shared` | TypeScript, Zod: chia tiền, VietQR, schema của request     |
-| Landing    | `apps/landing`    | HTML tĩnh trên GitHub Pages                                |
+1. [Download KeePay.apk](https://github.com/L02-Mai-ro-so-vit-KeePay/Keepay/releases/latest/download/KeePay.apk) on a phone running
+   Android 7.0 or later.
+2. Open the file. If Android asks, allow your browser to install apps.
+3. Sign up with your phone number or Google, then add your friends.
 
-App và server cùng dùng công thức chia tiền và schema trong `packages/shared`, nên hai phía không lệch nhau. Chi tiết từng
-tầng và sơ đồ dữ liệu ở [docs/architecture.md](docs/architecture.md).
+The app is in Vietnamese and works with banks in Vietnam that support VietQR. There is no iPhone version to download yet.
+See [all releases](https://github.com/L02-Mai-ro-so-vit-KeePay/Keepay/releases).
 
-## Chạy trên máy
+## Live services
 
-Cần Node.js 20 trở lên (repo dùng 22, xem `.nvmrc`) và Docker.
+| Service           | Link                                                                                            |
+| ----------------- | ----------------------------------------------------------------------------------------------- |
+| Website           | [l02-mai-ro-so-vit-keepay.github.io/Keepay](https://l02-mai-ro-so-vit-keepay.github.io/Keepay/) |
+| Android app       | [Latest release](https://github.com/L02-Mai-ro-so-vit-KeePay/Keepay/releases/latest)            |
+| API documentation | [keepay-production.up.railway.app/docs](https://keepay-production.up.railway.app/docs)          |
 
-```bash
-npm install
-npm run build:shared
+## For developers
 
-cp apps/server/.env.example apps/server/.env
-cp apps/mobile/.env.example apps/mobile/.env
+KeePay is built with React Native (Expo), NestJS and PostgreSQL. The guides are in Vietnamese:
+[run it locally](docs/development.md), [architecture](docs/architecture.md), [API list](docs/api.md) and
+[contributing](CONTRIBUTING.md).
 
-docker compose up -d
-npm run prisma:migrate -w @keepay/server
-npm run prisma:seed -w @keepay/server
+## About
 
-npm run start:dev -w @keepay/server
-```
-
-Mở `http://localhost:3000/api/v1/health`, thấy `{"status":"ok"}` là server đã chạy. Ở terminal khác, chạy app rồi quét mã
-bằng Expo Go hoặc bấm `a` để mở máy ảo Android:
-
-```bash
-npm run start -w @keepay/mobile
-```
-
-Đăng nhập bằng tài khoản mẫu `0900000001`, `0900000002` hoặc `0900000003`, mật khẩu `password123`. Các tài khoản này chỉ có
-sau khi seed trên máy bạn, không có trên server thật.
-
-**Địa chỉ API của app** nằm ở `EXPO_PUBLIC_API_URL` trong `apps/mobile/.env`:
-
-| Chạy app trên   | Giá trị                               |
-| --------------- | ------------------------------------- |
-| Máy ảo Android  | `http://10.0.2.2:3000/api/v1`         |
-| iOS simulator   | `http://localhost:3000/api/v1`        |
-| Điện thoại thật | `http://<IP LAN của máy>:3000/api/v1` |
-
-## Kiểm thử
-
-```bash
-npm run check           # lint, format, typecheck và test cả ba phần
-npm run test:coverage   # đo độ phủ
-npm test -w @keepay/server -- debt-simplifier   # chạy riêng một test
-```
-
-Test không cần Docker hay file `.env`. Độ phủ theo dòng, đo ngày 25/12/2026:
-
-| Phần                         | Độ phủ |
-| ---------------------------- | -----: |
-| `packages/shared`            |  99,3% |
-| Server, tầng service         |  97,5% |
-| Server, toàn bộ              |  86,8% |
-| App, tầng domain             |  93,8% |
-| App, toàn bộ (gồm giao diện) |  20,9% |
-
-Giao diện app chưa có test tự động. Phân tích phần còn thiếu ở [docs/test-coverage.md](docs/test-coverage.md).
-
-## Triển khai
-
-- **Server:** Railway build từ `apps/server/Dockerfile` khi `main` có thay đổi. Các bước và biến môi trường ở
-  [docs/deploy.md](docs/deploy.md).
-- **Landing:** GitHub Pages, workflow `pages.yml`.
-- **APK:** build bằng EAS với profile `preview` trong `apps/mobile/eas.json`.
-
-## Tài liệu
-
-| Tài liệu                                       | Nội dung                                      |
-| ---------------------------------------------- | --------------------------------------------- |
-| [docs/architecture.md](docs/architecture.md)   | Kiến trúc, sơ đồ dữ liệu, cách thêm tính năng |
-| [docs/api.md](docs/api.md)                     | Danh sách endpoint                            |
-| [docs/deploy.md](docs/deploy.md)               | Triển khai server                             |
-| [docs/metrics.md](docs/metrics.md)             | Firebase Analytics và Crashlytics             |
-| [docs/test-coverage.md](docs/test-coverage.md) | Kết quả và phân tích độ phủ                   |
-| [CONTRIBUTING.md](CONTRIBUTING.md)             | Quy ước nhánh, commit và code                 |
-
-## Sự cố thường gặp
-
-- **App gọi API bị timeout trên máy ảo Android:** `localhost` trong máy ảo không phải máy bạn, hãy dùng `10.0.2.2`.
-- **Sửa `packages/shared` mà không thấy thay đổi:** chạy lại `npm run build:shared`, vì app và server dùng bản trong `dist/`.
-- **`prisma generate` báo 403 Forbidden:** mạng đang chặn `binaries.prisma.sh`. Đặt
-  `PRISMA_ENGINES_CHECKSUM_IGNORE_MISSING=1` rồi chạy lại.
-- **Server báo thiếu `JWT_SECRET` hoặc `DATABASE_URL`:** kiểm tra đã tạo `apps/server/.env` từ file mẫu chưa.
-
-## Nhóm phát triển
-
-Nhóm Mai-rô-sơ vít, môn Phát triển ứng dụng trên thiết bị di động (CO3043), Trường Đại học Bách khoa, ĐHQG-HCM.
+KeePay is a student project by team Mai-rô-sơ vít for the course Mobile Application Development (CO3043) at Ho Chi Minh City
+University of Technology, VNU-HCM.
