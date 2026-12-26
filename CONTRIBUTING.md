@@ -30,7 +30,7 @@ Chạy mobile: `npm run start -w @keepay/mobile` (quét QR bằng Expo Go, hoặ
   `Prisma*Repository` (implementation). Đăng ký cả 3 trong `*.module.ts`.
 - Mỗi feature mobile mới: theo đúng layout `presentation/domain/data` của một feature có sẵn
   (ví dụ `features/expense`), rồi đăng ký use case trong `core/di/container.ts`.
-- Trước khi mở PR: `npm run check` (lint + format + typecheck + test + build).
+- Trước khi mở PR: `npm run check` (lint + format + typecheck + test) và `npm run build`.
 - Nhánh: `feature/<mô-tả-ngắn>`, `fix/<mô-tả-ngắn>`. Commit theo Conventional Commits
   (`feat:`, `fix:`, `chore:`, `docs:`...) để dễ theo dõi changelog sau này.
 

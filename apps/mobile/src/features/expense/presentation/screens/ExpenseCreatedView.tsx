@@ -10,7 +10,7 @@ import { Tam } from '@/shared/components/Tam';
 import { colors, space, themed } from '@/shared/theme';
 import { formatCurrency } from '@/shared/utils/formatCurrency';
 import type { Expense } from '../../domain/entities/Expense';
-import { debtorsOf } from '../../domain/expenseStats';
+import { debtorsOf, splitSummary } from '../../domain/expenseStats';
 
 interface Props {
   expense: Expense;
@@ -34,7 +34,6 @@ export function ExpenseCreatedView({
   onDone,
 }: Props) {
   const debtors = debtorsOf(expense);
-  const friends = debtors.filter((s) => s.userId !== meId).length;
   return (
     <Screen
       brand
@@ -58,7 +57,7 @@ export function ExpenseCreatedView({
         <Tam mood="split" size={150} pop />
         <AppText variant="h1" color={colors.onBrand}>
           Xong!{'\n'}
-          {friends > 0 ? `Đã chia cho ${friends} bạn.` : 'Đã ghi khoản chi.'}
+          {splitSummary(expense, meId)}
         </AppText>
       </View>
       <Card style={styles.card}>

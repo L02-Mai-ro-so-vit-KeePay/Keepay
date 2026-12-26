@@ -25,6 +25,14 @@ export function debtorsOf(e: Expense) {
   return e.splits.filter((s) => s.userId !== e.paidById && s.amount > 0);
 }
 
+/** Câu báo đã chia; số người phải khớp số dòng "Chờ trả", kể cả khi chính tôi cũng nợ người trả hộ. */
+export function splitSummary(e: Expense, meId: string): string {
+  const debtors = debtorsOf(e);
+  if (debtors.length === 0) return 'Đã ghi khoản chi.';
+  const unit = debtors.some((s) => s.userId === meId) ? 'người' : 'bạn';
+  return `Đã chia cho ${debtors.length} ${unit}.`;
+}
+
 /** Chia đều có thể lệch 1đ giữa các phần do làm tròn. */
 export function isEvenSplit(e: Expense): boolean {
   const amounts = e.splits.map((s) => s.amount);

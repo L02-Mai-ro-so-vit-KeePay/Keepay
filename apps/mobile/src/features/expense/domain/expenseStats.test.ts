@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Expense } from './entities/Expense';
-import { collectedOf, debtorsOf, isEvenSplit } from './expenseStats';
+import { collectedOf, debtorsOf, isEvenSplit, splitSummary } from './expenseStats';
 
 const expense = (splits: Expense['splits']): Expense => ({
   id: 'e',
@@ -61,5 +61,23 @@ describe('isEvenSplit', () => {
   it('lệch 1đ do làm tròn vẫn là chia đều', () => {
     expect(isEvenSplit(expense([split('b', 34), split('c', 33), split('d', 33)]))).toBe(true);
     expect(isEvenSplit(expense([split('b', 60), split('c', 40)]))).toBe(false);
+  });
+});
+
+describe('splitSummary', () => {
+  const three = expense([
+    { userId: 'a', amount: 300, paidAmount: 0, status: 'payer' },
+    { userId: 'b', amount: 300, paidAmount: 0, status: 'unpaid' },
+    { userId: 'c', amount: 300, paidAmount: 0, status: 'unpaid' },
+  ]);
+  it('tôi trả hộ thì đếm các bạn phải trả tôi', () => {
+    expect(splitSummary(three, 'a')).toBe('Đã chia cho 2 bạn.');
+  });
+  it('bạn khác trả hộ thì đếm cả tôi', () => {
+    expect(splitSummary(three, 'b')).toBe('Đã chia cho 2 người.');
+  });
+  it('không ai phải trả lại thì chỉ báo đã ghi', () => {
+    const own = expense([{ userId: 'a', amount: 300, paidAmount: 0, status: 'payer' }]);
+    expect(splitSummary(own, 'a')).toBe('Đã ghi khoản chi.');
   });
 });

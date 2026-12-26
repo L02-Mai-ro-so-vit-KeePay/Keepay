@@ -41,7 +41,11 @@ export function FirstGuide({ id }: { id: GuideId }) {
           </View>
           <GuideVideo guide={guide} controls={false} onDone={() => setDone(true)} />
           <View style={styles.footer}>
-            <Button title="Đã hiểu" disabled={!done} onPress={() => markGuideSeen(id)} />
+            <Button
+              title={done ? 'Đã hiểu' : 'Xem hết video để tiếp tục'}
+              disabled={!done}
+              onPress={() => markGuideSeen(id)}
+            />
           </View>
         </SafeAreaView>
       </SafeAreaProvider>
